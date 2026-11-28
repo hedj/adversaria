@@ -206,7 +206,7 @@ impl App {
         self.write_here(Edit::Saved(Saved {
             file: name.to_string(),
             of: first,
-            common: Common::default(),
+            common: Common::by_the_memex(),
         }))?;
         if let Scope::Under { roots: r, .. } = &mut e.scope {
             *r = roots;

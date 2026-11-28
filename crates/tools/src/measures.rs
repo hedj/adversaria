@@ -3,7 +3,10 @@
 //! Every entry is one user action, one observation the memex recorded, or
 //! an entry the memex wrote on its own (from version 2, marked
 //! `"by": "memex"`: a session's start, a reading of a text and what it
-//! states, relinking), which is not the user's action.
+//! states, relinking, the record that closes a save of a file edited in
+//! the user's own editor), which is not the user's action. A save's
+//! edits are the user's writing; what the user searched or navigated in
+//! that editor is not recorded, so the report counts saves apart.
 //! Actions by kind, after Licklider's count of his own work:
 //! * writing: edit (create, text, move, delete, facts, derive, constraint), link, name;
 //! * searching: view leap and find;
@@ -92,6 +95,10 @@ pub struct Report {
     /// The findings given a verdict, by their last verdict, as VERDICTS
     /// names them.
     pub verdicts: BTreeMap<&'static str, usize>,
+    /// Saves of a file edited in the user's own editor, and the entries
+    /// they wrote.
+    pub saves: usize,
+    pub saved_entries: usize,
 }
 
 /// Whether a facts edit states a ruling: a fact ruling(...), not any
@@ -205,6 +212,10 @@ impl Report {
         }
         if matches!(view, Some(View::Dismiss(_))) {
             self.dismissed += 1;
+        }
+        if let Some(Body::Edit(Edit::Saved(s))) = Body::of(e) {
+            self.saves += 1;
+            self.saved_entries += e.seq.saturating_sub(s.of) as usize;
         }
     }
 }
@@ -403,6 +414,11 @@ impl fmt::Display for Report {
         )?;
         writeln!(
             f,
+            "saves from your own editor: {}, writing {} entries; what was searched or navigated there is not recorded",
+            self.saves, self.saved_entries
+        )?;
+        writeln!(
+            f,
             "suggestions: {} offered, {} adopted, {} dismissed, {} adopted and later retracted{}",
             self.offered,
             self.adopted,
@@ -533,6 +549,35 @@ mod tests {
         let r = measure(&es);
         assert_eq!((r.by_memex, r.actions["writing"]), (2, 1));
         assert_eq!((r.observations, r.unclassified), (1, 1));
+    }
+
+    #[test]
+    fn a_save_from_the_user_s_editor_is_counted_and_its_record_is_no_action() {
+        // Catches a save's closing record counted as writing, or saves not
+        // reported, so that a clerical share hides that some writing was
+        // done where navigating is not recorded.
+        let text = |add: &str| json!({"op": "text", "item": 2, "add": add, "spans": []});
+        let es = chain(&[
+            (EntryKind::Edit, json!({"op": "init", "version": 3})),
+            (
+                EntryKind::Edit,
+                json!({"op": "create", "under": 0, "after": null}),
+            ),
+            (EntryKind::Edit, text("a")),
+            (EntryKind::Edit, text("b")),
+            (
+                EntryKind::Edit,
+                json!({"op": "saved", "file": "notes.md", "of": 3, "by": "memex"}),
+            ),
+        ]);
+        let r = measure(&es);
+        assert_eq!((r.saves, r.saved_entries), (1, 2));
+        assert_eq!((r.by_memex, r.actions["writing"]), (1, 3));
+        let said = r.to_string();
+        assert!(
+            said.contains("saves from your own editor: 1, writing 2 entries"),
+            "{said}"
+        );
     }
 
     #[test]

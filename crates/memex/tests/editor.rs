@@ -64,6 +64,10 @@ fn a_save_that_changes_a_text_edits_that_item_and_says_so() {
         (saved["op"].as_str(), saved["of"].as_u64()),
         (Some("saved"), Some(first))
     );
+    assert_eq!(
+        saved["by"], "memex",
+        "the record is the memex's, not an action"
+    );
     std::fs::remove_file(&file).unwrap();
 }
 

@@ -349,6 +349,7 @@ actions by kind:
   importing        0
   exporting        0
 clerical share (searching, following links, navigating): 10 of 38, 26.3%
+saves from your own editor: 0, writing 0 entries; what was searched or navigated there is not recorded
 suggestions: 1 offered, 0 adopted, 0 dismissed, 0 adopted and later retracted; 1 of those offered recorded by version 1 or 2, which recorded only those drawn
 constraint violations: 2 seen, 1 later gone in the actual world
   gone because: 1 corrected, 0 their rule changed or deleted, 0 an item under them deleted, 0 its text no longer read, 0 not recorded

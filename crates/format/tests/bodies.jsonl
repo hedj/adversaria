@@ -24,7 +24,7 @@
 {"body": {"by": "memex", "entries": [11], "item": 3, "of": 5, "op": "read", "said": [["fact", "date(buran_flight, 1988)"]], "text": "The date of Buran-flight is 1988."}, "kind": "edit"}
 {"body": {"by": "memex", "items": [3], "name": "buran", "of": 15, "op": "relink"}, "kind": "edit"}
 {"body": {"item": 3, "of": 12, "op": "split", "parts": [13]}, "kind": "edit"}
-{"body": {"file": "notes.md", "of": 12, "op": "saved"}, "kind": "edit"}
+{"body": {"by": "memex", "file": "notes.md", "of": 12, "op": "saved"}, "kind": "edit"}
 {"body": {"add": "Buran flew in 1989", "item": 3, "op": "text", "spans": [[0, 0, 18]]}, "kind": "edit"}
 {"body": {"base": "/tmp/a-test", "blob": "c20a306586a74909e2a5fa46ee6de9cf5936ed50a03c2d76f9391e1f78c5deee", "format": "memex-results", "prov": {"activity": {"commit": "abc", "script": "a.py"}, "used": [{"path": "/tmp/a-test", "sha256": "00"}, {"path": "/dev/zero", "sha256": "00"}]}, "source": "a.py@abc"}, "kind": "import"}
 {"body": {"blob": "7e4d3467a622a8c6c93316b9c12b37f7bb279b00197791caaaddc10986dcb3b8", "file": "d.md", "format": "document", "losses": {}, "prov": {"prov:wasDerivedFrom": "d.md", "prov:wasGeneratedBy": "pandoc"}, "revises": 3, "source": "d.md"}, "kind": "import"}
