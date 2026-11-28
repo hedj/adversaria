@@ -52,13 +52,14 @@ struct Line {
     text: String,
 }
 
-/// What a save changed, counted.
+/// What a save changed, counted, and the items whose text it wrote.
 #[derive(Default)]
 struct Counts {
     edited: usize,
     added: usize,
     moved: usize,
     deleted: usize,
+    written: Vec<u64>,
 }
 
 impl App {
@@ -218,7 +219,11 @@ impl App {
         }
         e.base = self.lines_of(&e.scope);
         e.at = self.notebook.tip;
-        self.read_changed();
+        // Read as typed text is, from the save's first entry, so that undo
+        // takes the save and its readings back together.
+        for &item in &counts.written {
+            self.will_read(item, first);
+        }
         Ok(Some(match both {
             true => format!(
                 "{name} and the notebook both changed: the file's version is in the supposed world “edit of {name}”; adopt world keeps it, dismiss world drops it"
@@ -285,6 +290,7 @@ impl App {
             let text: Vec<char> = b.text.chars().collect();
             self.write_text(id, &text)?;
             counts.edited += 1;
+            counts.written.push(id);
         }
         Ok(id)
     }
@@ -303,6 +309,7 @@ impl App {
             common: Common::default(),
         }))?;
         counts.added += 1;
+        counts.written.push(e.seq);
         Ok(e.seq)
     }
 

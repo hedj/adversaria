@@ -238,3 +238,32 @@ fn a_file_gone_is_no_longer_edited() {
     assert_eq!(texts(&room), ["Alpha"]);
     assert!(!room.app.check_edited());
 }
+
+#[test]
+fn a_text_a_save_writes_is_read_as_typed_text_is() {
+    // Catches a new bullet's text, or a text changed from prose, left
+    // unread, so that what it states never holds.
+    let (mut room, file) = editing("edit-read", &["Alpha"]);
+    save(&file, "- `box(a, 1)`\n- `box(b, 2)`\n");
+    room.app.check_edited();
+    room.app.idle();
+    let outline = room.outline();
+    for item in outline.in_order() {
+        let read = outline.readings.get(&item).map(|r| r.said.len());
+        assert_eq!(read, Some(1), "item {item}: {}", outline.text(item));
+    }
+    std::fs::remove_file(&file).unwrap();
+}
+
+#[test]
+fn one_undo_takes_a_save_back_after_the_pause_has_read_it() {
+    // Catches the reading of a save's texts closing only the save's
+    // record, so that undo took back the record and left the edits.
+    let (mut room, file) = editing("edit-undo-read", &["Alpha", "Beta"]);
+    save(&file, "- `box(a, 1)`\n- Beta\n- `box(c, 3)`\n");
+    room.app.check_edited();
+    room.app.idle();
+    room.command("undo");
+    assert_eq!(texts(&room), ["Alpha", "Beta"]);
+    std::fs::remove_file(&file).unwrap();
+}
