@@ -32,6 +32,9 @@ pub struct Edited {
     seen: Option<(SystemTime, u64)>,
     /// The journal's tip when the items were last compared with `base`.
     at: u64,
+    /// Whether the editor said it saved the file (crate::lsp), so the save
+    /// is read at once, not when it has settled.
+    told: bool,
 }
 
 /// What a file holds: the whole outline, or the branches of some items
@@ -92,6 +95,7 @@ impl App {
             scope,
             base: lines.clone(),
             at: self.notebook.tip,
+            told: false,
         };
         // A file that holds something else is read now, as a save made
         // while the memex did not know it: no editor is writing it.
@@ -147,10 +151,11 @@ impl App {
         let gone = || format!("stopped editing {name}: the file is gone");
         let stamp = stamp_of(&e.path).ok_or_else(gone)?;
         if Some(stamp) != e.seen {
-            if !settled(stamp.0) {
+            if !settled(stamp.0) && !e.told {
                 return Ok(None);
             }
             e.seen = Some(stamp);
+            e.told = false;
             let saved = held(&e.path)?.ok_or_else(gone)?;
             return self.apply_save(e, &name, &saved);
         }
@@ -364,6 +369,35 @@ impl App {
 }
 
 impl App {
+    /// The editor said it saved a file: if the memex edits it, its save
+    /// is read now. Whether it does.
+    pub(crate) fn told_saved(&mut self, path: &Path) -> bool {
+        let edited = self
+            .session
+            .edited
+            .iter_mut()
+            .find(|e| same_file(&e.path, path));
+        edited.map(|e| e.told = true).is_some()
+    }
+
+    /// The bullets of a text an editor holds of a file the memex edits,
+    /// each with the item it keeps, matched as a save would be; none, if
+    /// the memex does not edit that file.
+    pub(crate) fn edited_items(
+        &self,
+        path: &Path,
+        text: &str,
+    ) -> Option<Vec<(Bullet, Option<u64>)>> {
+        let e = self
+            .session
+            .edited
+            .iter()
+            .find(|e| same_file(&e.path, path))?;
+        let saved = bullets::read(text);
+        let (kept, _) = plan(&self.lines_of(&e.scope), &saved);
+        Some(saved.into_iter().zip(kept).collect())
+    }
+
     /// A file's top-level items as they stand: the siblings from the first
     /// of them to the last, so an item added here between them is the
     /// file's too; those still there, if they are siblings no longer.
@@ -462,6 +496,12 @@ fn pair_in_place(kept: &mut [Option<usize>], used: &mut [bool]) {
             used[o] = true;
         }
     }
+}
+
+/// Whether two paths name one file: the same path, or the same file once
+/// each is resolved.
+fn same_file(a: &Path, b: &Path) -> bool {
+    a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(x), Ok(y)) if x == y)
 }
 
 /// Whether bullets hold the items' texts at their depths.

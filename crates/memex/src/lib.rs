@@ -19,6 +19,7 @@ pub mod history;
 mod inferred;
 pub mod journal;
 pub mod keys;
+pub mod lsp;
 pub mod marks;
 mod mentions;
 mod migrate;
