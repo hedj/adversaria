@@ -2116,6 +2116,31 @@ report below", and holds none. They were: Markdown sections 329 to
 Not done: the server answers only while the memex is open; it offers
 no code actions (adopt, dismiss) and no completion of [[links]].
 
+### The guide and the tutorial, reviewed against the code (28 November 2026)
+
+Before the author tries the memex, three reviews read the guide (§§ 1–2,
+§§ 3–4) and the tutorial against the code, each finding with its file
+and line; each was checked again before anything changed.
+
+1. Two faults in `edit` (ecf34e3): a save's new texts were never read,
+   and once the pause read a changed text, undo took back the save's
+   record and left its edits. Both had tests that passed, because the
+   tests undid before the pause, with prose.
+2. The guide (50fdd0f): 20 statements, among them an offer that does
+   not exist ("question its claim"), "seventeen verbs" (18), a single
+   mistyped word said to stay open, and Ctrl+C said to copy branches.
+3. The tutorial (f15aaa6): 7 statements. The most serious: a tap of
+   Super that the notebook takes latches Suppose, and step 2's first
+   line was then supposed; and Right Alt is AltGr on many layouts, so
+   Leap down would find nothing (read from the code, not tried).
+
+Tests: 1211 passed, 0 failed, 4 ignored.
+
+A correction: the section "Entries left out, now named" says a journal
+"edited by hand" may hold an entry that does not read. It cannot: an
+entry edited by hand fails its hash, and the memex refuses the whole
+journal at that line. Such an entry comes from another build.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
