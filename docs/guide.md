@@ -6,10 +6,10 @@ is for, in a page, read docs/introduction.md; for a first session, follow
 docs/tutorial.md. For why it is built this way, see
 docs/design.md; for what has been tested and what has not, docs/log.md.
 
-Contents, four parts of four:
+Contents, in four parts:
 
 1. Concepts: eleven ideas, the record, facts claims and beliefs,
-   constraints and worlds, and one command shape with seventeen verbs.
+   constraints and worlds, and one command shape with eighteen verbs.
 2. Working: starting, the screen, keys and quasimodes, commands and
    addresses.
 3. Reasoning: facts rules and constraints, worlds, views, suggestions and
@@ -20,7 +20,7 @@ Contents, four parts of four:
 ## 1. Concepts
 
 The notebook is built from eleven ideas, and you act on them with
-seventeen verbs, each in one command shape. Five of the ideas are enough
+eighteen verbs, each in one command shape. Five of the ideas are enough
 for a first day; they are marked *first day*, and the tutorial's part A
 teaches them (docs/tutorial.md). The rest you meet when you need them:
 `?` in Command lists what may come next, and a right-click offers what
@@ -42,7 +42,7 @@ For keeping what a source says apart from what you hold. Write `Talk-notes says 
 
 #### Finding (first day)
 
-For noticing a conflict when it arrives. Write a constraint once, `Nothing has more than 1 date.`; each break is a finding, a line under the items involved; `adopt fix` where a finding offers a fix.
+For noticing a conflict when it arrives. Write a constraint once, `Nothing has more than 1 date.`; each break is a finding, a line under the items involved.
 
 #### World (first day)
 
@@ -148,7 +148,7 @@ for its first part, if that part is of its kind: `delete` deletes the
 items or the characters selected, and `find`, `go`, `suppose` and
 `import` take the text selected. The cursor's item is no text, so it
 fills none of those. A command that acts on one item refuses when
-several are selected. The seventeen verbs:
+several are selected. The eighteen verbs:
 
 | Verb | Acts on | Its opposite |
 | --- | --- | --- |
@@ -171,10 +171,11 @@ several are selected. The seventeen verbs:
 | `check` | a quotation, or a source | |
 | `show` | an item, as a chart, a table or a graph | |
 
-Three more are listed: `transclude` and `fold`, until what replaces them
-is built (a link of type `shows`, a click on a bullet), and `switch`,
-which moves between two outlines side by side (`pane outline` puts a
-second one beside the first). Every older command name still runs,
+Four more are listed: `transclude` and `fold`, until what replaces them
+is built (a link of type `shows`, a click on a bullet); `switch`, which
+moves between two outlines side by side (`pane outline` puts a second
+one beside the first); and `verdict`, your word on what a finding is
+worth (§ 2.4, Views and checks). Every older command name still runs,
 typed whole; § 2.4 lists them with what replaces each.
 
 An **address** names an item in three forms: its number (`1.2`), the
@@ -287,8 +288,9 @@ Without the sealer, entries are written but not sealed until a sealer runs.
   findings, the constraint, its rule, its solutions and what depends on them;
   on a view, its layers. Under the links or the constraint, `READ AS` and
   the address show what the item's text was read as, in Prolog, and its
-  tags (§ 3.1). On an item that states a claim, the pane then shows each
-  claim in the two rows of any offer (`claim  2: …`, then, dim, `from` its
+  tags (§ 3.1). On an item that states a claim, the pane shows no links:
+  only the constraint its finding comes from (if it has one), `READ AS`,
+  then each claim in the two rows of any offer (`claim  2: …`, then, dim, `from` its
   source; dim, ending `(adopted)`, once adopted), and asks of it who else
   claims it, who claims the contrary, the source's record, and what
   adopting it would do (`CLAIMS OF 2 · WHO SAYS THEM`). The inspector follows the cursor.
@@ -298,7 +300,7 @@ Without the sealer, entries are written but not sealed until a sealer runs.
   the wheel over it three rows a notch. On a claim, `F3 adopts · F4
   retracts` keeps the pane's last row. Another item's inspector starts at
   its top. PageUp and PageDown take no other part: bound to a command
-  (§ 2.3), they run it instead.
+  (§ 4.3), they run it instead.
   `find` shows a list in its place, and `find` alone shows the inspector
   again (§ 2.4). With the cursor above the first item, on the notebook
   itself, the inspector lists what waits for you to decide, as the next
@@ -338,7 +340,7 @@ a jump offers to go back to where it went.
 
 ### 2.3 Keys and quasimodes
 
-The defaults are below. All of them can be changed (§ 4.3).
+The defaults are below. The quasimodes' keys and the keys bound to commands can be changed (§ 4.3); the editing keys, Shift, printable characters and the letters of the Ctrl chords cannot.
 
 #### Editing
 
@@ -425,13 +427,16 @@ Within a quasimode:
   puts the repair the line below offers first in place.
 - **Esc cancels,** as everywhere: the quasimode ends and nothing acts; a
   Leap puts the cursor back where it began.
-- **A line refused stays open,** latched, and the foot says why, with
-  `Esc cancels`: a mistyped command (`no command “fnd”, and it has no
-  reading to suppose`), or a verb that needs a part it has no default
-  for. Where the first word is one edit from a command, and from one
-  alone (a letter put in, taken out, changed, or two swapped), the foot
-  says `did you mean “find”? Tab mends`, and Tab puts it in place. Change
-  the line, and the foot says again how it ends.
+- **A line of two words or more that is refused stays open,** latched,
+  and the foot says why, with `Esc cancels`: a mistyped command (`fnd
+  draft`: `no command “fnd”, and it has no reading to suppose`), or a verb
+  that needs a part it has no default for. Where the first word is one
+  edit from a command, and from one alone (a letter put in, taken out,
+  changed, or two swapped), the foot says `did you mean “find”? Tab
+  mends`, and Tab puts it in place. Change the line, and the foot says
+  again how it ends. A single word that names no command closes Command,
+  and the message says `no command “fnd”; did you mean “find”?; ? lists
+  them`.
 - **`?` lists** the commands that match (Command; once a command's name
   and a space are typed, its form and help instead), every match (Leap), or
   everything that may come next, each kind of word with a line of help
@@ -468,9 +473,11 @@ at either end of the outline. It unfolds a folded branch to reach a match.
 
 Command held for one letter, then released, is a
 chord, as in any desktop program: Ctrl+Z undoes, Ctrl+Y or
-Ctrl+Shift+Z redoes, Ctrl+F opens Leap, latched. Ctrl+C copies and
-Ctrl+X cuts the text selected, or else the items selected or the
-cursor's, each top-most one with its branch; Ctrl+V puts text at the
+Ctrl+Shift+Z redoes, Ctrl+F opens Leap, latched. Ctrl+X cuts the text
+selected, or else the items selected or the cursor's, each top-most one
+with its branch; Ctrl+C copies the text selected, or else the text of
+each top-most item selected, or of the cursor's, without the items
+under it; Ctrl+V puts text at the
 text cursor, and items after the cursor's item. Items cut are drawn
 dim until Ctrl+V moves them, so each keeps its identity and its
 entries, as a spreadsheet's cut does; items copied are new items of
@@ -491,11 +498,11 @@ or a layer (`adopt`, `retract`), F6 switches between two outline panes,
 and F7 and F8 go back and forward along the trail of jumps (`go back`,
 `go forward`); § 4.3 lists every default.
 
-**Confirmations.** Two commands ask before acting, at the foot of the
+**Confirmations.** Three commands ask before acting, at the foot of the
 screen:
 
-- `retract` lists the entries that depend on the one you retract. Enter
-  retracts; Esc keeps it.
+- `retract` and `dismiss change N` list the entries that depend on the
+  one taken back. Enter takes it back; Esc keeps it.
 - Suppose offers readings of your statement: `Do you mean: …`. Enter
   accepts; Tab shows the next reading; Esc supposes nothing.
 
@@ -527,8 +534,9 @@ on the characters. Presented are:
 
 **Pointing.** The presentation under the pointer is underlined, all its
 rows, when a click or a right-click on it would do something now; and the foot says what
-each button does there (`click: go to 2 · right-click for: question its
-claim; adopt its claims`), on its first row, so the message stays.
+each button does there (`click: go to 2 · right-click for: adopt its
+claims; the verbs that apply to it`), on its first row, so the message
+stays.
 
 **Selecting.** Drag with the left button to select text: it is drawn
 reversed, from where the button went down to where it is, in reading
@@ -542,7 +550,7 @@ offers the commands that apply to what it presents, as it is now:
 
 | Right-click on | Offers |
 | --- | --- |
-| an item (the cursor goes to it first) | question its claim and adopt its claims, if it states any; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one |
+| an item (the cursor goes to it first) | adopt its claims, if it states any, and adopt them instead of what they contradict, if a finding is marked under it; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one |
 | a finding under an item (the cursor goes to that item first) | what the item offers, as above, since the finding is about it; then go to the item that states the rule; retract the constraint; then your verdict on the finding: a real error, the rule is wrong, the text was misread, or known already (`verdict`, § 2.4) |
 | a mark of a view | go to the item that states its fact |
 | a layer | retract it; go to its view |
@@ -597,9 +605,9 @@ specific first:
 
 | The text | Offered |
 | --- | --- |
-| an address that names an item other than the cursor's: `1.3`, `draft` | `go` to it |
+| an item's number, or `#` and an entry's number, that names an item other than the cursor's: `1.3`, `#28` | `go` to it |
 | `entry` and a number, or `#` and a number | `retract entry` it |
-| the path of a file that exists, ending in `.md`, `.docx`, `.odt`, `.tex`, `.html` (and others Pandoc reads), `.json` or `.pl` | `import document`, `import results` or `import wikidata` |
+| the path of a file that exists, ending in `.md`, `.markdown`, `.docx`, `.odt`, `.tex`, `.html` or `.htm`, `.json` or `.pl` | `import document`, `import results` or `import wikidata` |
 | a Prolog goal, such as `date(E, Y)` | `find` its answers (`` find `date(E, Y)` ``), state it here as a fact, or state it and set aside what it contradicts |
 | a Prolog fact, or two or more words without brackets | `suppose` it, as the Suppose key does |
 | two or more words, without brackets | read them as ACE (`ace`, an old command), which says why if it cannot |
@@ -632,8 +640,10 @@ A pattern whose `match` is not a regular expression, a command that
 does not exist, or an unknown setting is refused when the memex starts,
 as any configuration it would have to guess at is.
 
-A click does nothing while a quasimode or a confirmation is open, and
-nothing on a finding's line, a heading or empty space. The middle button
+A click does nothing while a confirmation is open, or while a quasimode
+is, unless Command waits for an argument (§ 2.3, Pointing at an
+argument); nor on a finding's line in the inspector, a heading other
+than a constraint's, or empty space. The middle button
 does nothing; the wheel scrolls the inspector when the pointer is over it,
 and does nothing elsewhere. A click is recorded in the journal as the keyboard
 action it stands for; a selection and an open menu are not recorded, but
@@ -712,7 +722,7 @@ Where a command takes an ADDRESS, any of these name an item:
 | Command | Form | Does |
 | --- | --- | --- |
 | `find` | `find TEXT`, `find #LABEL`, `find violations`, `find disagreements`, `find suggestions`, `find QUESTION?`, `` find `GOAL` ``, `find` | lists in the inspector's place the items that hold TEXT, ignoring case (as Leap matches), that link to the label's page (by `#draft` or `[[draft]]`, § 2.4, Labels), or that a violation or a disagreement marks, in the outline's order, numbered, with where the cursor is among them (`LINKED TO #draft · 2 · at 1 of 2`); a click on one jumps to it, so `go back` returns, and the list stays as you edit. `find suggestions` lists the suggestions. A question, in English or as a Prolog goal between backticks, is answered once over this world's beliefs, through rules: `` find `animal(X)` `` says `2 answers: X = nemo · X = dory`, a goal without variables `yes` or `no`, and an English question its answer alone (`1 answer: Answer = 1600`). At most 20 answers are shown; the goal may only read facts, compare and compute, as a definition may; nothing is written. `find` alone shows the inspector again |
-| `go` | `go TEXT`, `go link N`, `go back`, `go forward`, `go next`, `go previous`, `go first`, `go last`, `go parent`, `go child` | goes to the item TEXT addresses; else, if two or more items link to the page TEXT names, lists them, as `find #TEXT` does; else goes to the next item that holds TEXT, ignoring case, as Leap does; a right-click offers it (§ 2.3). `go link N` goes to the other end of the target's Nth link (default 1). `go back` (F7, or the mouse's back button) goes back to where the last jump came from: `go`, Leap, or a click on a link, a mention or a match; `go forward` (F8) goes forward again, and a new jump empties the way forward, as in a browser. Each jump's view entry records where it came from, so a reopened notebook keeps the trail; an item since deleted is passed over. `go next`, `go previous`, `go first`, `go last`, `go parent` and `go child` move by the outline's structure, after NLS (Ctrl with an arrow, Home or End, § 2.3): `go next` passes over the items under the target, `go parent` from the top level goes to the notebook, whose inspector lists what waits for you to decide (§ 2.2), and `go child` shows a folded branch. These are moves, as arrow keys are, not jumps. The words of the ways are kept for them: an item whose text is `next` is reached by its number |
+| `go` | `go TEXT`, `go link N`, `go back`, `go forward`, `go next`, `go previous`, `go first`, `go last`, `go parent`, `go child` | goes to the item TEXT addresses; else, if two or more items link to the page TEXT names, lists them, as `find #TEXT` does; else goes to the next item that holds TEXT, ignoring case, as Leap does; a right-click on an item's number offers it (§ 2.3). `go link N` goes to the other end of the target's Nth link (default 1). `go back` (F7, or the mouse's back button) goes back to where the last jump came from: `go`, Leap, or a click on a link, a mention or a match; `go forward` (F8) goes forward again, and a new jump empties the way forward, as in a browser. Each jump's view entry records where it came from, so a reopened notebook keeps the trail; an item since deleted is passed over. `go next`, `go previous`, `go first`, `go last`, `go parent` and `go child` move by the outline's structure, after NLS (Ctrl with an arrow, Home or End, § 2.3): `go next` passes over the items under the target, `go parent` from the top level goes to the notebook, whose inspector lists what waits for you to decide (§ 2.2), and `go child` shows a folded branch. These are moves, as arrow keys are, not jumps. The words of the ways are kept for them: an item whose text is `next` is reached by its number |
 
 #### Labels
 
@@ -733,8 +743,8 @@ pages under `pages →`, and a page's item lists the items that label it
 under `labelled by ←`; that one is looked for only when the item's text
 reads as a name, as for mentions (§ 3.4). Each label also gives
 `item_link(Item, Page, label)`, and a `[[link]]` to a virtual page
-`item_link(Item, Page, link)`, with the page by its item's number, else
-by its name: `item_link(4, draft, label)`. Views, derived text and constraints read
+`item_link(Item, Page, link)`, with the page by its item's entry number
+(as `#28` addresses it), else by its name: `item_link(4, draft, label)`. Views, derived text and constraints read
 them, as `constraint not both draft and final: false :- item_tag(I,
 draft), item_tag(I, final).` does. `C#`, `#1`, a heading's `# ` and a web
 address's `/#anchor` are not tags.
@@ -772,7 +782,7 @@ the text without its brackets, so `The date of [[Buran-flight]] is
 
 | Command | Form | Does |
 | --- | --- | --- |
-| `adopt` | `adopt` (F3), `adopt instead`, `adopt suggestion N`, `adopt fix`, `adopt world` | `adopt` makes the target's claims beliefs, keeping their source, one adoption for each claim; `adopt instead` also retracts the beliefs they directly contradict (each that breaks a constraint with them and nothing else); `adopt suggestion N`, the Nth suggestion shown, with its evidence; `adopt fix`, the fix of a finding: the items the target's `[[links]]` name, made at the foot of the top level and linked, one `undo` taking it all back; or, if it has none to make and its text, a sentence, was not read, its text mended as APE would mend it (`not read: did you mean “…”?` under it); `adopt world`, the supposed world as the actual one |
+| `adopt` | `adopt` (F3), `adopt instead`, `adopt suggestion N`, `adopt fix`, `adopt world` | `adopt` makes the target's claims beliefs, keeping their source, one adoption for each claim; `adopt instead` also retracts the beliefs they directly contradict (each that breaks a constraint with them and nothing else); `adopt suggestion N`, the Nth suggestion shown, with its evidence; `adopt fix`, the fix shown under the target: the items its `[[links]]` name, made at the foot of the top level and linked, one `undo` taking it all back; or, if it has none to make and its text, a sentence, was not read, its text mended as APE would mend it (`not read: did you mean “…”?` under it); `adopt world`, the supposed world as the actual one |
 | `dismiss` | `dismiss suggestion N`, `dismiss world`, `dismiss change N` | `dismiss suggestion N` drops the Nth suggestion; it returns only if its evidence changes. `dismiss world` drops the supposition and returns to the actual world; it stays in the journal. `dismiss change N` drops one change of a revision (§ 4.1), asking first |
 | `import` | `import FILE [as ADDRESS]`; or the kind first: `import wikidata FILE`, `import document FILE [as ADDRESS]`, `import results FILE` | imports a file of the kind its name ends in: a Wikidata subset (`.pl`), an analysis's results (`.json`), or else a document (with `as`, as a revision of the document the item at ADDRESS came from) (§ 3.4, § 4.1). Alone, it asks for the file |
 | `export` | `export FILE [NUMBER]` | exports the outline, or the section at item NUMBER, as a document |
@@ -782,7 +792,7 @@ the text without its brackets, so `The date of [[Buran-flight]] is
 
 | Command | Form | Does |
 | --- | --- | --- |
-| `suppose` | `suppose [that] STATEMENT` | supposes STATEMENT as the Suppose key does (§ 3.2): asks which of its readings against the facts you mean, or, with none, starts a world of that name with nothing supposed |
+| `suppose` | `suppose STATEMENT` | supposes STATEMENT as the Suppose key does (§ 3.2): asks which of its readings against the facts you mean, or, with none, starts a world of that name with nothing supposed |
 | `undo` | `undo` (Ctrl+Z) | undoes the last change on this branch |
 | `redo` | `redo` (Ctrl+Y) | redoes what undo undid, along the current branch |
 | `retract` | `retract [entry N]` (F4) | reverses one earlier entry, by its number (`retract entry 12`; `retract 12` and `retract #12`, the old forms, still work), keeping later work; lists what depends on it first, and Enter retracts. With no number, the target's own last entry that can be retracted: an adoption of its claims, a fact given it by command (not one its text was read as, which its text keeps), or a layer of its view. An item with two claims has two adoptions |
@@ -1382,8 +1392,8 @@ edit chapter.md 2
 
 The memex writes the outline, or the section at item 2, to the file as a
 Markdown list: one bullet an item, indented two spaces a level, each text
-exactly as it is. A text of more than one line is fenced under its
-bullet. Open the file in your editor. Each time you save it, the memex
+exactly as it is. A text of more than one line, or one that starts with
+three backticks, is fenced under its bullet. Open the file in your editor. Each time you save it, the memex
 applies the changes as your own edits: a text changed, a bullet added,
 deleted, moved or indented. It says what it did ("saved notes.md: 2
 edited, 1 added"), and one `undo` takes the whole save back. It reads a
@@ -1403,7 +1413,9 @@ unsaved changes warns before it saves over it (recalled, not tested). If
 you change both before the memex reads the save, the file's version
 opens as a supposed world, “edit of notes.md”: `adopt world` keeps it;
 `dismiss world` drops it, and the memex writes the file again with the
-notebook's version.
+notebook's version. But if your editor saves a text it read before the
+memex wrote the file again, that save is applied as your edits, over
+the change made here; `undo` takes it back.
 
 The file holds no marks of the memex's own, so a save is matched to the
 items by their text. An item keeps its links, facts and claims when its
@@ -1592,9 +1604,11 @@ The hints on screen (such as "F3 adopts") follow your bindings.
   the sealer again; the entries written meanwhile are sealed then.
 - **"memex: configuration: …"**: the file and the reason are named; fix the
   line it names. `memex --print-config` shows a file that works.
-- **"entry N does not read, so it is left out: …"**, on opening a journal:
-  the journal holds an entry whose body this version cannot read, such as
-  one edited by hand. The memex shows the notebook without it, and the
+- **"entry N does not read, so it is left out: …"**, or **"N entries do
+  not read, so they are left out: …"**, on opening a journal: the journal
+  holds an entry whose body this version cannot read, such as one written
+  by another build of the memex. (An entry edited by hand fails its hash,
+  and the memex refuses the whole journal, naming the line.) The memex shows the notebook without it, and the
   journal keeps it as it was. With more than one, the memex names the
   first; `check DIR` lists each, with its reason.
 - **"no command …"**: `?` in Command lists the commands that match what you
