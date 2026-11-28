@@ -287,7 +287,7 @@ fn the_claim_questioned(t: &mut T) {
     t.shows("who claims the contrary");
     t.shows("adopting it would raise 1 violation of Nothing has more than 1 date");
     t.key(Key::F(3));
-    t.shows("1 constraint violation");
+    t.shows("1 constraint violation · 1 disagreement between");
     t.shows("‼ breaks constraint 1.4: 1988 here; 1989 in 1.3");
     t.key(Key::F(4));
     t.shows("Enter retracts it · Esc keeps it");
@@ -302,7 +302,7 @@ fn the_claim_supposed(t: &mut T) {
     // sentence is typed, that it is not controlled English, which the
     // tutorial says to let be.
     t.tap(Key::Quasi(Quasi::Suppose));
-    t.shows("COMMAND (latched)  suppose (that)");
+    t.shows("COMMAND (latched)  suppose (that) ‹text› [Talk-notes says that the date of Buran-flight is 1989.]");
     t.shows(
         "type a statement · ? lists what may come next · Esc cancels · Enter, or tap again, offers its readings",
     );
@@ -495,7 +495,7 @@ fn a_value_changed(t: &mut T) {
     t.retype_end("food is 4", 4, "900.");
     t.look("food 900");
     t.shows("→ -100");
-    t.shows("1 constraint violation");
+    t.shows("1 constraint violation · 1 disagreement");
     t.retype_end("food is 9", 4, "500.");
     t.shows("→ 300");
     t.lacks("constraint violation");
@@ -509,7 +509,7 @@ fn a_what_if(t: &mut T) {
     t.tap(Key::Enter);
     t.app.evaluate().unwrap();
     t.look("suppose rent?");
-    t.shows("Do you mean: Suppose that the rent is 1600.  Enter: yes · Esc: no");
+    t.shows("Do you mean: Suppose that the rent is 1600.  Enter: yes · Esc: no · Tab next reading");
     t.key(Key::Enter);
     t.look("supposed rent");
     t.says("set aside in this world: 2.2; left for you: 1 violation of It is false that the cost is greater than the income");

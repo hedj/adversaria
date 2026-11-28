@@ -18,7 +18,8 @@ used before the next:
 
 and a few keys: typing, Enter and Tab; Shift with an arrow to select;
 Left Ctrl for a command, with `?` to list and Esc to cancel; F3 to adopt
-and F4 to take back; Super to suppose. Ctrl+Z undoes, as in any program.
+and F4 to take back; Super to suppose. Left Ctrl with Z undoes, as Ctrl+Z
+does in any program (the right Ctrl key does not).
 Every command has one shape, a verb and then what it acts on:
 `adopt world`, `dismiss change 54`, `go link 1`, `show as chart`. Typed
 alone, a verb takes what you have selected, or the defaults the foot
@@ -68,9 +69,13 @@ uses its own journal, which you can delete when you are done.
 **If your desktop takes Super.** Some keys start a kind of input:
 Left Ctrl a command, Alt a leap, and Super (the Windows or Command key)
 a supposition. Many desktops open a launcher or an overview when Super
-is pressed, and then the notebook never sees it. Before you start, press
-Super once: if anything happens outside the window, give Suppose another
-key. Quit the notebook (F10), make the directory for its configuration,
+is pressed, and then the notebook never sees it. Before you start, tap
+Super once. If the foot of the window then shows `COMMAND (latched)
+suppose (that)`, the notebook has the key: press Esc to close that line,
+and go on below the configuration. If anything happens outside the
+window instead, give Suppose another key: press Esc if the foot shows a
+command line, quit the notebook (F10), make the directory for its
+configuration,
 
 ```bash
 mkdir -p ~/.config/adversaria
@@ -88,6 +93,13 @@ and use **Right Ctrl** wherever this tutorial says Super. (If you set
 `XDG_CONFIG_HOME`, the file goes there instead; docs/guide.md,
 § 4.3 Configuration, says where else it may be, and lists every key
 name.)
+
+**If Right Alt is AltGr.** On many keyboard layouts (UK, most of
+Europe), Right Alt is AltGr: a letter typed while it is held becomes
+another character, so Leap down finds nothing. Hold Left Alt wherever
+this tutorial says Right Alt: it leaps up, and wraps round the outline,
+so it reaches the same items. (Read from the code and the layouts; not
+tried on a keyboard.)
 
 The window is the memex, the notebook. It has a top bar, your outline on
 the left, and a second pane on the right. The outline says:
@@ -202,7 +214,8 @@ source's record, and what adopting it would do:
     adopting it would raise 1 violation of Nothing has more than 1 date
 
 Press **F3** to adopt the claim. It is now a belief, with its source kept.
-The top bar says `1 constraint violation`, and the finding is loud:
+The top bar says `1 constraint violation · 1 disagreement between
+sources`, and a loud finding appears above the first:
 
     ‼ breaks constraint 1.4: 1988 here; 1989 in 1.3
 
@@ -224,8 +237,12 @@ see "If your desktop takes Super" in step 1): press it and let go, with
 nothing typed between. Super opens a command line with `suppose`
 already typed: a supposition is a command, `suppose`, and the key saves
 you typing it. A tap keeps the line open until you press Enter. The foot
-of the screen says `COMMAND (latched)  suppose (that)`, and under it what
-to do:
+of the screen says:
+
+    COMMAND (latched)  suppose (that) ‹text› [Talk-notes says that the date of Buran-flight is 1989.]
+
+The claim under the cursor, in square brackets, is the default: what you
+type replaces it. Under it is what to do:
 
     type a statement · ? lists what may come next · Esc cancels · Enter, or tap again, offers its readings, or a world of that name if none
 
@@ -425,7 +442,7 @@ note.
 `go`, Leap and a click on a link are jumps, which `go back` retraces;
 arrow keys are not. `go` takes every way of moving: an address
 (`go 2.1`), a link (`go link 1`), the trail (`go back`), or the
-outline's structure (`go next`, `go parent`, also Ctrl with an arrow).
+outline's structure (`go next`, `go parent`, also Left Ctrl with an arrow).
 
 ## C. Boxes that compute
 
@@ -482,8 +499,9 @@ It says of boxes what step 3 said of dates.
 To change a value, change its sentence. Leap to `food is 4`, press End,
 erase `400.` with Backspace, type `900.`, and stop for a second. The old
 food value is taken back and the new one read. The answer follows,
-`→ -100`, and the top bar says `1 constraint violation`, with a finding
-under each box involved. The notebook does not choose how to repair it (lower
+`→ -100`, and the top bar says `1 constraint violation · 1 disagreement
+between sources` (the disagreement is part A's), with a finding under
+each box involved. The notebook does not choose how to repair it (lower
 the rent? the food?); that is yours. Leap to `food is 9`, and in the
 same way make it `500.` Now `→ 300`, and the violation is gone.
 
@@ -494,9 +512,9 @@ with no command first is supposed, as Super supposes one (step 5); the
 foot says so, `no command, so read as a statement`, before you press
 Enter. The notebook asks:
 
-    Do you mean: Suppose that the rent is 1600.  Enter: yes · Esc: no
+    Do you mean: Suppose that the rent is 1600.  Enter: yes · Esc: no · Tab next reading
 
-Press Enter. The two worlds are
+Tab would show the other reading; this first one is right. Press Enter. The two worlds are
 shown side by side, row for row. In the supposed one the old rent is
 struck through and marked `(2.2 set aside here)`, the answer is
 `→ -100`, and the cost rule counts `1 violation`. The notebook says:
@@ -602,12 +620,17 @@ page's item, or the one item that links to it); a table or a graph
 of your notes (`show as table`, `show as graph`); the marks a view is
 drawn with, for timelines, Gantt charts and flowcharts (docs/guide.md,
 § 3.3); splitting an item into sentences (right-click it); Wikidata as
-a public source to check dates against; and results from a Python
-analysis, which are marked when their input data changes (§ 4.1).
+a public source to check dates against; results from a Python
+analysis, which are marked when their input data changes (§ 4.1); and
+your notes edited in your own text editor (`edit notes.md`), with the
+memex as a language server that shows findings there (§ 4.2, Your own
+editor).
 
-A test performs every step above and checks every screen text quoted
-here (`crates/memex/tests/tutorial.rs`). If the notebook changes and this
-tutorial does not, that test fails. Limits of this tutorial:
+A test performs every step above and checks most of the screen texts
+quoted here (`crates/memex/tests/tutorial.rs`); a quoted line passes when
+the screen holds it, so what follows it on the screen is not checked. If
+the notebook changes and this tutorial does not, that test fails.
+Limits of this tutorial:
 
 - The test performs the steps through the memex's own key events, not
   its window. A separate test (`tests/memex_in_a_window.py`) types into
