@@ -2055,6 +2055,39 @@ Not done: the memex says this only when it opens the journal, in the
 line at the foot. The next key that edits or opens a quasimode clears
 it (keys.rs:63, 72). Nothing in a pane lists the entries left out.
 
+### Your own editor (28 November 2026)
+
+The author asked how the memex could play more nicely with text
+editors, chose to edit in their own editor and to have a language
+server, with saves applied at once and no markers in the file, and
+chose version 3, revised, for the record that closes a save.
+
+1. The file's format (d7c485a): the outline as a Markdown bullet list,
+   one bullet an item, each text exactly as it is (`memex::bullets`).
+   Measured first: through Pandoc, 3 of 21 texts changed or were lost
+   (`_x_`, a trailing space, `\slash`), and the export's headings
+   cannot hold an outliner's nesting.
+2. `edit FILE [NUMBER]` (2d62a8f): each save is applied at once as the
+   user's edits, closed by `saved`, so one undo takes it back. A save
+   after a change in the memex opens as a supposed world. The memex
+   writes the file again when only its side changed.
+3. The measures report (2a960e4) counts saves apart, as what is
+   searched or navigated in another editor is not recorded; the closing
+   record is the memex's own.
+
+Measures: units of src over 4, 941 to 953 to 954; elements at 7 or
+more, 12 new, 11 of them in editor.rs, whose heaviest statements are
+body literals. Tests: 1198 passed, 0 failed, 4 ignored.
+
+A correction: 2d62a8f says "editor.rs 574 (128 of tests)". Counted, 55
+of its 574 lines are tests; the 128 was not counted.
+
+Not done: the language server (next). An item both moved and rewritten
+in one save is not followed, as the file holds no markers. If an
+editor saves a buffer it read before the memex wrote the file again,
+the memex applies it over the change made here; most editors warn
+before such a save (recalled, not tested).
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
