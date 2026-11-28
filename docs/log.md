@@ -2088,6 +2088,34 @@ editor saves a buffer it read before the memex wrote the file again,
 the memex applies it over the change made here; most editors warn
 before such a save (recalled, not tested).
 
+### The memex as a language server (28 November 2026)
+
+The second half of the author's choice: findings shown in the user's own
+editor.
+
+1. The server (aa68240): each finding on an item is a diagnostic on its
+   lines, placed by the text the editor holds; a hover gives what the
+   memex read in the item and its findings; a reported save is read at
+   once.
+2. Prose (3fe9e34): run with Neovim, every line of prose carried a note
+   saying why it was not read. That note is now in the hover alone.
+3. The transport (7c93e12): a Unix socket in the open memex, and
+   `memex lsp DIR`, which an editor runs. Its first test failed: the
+   bridge's standard output, buffered by line, held back each message's
+   body; it now flushes.
+
+Checked with Neovim 0.12.4, headless, against the memex in its window
+under Xvfb: an error on each item's line, a hover, and a save applied.
+Helix, Emacs and VS Code were not tried. Tests: 1209 passed, 0 failed,
+4 ignored. Units of src over 4: 954 to 959 to 969.
+
+A correction: 232e50e's message gives its measures as "the diff of the
+report below", and holds none. They were: Markdown sections 329 to
+330, 22 over 4 as before; nothing else changed.
+
+Not done: the server answers only while the memex is open; it offers
+no code actions (adopt, dismiss) and no completion of [[links]].
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
