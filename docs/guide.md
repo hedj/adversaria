@@ -1415,6 +1415,37 @@ apply in the actual world; while a supposed world is open, they wait.
 The editing ends with the memex: give `edit` again, with the same file,
 to go on.
 
+##### Findings in your editor
+
+While the memex is open, it is also a language server for the files it
+edits: an editor that speaks the Language Server Protocol shows each
+finding on the lines of its item, a violation as an error and a
+disagreement as a warning, and, when you hover over an item, its number,
+what the memex read in its text, and its findings. The findings follow
+the text you have, saved or not. A save your editor reports is applied
+at once. The editor runs `memex lsp DIR`, which joins it to the memex
+open on that journal directory; with no memex open there, it says so and
+ends.
+
+In Neovim (0.11 or later), with the memex built by `cargo build
+--release` and DIR your journal directory:
+
+```lua
+vim.api.nvim_create_autocmd('FileType', {
+  pattern = 'markdown',
+  callback = function()
+    vim.lsp.start({ name = 'memex', cmd = { '/path/to/target/release/memex', 'lsp', 'DIR' } })
+  end,
+})
+```
+
+The `vim.lsp.start` call was tested with Neovim 0.12.4 (28 November
+2026); the autocommand around it was not. Other editors take the same
+command: Helix in its `languages.toml`, Emacs through `eglot`, VS Code
+through an extension that starts a language server from a command (none
+of these tested). The memex answers only for files it edits; for any
+other it sends nothing.
+
 #### Tools
 
 All run from the repository with `cargo run -q -p <crate> --`, where the
@@ -1431,6 +1462,7 @@ Or run them from `target/release/` after `cargo build --release`.
 | | `wikidata --min-sitelinks K [--limit N] --out FILE` | the same for up to N items (100 000 if not given) with at least K site links |
 | `measures` | `measures DIR` | the measures report for the prototype's trial, from the journal alone: the violations shown and later corrected, the suggestions adopted and those later retracted, and your actions by kind, with the share that was clerical (searching, following links, navigating), and the saves from your own editor, whose searching and navigating it cannot see |
 | `memex` | `memex [--config FILE] [--mouse \| --no-mouse] DIR` | the notebook; the flags override the configuration's `[mouse]` |
+| | `memex lsp DIR` | the language server an editor runs: joins its input and output to the memex open on DIR (§ 4.2, Your own editor); exits 1 if none is open |
 | | `memex --print-config` | writes the default configuration |
 
 `make measures JOURNAL=…` runs the measures report on a journal. The

@@ -9,6 +9,7 @@ use super::input::{Drag, KeyPress, map_key};
 use super::paint::{cell_size, paint};
 use crate::app::{App, Event, Mode};
 use crate::config::Config;
+use crate::serve::Listener;
 use crate::ui::{self, Presentations};
 use egui::{Vec2, ViewportId};
 use ratatui::Terminal;
@@ -28,8 +29,18 @@ pub fn run(dir: &Path, config: Config) -> Result<(), String> {
     app.start_parser();
     app.session.keys = config.keys();
     app.session.plumber = config.plumber()?;
-    let event_loop = EventLoop::new().map_err(|e| format!("no window: {e}"))?;
-    let mut memex = Memex::new(app, config);
+    let event_loop = EventLoop::<Heard>::with_user_event()
+        .build()
+        .map_err(|e| format!("no window: {e}"))?;
+    let proxy = event_loop.create_proxy();
+    let wake = move || {
+        let _ = proxy.send_event(Heard);
+    };
+    // Without a socket the memex still works; an editor cannot reach it.
+    let listener = Listener::bind(dir, wake)
+        .map_err(|why| eprintln!("memex: no language server: {why}"))
+        .ok();
+    let mut memex = Memex::new(app, config, listener);
     event_loop.run_app(&mut memex).map_err(|e| e.to_string())?;
     memex.app.idle();
     match memex.window {
@@ -39,13 +50,18 @@ pub fn run(dir: &Path, config: Config) -> Result<(), String> {
 }
 
 /// The memex at work in its window: the app, what keys and clicks mean,
-/// what is drawn and where it can be clicked, and the window.
+/// what is drawn and where it can be clicked, the window, and the editors
+/// that reach it as a language server.
 struct Memex {
     app: App,
     input: Input,
     screen: Screen,
     window: WindowState,
+    listener: Option<Listener>,
 }
+
+/// An editor said something to the memex as a language server.
+struct Heard;
 
 /// The window: not yet opened, open with what draws on it, or failed to
 /// open, and why.
@@ -199,7 +215,7 @@ struct Gfx {
 }
 
 impl Memex {
-    fn new(app: App, config: Config) -> Memex {
+    fn new(app: App, config: Config, listener: Option<Listener>) -> Memex {
         let input = Input {
             config,
             shift: false,
@@ -211,6 +227,7 @@ impl Memex {
             input,
             screen: Screen::new(),
             window: WindowState::Unopened,
+            listener,
         }
     }
 
@@ -406,7 +423,7 @@ fn open_window(el: &ActiveEventLoop) -> Result<Gfx, String> {
     })
 }
 
-impl ApplicationHandler for Memex {
+impl ApplicationHandler<Heard> for Memex {
     fn resumed(&mut self, el: &ActiveEventLoop) {
         if !matches!(self.window, WindowState::Unopened) {
             return;
@@ -415,6 +432,14 @@ impl ApplicationHandler for Memex {
             Ok(g) => self.window = WindowState::Open(Box::new(g)),
             Err(why) => self.fail(el, why),
         }
+    }
+
+    /// An editor said something: answer it, then show what changed.
+    fn user_event(&mut self, _: &ActiveEventLoop, _: Heard) {
+        if let Some(listener) = self.listener.as_mut() {
+            listener.serve(&mut self.app);
+        }
+        self.acted();
     }
 
     /// After a second with no event, and then after each step while no
@@ -503,9 +528,13 @@ impl ApplicationHandler for Memex {
 
 impl Memex {
     /// After an action: reason again if it moved the journal, recording
-    /// what reasoning found, then ask for a frame that shows it.
+    /// what reasoning found, tell the editors what changed, then ask for a
+    /// frame that shows it.
     fn acted(&mut self) {
         self.app.reason_if_moved();
+        if let Some(listener) = self.listener.as_mut() {
+            listener.refresh(&self.app);
+        }
         if let Some(g) = self.window.gfx() {
             g.window.request_redraw();
         }

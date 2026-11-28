@@ -1,5 +1,7 @@
 //! memex [--config FILE] <journal directory>: the memex, in a window.
 //! memex --print-config: write the default configuration.
+//! memex lsp <journal directory>: the language server an editor runs, joined
+//! to the memex open on that directory (memex::serve).
 //! --mouse and --no-mouse override the configuration's [mouse] enabled; one
 //! of them, once.
 
@@ -7,10 +9,22 @@ use memex::config::{Config, DEFAULT_TOML};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "usage: memex [--config FILE] [--mouse | --no-mouse] <journal directory>\n       memex --print-config";
+const USAGE: &str = "usage: memex [--config FILE] [--mouse | --no-mouse] <journal directory>\n       memex --print-config\n       memex lsp <journal directory>";
 
 fn main() -> ExitCode {
-    let mut args = std::env::args().skip(1);
+    let all: Vec<String> = std::env::args().skip(1).collect();
+    if let [lsp, dir] = all.as_slice()
+        && lsp == "lsp"
+    {
+        return match memex::serve::bridge(&PathBuf::from(dir)) {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("memex lsp: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
+    let mut args = all.into_iter();
     let mut config_path: Option<PathBuf> = None;
     let mut dir: Option<PathBuf> = None;
     // --mouse or --no-mouse overrides the configuration's [mouse] enabled.

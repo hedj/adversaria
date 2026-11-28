@@ -37,6 +37,7 @@ pub mod reasoning;
 pub mod replay;
 pub mod results;
 pub mod selection;
+pub mod serve;
 pub mod session;
 mod spare;
 pub mod store;
