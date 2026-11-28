@@ -418,10 +418,15 @@ impl ApplicationHandler for Memex {
     }
 
     /// After a second with no event, and then after each step while no
-    /// event comes, take a step of the pause: write what is pending, so a
-    /// crash loses nothing typed, or read a part of what waits to be read.
+    /// event comes, look at the files edited in the user's own editor, and
+    /// take a step of the pause: write what is pending, so a crash loses
+    /// nothing typed, or read a part of what waits to be read.
     fn new_events(&mut self, _: &ActiveEventLoop, cause: StartCause) {
-        if matches!(cause, StartCause::ResumeTimeReached { .. }) && self.app.idle_work() {
+        let waited = matches!(cause, StartCause::ResumeTimeReached { .. });
+        if waited && self.app.check_edited() {
+            self.acted();
+        }
+        if waited && self.app.idle_work() {
             self.input.pausing = self.app.pause_step();
             self.acted();
         }

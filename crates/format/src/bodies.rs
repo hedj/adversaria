@@ -276,6 +276,7 @@ pub enum Edit {
     Relink(Relink),
     Make(Make),
     Split(Split),
+    Saved(Saved),
 }
 
 impl Edit {
@@ -295,6 +296,7 @@ impl Edit {
             Edit::Relink(_) => "relink",
             Edit::Make(_) => "make",
             Edit::Split(_) => "split",
+            Edit::Saved(_) => "saved",
         }
     }
 
@@ -310,17 +312,23 @@ impl Edit {
             Edit::Read(b) => Some(b.item),
             Edit::Make(b) => b.item,
             Edit::Split(b) => b.item,
-            Edit::Init(_) | Edit::Create(_) | Edit::Constraint(_) | Edit::Relink(_) => None,
+            Edit::Init(_)
+            | Edit::Create(_)
+            | Edit::Constraint(_)
+            | Edit::Relink(_)
+            | Edit::Saved(_) => None,
         }
     }
 
-    /// The entry a closing record (read, relink, make, split) began at.
+    /// The entry a closing record (read, relink, make, split, saved) began
+    /// at.
     pub fn of_entry(&self) -> Option<u64> {
         match self {
             Edit::Read(b) => b.of,
             Edit::Relink(b) => b.of,
             Edit::Make(b) => b.of,
             Edit::Split(b) => b.of,
+            Edit::Saved(b) => Some(b.of),
             _ => None,
         }
     }
@@ -340,6 +348,7 @@ impl Edit {
             Edit::Relink(b) => &b.common,
             Edit::Make(b) => &b.common,
             Edit::Split(b) => &b.common,
+            Edit::Saved(b) => &b.common,
         }
     }
 
@@ -358,6 +367,7 @@ impl Edit {
             Edit::Relink(b) => &mut b.common,
             Edit::Make(b) => &mut b.common,
             Edit::Split(b) => &mut b.common,
+            Edit::Saved(b) => &mut b.common,
         }
     }
 }
@@ -534,6 +544,17 @@ pub struct Split {
     pub of: Option<u64>,
     #[serde(default)]
     pub parts: Vec<u64>,
+    #[serde(flatten)]
+    pub common: Common,
+}
+
+/// A save of a file the user edits in their own editor, from an entry on:
+/// the file, by its name, and the save's first entry (version 3, revised
+/// 28 November 2026). Undo takes the save back whole.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Saved {
+    pub file: String,
+    pub of: u64,
     #[serde(flatten)]
     pub common: Common,
 }
@@ -1108,7 +1129,9 @@ mod tests {
         // another type, or kept only as an unknown field: tests/bodies.jsonl
         // holds one body of each shape the memex's writers wrote in the
         // test suites of memex, acceptance and tools (27 November 2026, by
-        // a hook in App::write, temporary paths made plain), 72 shapes.
+        // a hook in App::write, temporary paths made plain), 72 shapes; and
+        // the saved record's, written by hand from its writer when it was
+        // added (28 November 2026), 73.
         let text = include_str!("../tests/bodies.jsonl");
         for line in text.lines() {
             let written: Value = serde_json::from_str(line).unwrap();
@@ -1118,7 +1141,7 @@ mod tests {
             assert_eq!(&body.to_value(), json, "{line}");
             assert!(body.common().later.is_empty(), "{line}");
         }
-        assert_eq!(text.lines().count(), 72);
+        assert_eq!(text.lines().count(), 73);
     }
 
     #[test]
@@ -1157,6 +1180,13 @@ mod tests {
         }
         let init = Edit::Init(Init::default());
         assert_eq!(serde_json::to_value(&init).unwrap()["op"], init.op());
+        let file = "notes.md".to_string();
+        let saved = Edit::Saved(Saved {
+            file,
+            of: 5,
+            common: Common::default(),
+        });
+        assert_eq!(serde_json::to_value(&saved).unwrap()["op"], saved.op());
     }
 
     #[test]

@@ -94,6 +94,7 @@ fn edit_said(seq: u64, edit: &Edit, o: &Outline) -> Option<String> {
         Edit::Facts(_) => Some(format!("stated facts in {item}")),
         Edit::Constraint(_) => Some(format!("stated a rule in {item}")),
         Edit::Layer(_) => Some(format!("added a layer to {item}")),
+        Edit::Saved(s) => Some(format!("saved {}", s.file)),
         Edit::Read(_) | Edit::Init(_) => None,
         other => Some(format!("{}: {item}", other.op())),
     }

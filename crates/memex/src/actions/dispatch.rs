@@ -168,6 +168,14 @@ pub const COMMANDS: &[Command] = &[
         brief: "show a text computed from facts",
     },
     Command {
+        name: "edit",
+        run: App::cmd_edit,
+        target: false,
+        slots: &[noun("in", Slot::Text).asked()],
+        help: "edit the outline, or one section, in your own text editor, as a Markdown list in a file: each save there applies here",
+        brief: "edit in your own editor",
+    },
+    Command {
         name: "export",
         run: App::cmd_export,
         target: false,
@@ -934,7 +942,7 @@ pub const GROUPS: &[(&str, &[&str])] = &[
     ("VIEWS AND CHECKS", &["show", "check", "verdict"]),
     (
         "CLAIMS AND SUGGESTIONS",
-        &["adopt", "dismiss", "import", "export"],
+        &["adopt", "dismiss", "import", "export", "edit"],
     ),
     (
         "WORLDS AND HISTORY",

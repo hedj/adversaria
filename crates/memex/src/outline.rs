@@ -531,7 +531,9 @@ impl Outline {
             Edit::Layer(l) => self.add_layer(seq, l),
             Edit::Derive(d) => self.set_derived(d),
             Edit::Read(r) => self.record_reading(r),
-            Edit::Init(_) | Edit::Split(_) | Edit::Make(_) | Edit::Relink(_) => Some(()),
+            Edit::Init(_) | Edit::Split(_) | Edit::Make(_) | Edit::Relink(_) | Edit::Saved(_) => {
+                Some(())
+            }
         }
     }
 
@@ -1045,7 +1047,7 @@ impl Outline {
     }
 
     /// An item and the items under it, in order.
-    fn branch(&self, root: u64) -> Vec<u64> {
+    pub(crate) fn branch(&self, root: u64) -> Vec<u64> {
         self.walk(vec![root])
     }
 
@@ -1113,7 +1115,7 @@ impl Outline {
     }
 
     /// The item before one among its siblings, if it is not the first.
-    fn before(&self, id: u64) -> Option<u64> {
+    pub(crate) fn before(&self, id: u64) -> Option<u64> {
         let siblings = self.siblings(id);
         let at = siblings.iter().position(|s| *s == id)?;
         at.checked_sub(1).map(|i| siblings[i])

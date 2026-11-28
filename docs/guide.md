@@ -167,6 +167,7 @@ several are selected. The seventeen verbs:
 | `suppose` | a statement | |
 | `import` | a document, results, or a Wikidata subset | `export` |
 | `export` | the outline, or a section, to a file | `import` |
+| `edit` | the outline, or a section, in your own editor | |
 | `check` | a quotation, or a source | |
 | `show` | an item, as a chart, a table or a graph | |
 
@@ -675,7 +676,7 @@ cursor.
 | `suppose` | (that) the target's text, if the memex reads it as statements | asks for a statement |
 | `check` | (which) `quote` or `source`, whichever the target has | asks, if it has both or neither |
 | `retract` | (entry) the target's last entry that can be retracted | asks for an entry |
-| `import`, `export` | | asks for the file |
+| `import`, `export`, `edit` | | asks for the file |
 | `transclude` | | asks for the item whose text to show |
 
 The item you last jumped from is never the target itself. Other verbs
@@ -775,6 +776,7 @@ the text without its brackets, so `The date of [[Buran-flight]] is
 | `dismiss` | `dismiss suggestion N`, `dismiss world`, `dismiss change N` | `dismiss suggestion N` drops the Nth suggestion; it returns only if its evidence changes. `dismiss world` drops the supposition and returns to the actual world; it stays in the journal. `dismiss change N` drops one change of a revision (§ 4.1), asking first |
 | `import` | `import FILE [as ADDRESS]`; or the kind first: `import wikidata FILE`, `import document FILE [as ADDRESS]`, `import results FILE` | imports a file of the kind its name ends in: a Wikidata subset (`.pl`), an analysis's results (`.json`), or else a document (with `as`, as a revision of the document the item at ADDRESS came from) (§ 3.4, § 4.1). Alone, it asks for the file |
 | `export` | `export FILE [NUMBER]` | exports the outline, or the section at item NUMBER, as a document |
+| `edit` | `edit FILE [NUMBER]` | writes the outline, or the section at item NUMBER, to FILE as a Markdown list, one bullet an item, and applies each save there as your own edits; one `undo` takes a save back. If the items changed here too since the memex last wrote or read FILE, the file's version opens as a supposed world, “edit of FILE”, to adopt or dismiss (§ 4.2) |
 
 #### Worlds and history
 
@@ -1368,6 +1370,50 @@ null and keeps the entry's hashes, so the chain still checks but the
 content is gone from the journal. A file the entry imported stays in
 `blobs/`. It is a library call in this prototype (`Journal::purge`), with
 no command.
+
+#### Your own editor
+
+To write in your own text editor, give `edit` a file:
+
+```
+edit notes.md
+edit chapter.md 2
+```
+
+The memex writes the outline, or the section at item 2, to the file as a
+Markdown list: one bullet an item, indented two spaces a level, each text
+exactly as it is. A text of more than one line is fenced under its
+bullet. Open the file in your editor. Each time you save it, the memex
+applies the changes as your own edits: a text changed, a bullet added,
+deleted, moved or indented. It says what it did ("saved notes.md: 2
+edited, 1 added"), and one `undo` takes the whole save back. It reads a
+save once the file has stood unchanged for half a second, and looks once
+a second while you are not typing in the memex.
+
+You may write `*` or `+` for `-`, and indent with tabs. A line with no
+bullet is an item of its own; a line indented under a bullet, as an
+editor wraps one, is part of its text. A section's file holds the items
+under one parent, from its first top-level item to its last, so a bullet
+you add at the top level of the file is a sibling of the section's first
+item, and stays in the file.
+
+When you change those items in the memex, it writes the file again, if
+you have not saved it since. Most editors then reload it, and one with
+unsaved changes warns before it saves over it (recalled, not tested). If
+you change both before the memex reads the save, the file's version
+opens as a supposed world, “edit of notes.md”: `adopt world` keeps it;
+`dismiss world` drops it, and the memex writes the file again with the
+notebook's version.
+
+The file holds no marks of the memex's own, so a save is matched to the
+items by their text. An item keeps its links, facts and claims when its
+bullet moves or its text changes, but not when both happen in one save.
+A file that holds something else when you give `edit` opens as a
+supposed world, so nothing in it is lost and nothing is applied unseen.
+An empty save applies nothing. A file deleted is no longer edited. Saves
+apply in the actual world; while a supposed world is open, they wait.
+The editing ends with the memex: give `edit` again, with the same file,
+to go on.
 
 #### Tools
 

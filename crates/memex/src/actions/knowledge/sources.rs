@@ -78,7 +78,7 @@ impl App {
     /// The file to export to, and the section: the last word, if it reads
     /// as an item's number and there are words before it; it must name an
     /// item.
-    fn export_args(&self, words: &[&str]) -> Result<(String, Option<u64>), String> {
+    pub(crate) fn export_args(&self, words: &[&str]) -> Result<(String, Option<u64>), String> {
         match words.split_last() {
             Some((last, rest)) if !rest.is_empty() && reads_as_number(last) => {
                 let item = self.notebook.outline.by_number(last);

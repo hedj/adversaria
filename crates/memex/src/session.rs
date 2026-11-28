@@ -39,6 +39,8 @@ impl ViewChange {
 #[derive(Default)]
 pub struct Session {
     pub view: View,
+    /// The files edited in the user's own editor (actions::editor).
+    pub(crate) edited: Vec<crate::actions::Edited>,
     pub mode: Mode,
     pub message: String,
     /// Whether the last command line was refused, the message saying why:

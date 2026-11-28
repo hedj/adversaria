@@ -320,7 +320,7 @@ impl App {
 /// chain, and where the document is. A new block goes under the last item
 /// shallower than it, else where the document is, and after the last item
 /// of its own depth since that one, if any.
-struct Stack {
+pub(crate) struct Stack {
     chain: Vec<(usize, u64)>,
     home: u64,
     /// The last item placed where the document is, or, before any, the
@@ -331,15 +331,21 @@ struct Stack {
 impl Stack {
     /// Nothing written yet, where a revision's document is.
     fn of(revised: &Revised) -> Stack {
+        Stack::at(revised.home, revised.before)
+    }
+
+    /// Nothing written yet, under an item, after one of its children (or
+    /// first, if none).
+    pub(crate) fn at(home: u64, before: Option<u64>) -> Stack {
         Stack {
             chain: vec![],
-            home: revised.home,
-            last_home: revised.before,
+            home,
+            last_home: before,
         }
     }
 
     /// Where a block of a depth goes.
-    fn spot(&mut self, depth: usize) -> Spot {
+    pub(crate) fn spot(&mut self, depth: usize) -> Spot {
         let after = self.pop_to(depth);
         let at_home = self.chain.is_empty();
         let under = self.chain.last().map_or(self.home, |(_, id)| *id);
@@ -358,7 +364,7 @@ impl Stack {
         at
     }
 
-    fn push(&mut self, depth: usize, id: u64) {
+    pub(crate) fn push(&mut self, depth: usize, id: u64) {
         self.pop_to(depth);
         if self.chain.is_empty() {
             self.last_home = Some(id);
@@ -368,7 +374,7 @@ impl Stack {
 }
 
 /// The name of a file, without its directory.
-fn file_name_of(file: &str) -> String {
+pub(crate) fn file_name_of(file: &str) -> String {
     let name = Path::new(file)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned());
