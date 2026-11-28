@@ -125,7 +125,9 @@ fn a_hover_says_what_the_memex_read_in_the_item_and_its_findings() {
     room.app.check_edited();
     let mut server = Server::default();
     let text = std::fs::read_to_string(&file).unwrap();
-    opened(&mut room, &mut server, &file, &text);
+    let sent = diagnostics(&opened(&mut room, &mut server, &file, &text));
+    let notes: Vec<_> = sent.iter().filter(|(_, s, _)| *s > 2).collect();
+    assert!(notes.is_empty(), "no note on a line of prose: {notes:?}");
     let hover = |room: &mut Room, server: &mut Server, line: u64| {
         let at = json!({"textDocument": {"uri": uri(&file)}, "position": {"line": line, "character": 0}});
         let ask = json!({"jsonrpc": "2.0", "id": 7, "method": "textDocument/hover", "params": at});
@@ -138,6 +140,7 @@ fn a_hover_says_what_the_memex_read_in_the_item_and_its_findings() {
         first.starts_with("**1**") && first.contains("breaks “sum”"),
         "{first}"
     );
+    assert!(first.contains("Not read as statements: "), "{first}");
     let read = hover(&mut room, &mut server, 3).unwrap();
     assert!(
         read.contains("Read as:") && read.contains("box(d"),

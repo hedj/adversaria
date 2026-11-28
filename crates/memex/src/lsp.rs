@@ -146,8 +146,9 @@ fn published(uri: &str, diagnostics: Vec<Value>) -> Value {
 }
 
 /// The diagnostics of a text an editor holds: each finding on an item, an
-/// error if it is a violation, else a warning; and, as information, why
-/// an item's text was not read, if the memex says.
+/// error if it is a violation, else a warning. Why a text was not read is
+/// in the hover alone: most of a notebook is prose, and it would mark
+/// nearly every line.
 fn diagnosed(app: &App, uri: &str, text: &str) -> Vec<Value> {
     let Some(items) = path_of(uri).and_then(|p| app.edited_items(&p, text)) else {
         return vec![];
@@ -162,9 +163,6 @@ fn diagnosed(app: &App, uri: &str, text: &str) -> Vec<Value> {
             .unwrap_or_default();
         for m in marks {
             out.push(diagnostic(&b, if m.loud { 1 } else { 2 }, &m.text));
-        }
-        if let Some(why) = app.session.prose_hint(item) {
-            out.push(diagnostic(&b, 3, why));
         }
     }
     out
@@ -197,7 +195,10 @@ fn said_of(app: &App, item: u64) -> String {
                     .map(|(kind, prolog)| format!("- {kind}: `{prolog}`")),
             );
         }
-        _ => said.push("Not read as statements.".into()),
+        _ => said.push(match app.session.prose_hint(item) {
+            Some(why) => format!("Not read as statements: {why}"),
+            None => "Not read as statements.".into(),
+        }),
     }
     let eval = app.reason.eval[0].as_ref();
     let marks = eval
