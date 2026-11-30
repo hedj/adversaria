@@ -1097,8 +1097,13 @@ supposition gave it, and leaves the world you were in open. A dismissed
 world opens again the same way. A world reads through to the world it was
 supposed in as that world is now: write a fact in the actual world, go back
 to the supposed one, and the fact is there too, unless the supposition
-changed the same thing. A world adopted is in the world it was supposed in,
-and cannot be gone to.
+changed the same thing. Then the supposition keeps its own: on your
+return the memex sets the new belief aside there, as Suppose set aside the
+old one, and says so (`set aside here, changed since where it was
+supposed: 1`); the retraction is the memex's, and `undo` takes it back. A
+change of the supposed world's own whose item has since been deleted where
+it was supposed no longer applies, and the memex names it too. A world
+adopted is in the world it was supposed in, and cannot be gone to.
 
 ### 3.3 Views
 

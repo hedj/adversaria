@@ -159,7 +159,45 @@ impl App {
             ACTUAL => String::new(),
             _ => format!("; {} stays open", self.world_called(left)),
         };
-        Ok(format!("in {}{open}", self.world_called(world)))
+        let since = match world {
+            ACTUAL => String::new(),
+            _ => self.since_left(world, opened)?,
+        };
+        Ok(format!("in {}{open}{since}", self.world_called(world)))
+    }
+
+    /// On going back to a supposition, what changed since in the world it
+    /// reads through, as it concerns it (docs/design.md § Many worlds, the
+    /// model's point 3): each belief gained there that directly
+    /// contradicts the supposition is set aside here, as the supposition is
+    /// the more entrenched, by retractions the memex writes on its own; and
+    /// changes of its own whose items were deleted there no longer apply.
+    /// What it says of them.
+    fn since_left(&mut self, world: WorldId, opened: u64) -> Result<String, String> {
+        let theirs = |a: &App, t: u64| a.notebook.worlds.world_of(t) != world;
+        let by = Common::by_the_memex();
+        let (set_aside, left) = self.set_aside_conflicts(opened, &by, theirs)?;
+        let places: Vec<String> = set_aside.iter().map(|t| self.fact_place(*t)).collect();
+        let mut said = String::new();
+        if !places.is_empty() {
+            said += &format!(
+                "; set aside here, changed since where it was supposed: {}",
+                places.join(", ")
+            );
+        }
+        let failed = self.notebook.replay(self.notebook.tip, None).failed;
+        let own: Vec<String> = failed
+            .into_iter()
+            .filter(|s| self.notebook.worlds.world_of(*s) == world)
+            .map(|s| format!("entry {s}"))
+            .collect();
+        if !own.is_empty() {
+            said += &format!(
+                "; no longer applies, its item deleted where it was supposed: {}",
+                own.join(", ")
+            );
+        }
+        Ok(with_left(said, &left))
     }
 
     /// A world as the memex names it: the actual world, or the world “X”.
@@ -225,25 +263,32 @@ impl App {
         let f = terms::encode(fact).map_err(|e| e.0)?;
         let body = crate::keys::supposed_body(name, english, Some(f));
         let s = self.write_here(body)?;
-        let (set_aside, left) = self.set_aside_conflicts(s.seq)?;
+        let (set_aside, left) = self.set_aside_conflicts(s.seq, &Common::default(), |_, _| true)?;
         self.evaluate()?;
         let places: Vec<String> = set_aside.iter().map(|t| self.fact_place(*t)).collect();
         Ok(with_left(supposed(&places), &left))
     }
 
     /// Retract, round by round, five at most, each belief that the fact of
-    /// an entry directly contradicts: those set aside, and the violations
-    /// left.
-    fn set_aside_conflicts(&mut self, seq: u64) -> Result<(Vec<u64>, Vec<String>), String> {
+    /// an entry directly contradicts and that `may` allows, each retraction
+    /// with what `common` says of who wrote it: those set aside, and the
+    /// violations left.
+    fn set_aside_conflicts(
+        &mut self,
+        seq: u64,
+        common: &Common,
+        may: impl Fn(&App, u64) -> bool,
+    ) -> Result<(Vec<u64>, Vec<String>), String> {
         let mut set_aside = Vec::new();
         let mut left = Vec::new();
         for _ in 0..5 {
-            let targets;
+            let mut targets;
             (targets, left) = self.retractable_conflicts(seq)?;
+            targets.retain(|(t, _)| may(self, *t));
             if targets.is_empty() {
                 break;
             }
-            self.retract_all(&targets)?;
+            self.retract_all_as(&targets, common)?;
             set_aside.extend(targets.into_iter().map(|(t, _)| t));
         }
         Ok((set_aside, left))
@@ -291,9 +336,16 @@ impl App {
     /// Retract each belief, naming the constraints it was contradicted
     /// under, so that a world can say which constraint each answered.
     pub(crate) fn retract_all(&mut self, targets: &[Contradicted]) -> Result<(), String> {
+        self.retract_all_as(targets, &Common::default())
+    }
+
+    /// Retract each belief, as retract_all does, with what `common` says of
+    /// who wrote each retraction.
+    fn retract_all_as(&mut self, targets: &[Contradicted], common: &Common) -> Result<(), String> {
         for (t, constraints) in targets {
             let body = Retract {
                 constraints: Some(constraints.clone()),
+                common: common.clone(),
                 ..Retract::of(*t)
             };
             self.write_here(body)?;

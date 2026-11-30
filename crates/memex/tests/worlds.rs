@@ -691,3 +691,63 @@ fn going_to_no_world_an_adopted_one_or_the_one_shown_is_refused() {
             .contains("was adopted")
     );
 }
+
+#[test]
+fn a_supposition_keeps_its_own_when_its_world_changes_the_same_thing_and_says_so() {
+    // Catches a supposed world that shows its own value beside the value
+    // its world gave since, a violation no one made; or one that loses its
+    // own; or one that does not say why.
+    let mut r = rent_alone_supposed("worlds-own-wins", &[]);
+    r.command("go actual");
+    r.command("set box(rent, 1250)");
+    assert_eq!(rents(&r), ["box(rent, 1250)"]);
+    r.command("go world box(rent, 1300)");
+    assert_eq!(rents(&r), ["box(rent, 1300)"]);
+    let said = &r.app.session.message;
+    assert!(
+        said.contains("set aside here, changed since where it was supposed: 1"),
+        "{said}"
+    );
+    assert_eq!(r.body_of(r.last(EntryKind::Retract))["by"], "memex");
+    r.command("go actual");
+    assert_eq!(
+        rents(&r),
+        ["box(rent, 1250)"],
+        "the actual world keeps its own"
+    );
+}
+
+#[test]
+fn a_change_whose_item_its_world_deleted_since_is_named_on_return() {
+    // Catches a change of a supposed world that stops applying, its item
+    // deleted where it was supposed, and is dropped unseen.
+    let mut r = Room::new("worlds-own-gone");
+    r.items(&["rent", "food"]);
+    suppose(&mut r, "box(food, 400)");
+    r.command("go 2");
+    r.typ(" pie");
+    r.app.flush();
+    assert_eq!(r.text(r.app.cursor()), "food pie");
+    r.command("go actual");
+    r.command("go 2");
+    r.command("delete");
+    r.command("go world box(food, 400)");
+    let said = &r.app.session.message;
+    let gone = "no longer applies, its item deleted where it was supposed: entry";
+    assert!(said.contains(gone), "{said}");
+}
+
+#[test]
+fn a_belief_of_the_supposed_world_itself_is_not_set_aside_on_return() {
+    // Catches the memex setting aside, on return, what the supposed world
+    // said itself: only what its world gained since gives way.
+    let mut r = Room::new("worlds-own-kept");
+    r.items(&["food"]);
+    r.command("constraint one value: false :- box(C, A), box(C, B), A \\= B.");
+    suppose(&mut r, "box(food, 400)");
+    r.command("fact box(food, 450)");
+    r.command("go actual");
+    r.command("go world box(food, 400)");
+    assert!(states(&r, "box(food, 450)"), "{:?}", r.facts());
+    assert!(states(&r, "box(food, 400)"), "{:?}", r.facts());
+}
