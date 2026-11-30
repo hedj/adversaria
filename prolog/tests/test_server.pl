@@ -105,5 +105,37 @@ test(an_error_too_long_to_send_is_sent_short) :-
 
 :- end_tests(server).
 
+:- begin_tests(constraints).
+
+%   A constraint of a body, by node id, over these facts, each a belief.
+constraint_over(Id, Vars, Body, Facts) :-
+    fresh_server,
+    retractall(user:node_def(Id, _)),
+    forall(nth1(S, Facts, F), (assertz(user:F, R), assertz(user:fact_ref(S, F, R)))),
+    assertz(user:node_def(Id, constraint(c, Vars, Body))).
+
+%   Catches a built-in vetted once for an evaluation (dataflow.pl,
+%   compiled/2) that is then called unvetted: a body kept without the
+%   check a definition gets still may not run shell/1.
+test(a_built_in_not_allowed_is_refused_when_the_rule_is_read,
+     [error(permission_error(call, not_allowed, shell/1))]) :-
+    constraint_over(901, [X], (date(X, _), shell(true)), [date(a, 1)]),
+    user:node(901, _).
+
+%   Catches a goal bound only as the body runs, which no check before the
+%   first solution can vet, refused, or left unchecked.
+test(a_goal_bound_as_the_rule_runs_is_vetted_then, [V == [[date(a, 1)]-[belief(1, wants(date(a, 1))), belief(2, date(a, 1))]]]) :-
+    constraint_over(902, [G], (wants(G), G), [wants(date(a, 1)), date(a, 1)]),
+    user:node(902, V).
+
+%   Catches a goal bound only as the body runs taken for a fact to look
+%   up: bound to a built-in, it must be vetted, and shell/1 refused.
+test(a_goal_bound_to_a_built_in_as_the_rule_runs_is_refused,
+     [error(permission_error(call, not_allowed, shell/1))]) :-
+    constraint_over(903, [G], (wants(G), G), [wants(shell(true))]),
+    user:node(903, _).
+
+:- end_tests(constraints).
+
 %   server.pl's own main serves standard input; this file's runs the tests.
 :- initialization((run_tests -> halt(0) ; halt(1)), main).
