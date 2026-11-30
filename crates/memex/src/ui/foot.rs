@@ -3,6 +3,7 @@
 //! release will do (docs/guide.md § 2.1).
 
 use super::*;
+use unicode_width::UnicodeWidthStr;
 
 /// The foot: what is typed or asked, and under it what to do, or the
 /// message.
@@ -16,6 +17,49 @@ pub(super) fn draw_prompt(f: &mut Frame, lines: [Line<'static>; 2], rows: [Rect;
 pub(super) fn foot_lines(app: &App) -> [Line<'static>; 2] {
     let (line, said) = foot(app);
     [line, Line::styled(said, dim())]
+}
+
+/// The commands a row of the foot suggests, each by its column, its width
+/// and its line: where a part of the row starts (at the row's start, or
+/// after "·", ";", "," or ":"), a command's name and a word its first
+/// noun may be, with the number that word asks for ("dismiss world",
+/// "adopt instead", "go back", "dismiss change 54"). A click runs it.
+pub(super) fn suggested(text: &str) -> Vec<(u16, u16, String)> {
+    let after = text
+        .match_indices(['·', ';', ',', ':'])
+        .map(|(i, sep)| i + sep.len())
+        .filter(|&i| text[i..].starts_with(' '))
+        .map(|i| i + 1);
+    let width = |t: &str| UnicodeWidthStr::width(t) as u16;
+    let found = std::iter::once(0).chain(after).filter_map(|start| {
+        let (len, line) = command_at(&text[start..])?;
+        Some((
+            width(&text[..start]),
+            width(&text[start..start + len]),
+            line,
+        ))
+    });
+    found.collect()
+}
+
+/// The command a text starts with, if it starts with one: its length in
+/// bytes and its line.
+fn command_at(text: &str) -> Option<(usize, String)> {
+    let words: Vec<&str> = text.split(' ').take(3).collect();
+    let cmd = crate::actions::COMMANDS
+        .iter()
+        .find(|c| Some(&c.name) == words.first())?;
+    let word = words.get(1)?.trim_end_matches([',', ';', '.']);
+    let numbered = cmd.slots.first()?.may_be(word)?;
+    let number = words.get(2).map(|n| n.trim_end_matches([',', ';', '.']));
+    let line = match (numbered, number) {
+        (false, _) => format!("{} {word}", cmd.name),
+        (true, Some(n)) if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) => {
+            format!("{} {word} {n}", cmd.name)
+        }
+        (true, _) => return None,
+    };
+    Some((line.len(), line))
 }
 
 /// The foot's two lines, by the mode.
@@ -238,5 +282,38 @@ fn normal_foot(app: &App) -> (Line<'static>, String) {
     match hint(app) {
         Some((p, g)) if app.session.message.is_empty() => (Line::styled(p, dim()), g),
         _ => (Line::raw(""), app.session.message.clone()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::suggested;
+
+    fn lines(text: &str) -> Vec<String> {
+        suggested(text)
+            .into_iter()
+            .map(|(_, _, line)| line)
+            .collect()
+    }
+
+    #[test]
+    fn a_verb_and_a_word_its_noun_may_be_is_a_command_where_a_part_starts() {
+        // Catches a command missed, or prose taken for one and run.
+        let leave = "dismiss world returns to the actual world · adopt world makes this one actual";
+        assert_eq!(suggested(leave)[1], (44, 11, "adopt world".into()));
+        assert_eq!(lines(leave), ["dismiss world", "adopt world"]);
+        let both =
+            "notes.md and the notebook both changed; adopt world keeps it, dismiss world drops it";
+        assert_eq!(lines(both), ["adopt world", "dismiss world"]);
+        assert_eq!(
+            lines("x: dismiss change 54 rejects it"),
+            ["dismiss change 54"]
+        );
+        assert_eq!(lines("go back returns"), ["go back"]);
+        assert!(lines("dismiss change N rejects one change").is_empty());
+        assert!(lines("dismissed the world “x”; it stays in the journal").is_empty());
+        assert!(lines("no command “fnd”; did you mean “find”?; ? lists them").is_empty());
+        assert!(lines("the world, adopt it").is_empty());
+        assert!(lines("").is_empty());
     }
 }

@@ -531,6 +531,7 @@ on the characters. Presented are:
 | a change, in a revision's pane | the change | nothing: a right-click offers what to do |
 | a suggestion, anywhere in its lines | the suggestion | adopts it (`adopt suggestion N`) |
 | `F3 adopts` or `F4 retracts` under a claim's questions | the command | runs `adopt` or `retract` (the hint names whichever keys you have bound) |
+| a command the foot suggests, a verb and a word of its own (`dismiss world`, `adopt world`, `dismiss change 54`), while nothing is open | the command | runs it; pointing at it puts what a click does on the foot's other row |
 
 **Pointing.** The presentation under the pointer is underlined, all its
 rows, when a click or a right-click on it would do something now; and the foot says what

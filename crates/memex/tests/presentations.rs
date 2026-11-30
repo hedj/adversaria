@@ -5,6 +5,7 @@
 mod support;
 
 use format::record::EntryKind;
+use memex::app::{Key, Quasi};
 use memex::present::Presentation;
 use support::Room;
 
@@ -518,4 +519,43 @@ fn a_verdict_names_a_finding_once_though_it_is_of_both_kinds() {
     assert_eq!(v["op"], "verdict", "{}", r.app.session.message);
     let named = v["findings"].as_array().unwrap();
     assert_eq!(named.len(), 1, "{named:?}");
+}
+
+/// A room in a supposed world, the foot saying how to leave it.
+fn supposing(name: &str) -> Room {
+    let mut r = Room::new(name);
+    r.items(&["The flight was in 1988."]);
+    r.tap(&[Key::Quasi(Quasi::Suppose)]);
+    r.typ("the flight was in 1989");
+    r.tap(&[Key::Enter]);
+    r.tap(&[Key::Enter]);
+    assert_ne!(r.app.reason.world(), "actual");
+    r
+}
+
+#[test]
+fn a_command_the_foot_suggests_is_a_click_that_runs_it() {
+    // Catches a command named in the foot that the mouse cannot run, so
+    // that leaving a world means typing it.
+    let mut r = supposing("present-foot");
+    let adopt = presented_at(&r, "adopt world makes");
+    assert_eq!(adopt, Some(Presentation::Command("adopt world".into())));
+    click_on(&mut r, "dismiss world returns");
+    assert_eq!(r.app.reason.world(), "actual");
+}
+
+#[test]
+fn pointing_at_a_command_in_the_foot_leaves_its_row_to_be_read() {
+    // Catches the mouse documentation drawn over the row it documents.
+    let mut r = supposing("present-foot-pointed");
+    r.app.session.pointer = Some(r.find("dismiss world returns"));
+    let lines = r.lines_at(160, 40);
+    assert!(
+        lines.iter().any(|l| l.contains("dismiss world returns")),
+        "{lines:#?}"
+    );
+    assert!(
+        lines.iter().any(|l| l.contains("click: run dismiss world")),
+        "{lines:#?}"
+    );
 }

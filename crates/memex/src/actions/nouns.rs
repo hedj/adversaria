@@ -91,6 +91,15 @@ impl Noun {
         !typed.is_empty() && first.any(|w| w.starts_with(&typed))
     }
 
+    /// Whether a word is one the noun may be, and if it is, whether a
+    /// number comes after it ("change N").
+    pub fn may_be(&self, word: &str) -> Option<bool> {
+        self.among.iter().find_map(|(w, _)| {
+            let mut parts = w.split(' ');
+            (parts.next() == Some(word)).then(|| parts.next() == Some("N"))
+        })
+    }
+
     /// Whether it is asked for or has a default: whether the prompt
     /// shows it.
     fn prompted(&self) -> bool {

@@ -22,7 +22,7 @@ use crate::present::Presentation;
 use crate::reason::{self, ConstraintEval, Prov, Solution, WorldEval};
 use crate::view;
 use constraint::ConstraintPane;
-use foot::{draw_prompt, foot_lines};
+use foot::{draw_prompt, foot_lines, suggested};
 use format::record::EntryKind;
 use format::terms::Term;
 use interrogation::interrogation;
@@ -168,7 +168,8 @@ pub fn draw(f: &mut Frame, app: &App) {
 /// Draw the screen, and say where each presentation is drawn.
 pub fn draw_hits(f: &mut Frame, app: &App) -> Presentations {
     let (body, foot) = draw_edges(f, app);
-    let hits = draw_body(f, app, body);
+    let mut hits = draw_body(f, app, body);
+    foot_hits(app, foot, &mut hits);
     let hits = match MenuBox::open(app, &hits) {
         Some(menu) => menu.draw(f, hits),
         None => hits,
@@ -189,9 +190,36 @@ fn document_pointed(f: &mut Frame, app: &App, hits: &Presentations, foot: [Rect;
 
 /// The foot's row for the mouse documentation: the first with nothing
 /// open, where a hint would be, so the message stays; else the second,
-/// the first holding what is typed.
+/// the first holding what is typed. Over a command the first row
+/// suggests, the second, so the row pointed at can still be read.
 fn documentation_row(app: &App, foot: [Rect; 2]) -> Rect {
-    foot[usize::from(app.session.mode != Mode::Normal)]
+    let on_first = app
+        .session
+        .pointer
+        .is_some_and(|(x, y)| foot[0].contains(Position { x, y }));
+    foot[usize::from(app.session.mode != Mode::Normal || on_first)]
+}
+
+/// Each command a row of the foot suggests, a click that runs it, on the
+/// row's first line, while nothing is open.
+fn foot_hits(app: &App, foot: [Rect; 2], hits: &mut Presentations) {
+    if app.session.mode != Mode::Normal {
+        return;
+    }
+    for (line, row) in foot_lines(app).iter().zip(foot) {
+        let text: String = line.spans.iter().map(|s| s.content.as_ref()).collect();
+        for (x, width, command) in suggested(&text) {
+            let at = Rect {
+                x: row.x + x,
+                width,
+                height: 1,
+                ..row
+            };
+            if at.right() <= row.right() {
+                hits.add(row, at, Presentation::Command(command));
+            }
+        }
+    }
 }
 
 /// A line of documentation over a row, dim, cut to it.
