@@ -2243,6 +2243,20 @@ Not yet built: each open world checked in a concurrent process, so the
 list shows counts in place of `not yet checked`; queries and constraints
 that name worlds; a comparison of any two worlds.
 
+Asked why a check took 150-200 ms when the design counted 40-50 ms a
+world, timers on each phase (not kept) found the design compared other
+work: its 40-50 ms was reasoning after keys that change no fact a rule
+reads. After a date changed, on 10,000 dated items and the rule that one
+thing has one date, the world shown took 166-196 ms, a check of a world
+not shown 150-200 ms, and after an Enter 54-59 ms; the rule's join of
+the 10,000 dates, read again when any date changes, took 66-104 ms of
+it, and the engine's load of 30,000 facts 28-53 ms. design.md now says
+so. A fault found with it: a key that changes a date the rule reads
+takes over 100 ms of reasoning alone, in the world shown, and `make
+test-timing` presses no such key, so it never failed. That this is
+older than today's work is likely, as the rule's part is the engine's,
+but it was not measured on an older build.
+
 Corrections: 148b97e says its measures were not taken, and 8019bbb
 says to see the reply for them; a commit message must hold them. From
 fb34f11 to 8019bbb, the two together: src functions 3578 to 3580, units
