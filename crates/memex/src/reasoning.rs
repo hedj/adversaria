@@ -12,12 +12,13 @@ use format::record::Entry;
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
-/// An open supposition: a world sprouted from the actual one.
+/// An open supposition: a world sprouted from the world it was supposed
+/// in, the actual one or another supposition.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Supposition {
     pub name: String,
-    /// The head of the actual world it was sprouted from.
-    pub actual: u64,
+    /// The head of the world it was supposed in, when it was supposed.
+    pub parent: u64,
     /// The suppose entry that opened it.
     opened: u64,
 }
@@ -26,10 +27,10 @@ impl Supposition {
     /// The supposition a suppose entry opens, from the world at its parent.
     fn of(e: &Entry, s: &Suppose) -> Supposition {
         let name = s.name.clone().unwrap_or_else(|| "supposed".into());
-        let actual = e.parent_seq().unwrap_or(1);
+        let parent = e.parent_seq().unwrap_or(1);
         Supposition {
             name,
-            actual,
+            parent,
             opened: e.seq,
         }
     }
@@ -39,14 +40,17 @@ impl Supposition {
 #[derive(Default)]
 pub struct Reasoning {
     pub supposition: Option<Supposition>,
+    /// The suppositions the open one was supposed in, outermost first:
+    /// leaving it returns to the last.
+    outer: Vec<Supposition>,
     /// The supposition the last undo left, which a redo of its suppose
     /// entry opens again.
     undone_supposition: Option<Supposition>,
-    /// The current world's engine, the actual world's while a supposition
-    /// is open, and one for previews.
+    /// The current world's engine, the one for the world it was supposed
+    /// in while a supposition is open, and one for previews.
     engines: [Option<Engine>; 3],
-    /// What reasoning found: [0] the current world, [1] the actual world
-    /// while a supposition is open.
+    /// What reasoning found: [0] the current world, [1] the world it was
+    /// supposed in while a supposition is open.
     pub eval: [Option<WorldEval>; 2],
     /// The item labelled `title`, as of the last evaluation.
     pub title: Option<u64>,
@@ -80,22 +84,43 @@ impl Reasoning {
         match body {
             // Undoing the suppose leaves its world; redoing it returns.
             Body::Undo(u) if opened(&self.supposition, u.undoes) => {
-                self.undone_supposition = self.supposition.take();
+                self.undone_supposition = self.leave();
             }
             Body::Redo(r) if opened(&self.undone_supposition, r.redoes) => {
-                self.supposition = self.undone_supposition.take();
+                let redone = self.undone_supposition.take();
+                self.enter(redone);
             }
-            Body::View(View::World(_)) => self.supposition = None,
+            Body::View(View::World(_)) => _ = self.leave(),
             Body::View(View::Dismiss(d)) => self.suggestions.dismiss(d.key.as_deref()),
             Body::View(View::Offer(o)) => self.suggestions.offer(o.keys.clone()),
-            Body::Suppose(s) => self.supposition = Some(Supposition::of(e, s)),
+            Body::Suppose(s) => self.enter(Some(Supposition::of(e, s))),
             _ => {}
         }
+    }
+
+    /// Open a supposition in the current world, which it was supposed in.
+    fn enter(&mut self, s: Option<Supposition>) {
+        self.outer.extend(self.supposition.take());
+        self.supposition = s;
+    }
+
+    /// Leave the open supposition for the world it was supposed in; the
+    /// supposition left.
+    fn leave(&mut self) -> Option<Supposition> {
+        let left = self.supposition.take();
+        self.supposition = self.outer.pop();
+        left
     }
 
     /// The current world's name: "actual", or the open supposition's.
     pub fn world(&self) -> &str {
         self.supposition.as_ref().map_or("actual", |s| &s.name)
+    }
+
+    /// The name of the world the open supposition was supposed in:
+    /// "actual", or the supposition it was supposed in.
+    pub fn parent_world(&self) -> &str {
+        self.outer.last().map_or("actual", |s| &s.name)
     }
 
     /// Whether the open supposition is a document's revision, whose
@@ -105,16 +130,18 @@ impl Reasoning {
         sup.is_some_and(|s| s.name.starts_with("revision of "))
     }
 
-    /// The head of the actual world, when the current one's is the tip.
-    pub fn actual_head(&self, tip: u64) -> u64 {
-        self.supposition.as_ref().map_or(tip, |s| s.actual)
+    /// The head of the world shown beside the current one, the world the
+    /// open supposition was supposed in; with none, the current one's,
+    /// the tip.
+    pub fn parent_head(&self, tip: u64) -> u64 {
+        self.supposition.as_ref().map_or(tip, |s| s.parent)
     }
 
-    /// The heads of the worlds shown: the current one, and the actual one
-    /// while a supposition is open.
+    /// The heads of the worlds shown: the current one, and the one it was
+    /// supposed in while a supposition is open.
     pub(crate) fn shown_heads(&self, tip: u64) -> Vec<u64> {
         match &self.supposition {
-            Some(s) => vec![tip, s.actual],
+            Some(s) => vec![tip, s.parent],
             None => vec![tip],
         }
     }

@@ -106,31 +106,41 @@ impl App {
         Ok(String::new())
     }
 
-    /// Return to the actual world as it was; the supposition stays in the
-    /// journal.
+    /// Return to the world the supposition was supposed in, as it was;
+    /// the supposition stays in the journal.
     pub(crate) fn cmd_close(&mut self, _: &[&str], _: u64) -> Result<String, String> {
-        let (name, actual) = self.supposed()?;
-        self.leave_world(actual, World::closed)?;
+        let (name, parent) = self.supposed()?;
+        self.leave_world(parent, World::closed)?;
+        let back = self.back_in();
         Ok(format!(
-            "dismissed the world “{name}”; it stays in the journal"
+            "dismissed the world “{name}”; it stays in the journal{back}"
         ))
     }
 
-    /// Make the supposed world the actual one.
+    /// Make the supposed world the one it was supposed in.
     pub(crate) fn cmd_commit(&mut self, _: &[&str], _: u64) -> Result<String, String> {
         let (name, _) = self.supposed()?;
         self.leave_world(self.notebook.tip, World::committed)?;
-        Ok(format!(
-            "adopted the world “{name}”: it is now the actual world"
-        ))
+        Ok(match self.reason.supposition.as_ref() {
+            None => format!("adopted the world “{name}”: it is now the actual world"),
+            Some(s) => format!("adopted the world “{name}” into the world “{}”", s.name),
+        })
     }
 
-    /// The open supposition's name, and the actual world's head it left.
+    /// Where leaving a world left the user, when it is not the actual one.
+    fn back_in(&self) -> String {
+        let sup = self.reason.supposition.as_ref();
+        sup.map(|s| format!("; back in the world “{}”", s.name))
+            .unwrap_or_default()
+    }
+
+    /// The open supposition's name, and the head of the world it was
+    /// supposed in.
     fn supposed(&self) -> Result<(String, u64), String> {
         self.reason
             .supposition
             .as_ref()
-            .map(|s| (s.name.clone(), s.actual))
+            .map(|s| (s.name.clone(), s.parent))
             .ok_or("no supposition is open".into())
     }
 

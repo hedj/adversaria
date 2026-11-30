@@ -625,12 +625,17 @@ fn top_left(app: &App) -> Line<'static> {
     Line::from(spans)
 }
 
-/// The world shown: the actual one, or both while a supposition is open.
+/// The world shown: the actual one, or, while a supposition is open, the
+/// world it was supposed in and the supposition.
 fn world_spans(app: &App) -> Vec<Span<'static>> {
+    let parent = match app.reason.parent_world() {
+        "actual" => "actual".to_string(),
+        name => format!("suppose: {name}"),
+    };
     match &app.reason.supposition {
         Some(s) => vec![
             Span::styled("worlds ", dim()),
-            Span::styled("actual", bold()),
+            Span::styled(parent, bold()),
             Span::raw(" | "),
             Span::styled(format!("suppose: {}", s.name), bold()),
         ],
@@ -1631,9 +1636,14 @@ fn leaving_hint(app: &App) -> Option<String> {
     app.reason.supposition.as_ref()?;
     let key = app.session.keys.bound_to("dismiss world");
     let key = key.map(|k| format!(" ({k})")).unwrap_or_default();
-    let leave = format!(
-        "dismiss world{key} returns to the actual world · adopt world makes this one actual"
-    );
+    let leave = match app.reason.parent_world() {
+        "actual" => format!(
+            "dismiss world{key} returns to the actual world · adopt world makes this one actual"
+        ),
+        parent => format!(
+            "dismiss world{key} returns to the world “{parent}” · adopt world keeps this one in it"
+        ),
+    };
     (!app.reason.in_revision()).then_some(leave)
 }
 

@@ -277,6 +277,23 @@ fn the_menu_key_in_a_supposed_world_offers_to_leave_it_either_way() {
 }
 
 #[test]
+fn in_a_world_supposed_in_a_world_the_menu_names_that_world() {
+    // Catches offers that say "back to the actual one" where leaving goes
+    // back to the world the supposition was supposed in.
+    let mut r = supposing("verbs-leave-nested");
+    r.tap(&[Key::Quasi(Quasi::Suppose)]);
+    r.typ("the flight was in 1990");
+    r.tap(&[Key::Enter]);
+    r.tap(&[Key::Enter]);
+    r.tap(&[Key::Special(Special::Menu)]);
+    let outer = "the flight was in 1989";
+    choose(&mut r, &format!("dismiss this world, back to “{outer}”"));
+    assert_eq!(r.app.reason.world(), outer);
+    r.tap(&[Key::Special(Special::Menu)]);
+    choose(&mut r, "adopt this world as the actual one");
+}
+
+#[test]
 fn the_menu_key_on_the_notebook_in_a_supposed_world_offers_to_leave_it() {
     // Catches the Menu key refused where the cursor is on no item, though
     // there is a world to leave.

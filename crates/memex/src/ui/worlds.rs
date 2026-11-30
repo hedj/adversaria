@@ -6,6 +6,14 @@
 use super::*;
 use format::bodies::Body;
 
+/// A world's column's title, by the world's name.
+fn world_title(name: &str) -> String {
+    match name {
+        "actual" => "WORLD · ACTUAL".into(),
+        _ => format!("WORLD · SUPPOSE {}", name.to_uppercase()),
+    }
+}
+
 /// A world's column, by its place, in its half.
 fn draw_column(f: &mut Frame, k: usize, area: Rect, rows: Vec<Line<'static>>) {
     f.render_widget(Paragraph::new(rows).block(ruled(k)), area);
@@ -76,9 +84,10 @@ struct Side<'a> {
 }
 
 impl<'a> Side<'a> {
-    /// The actual world, at its outline: the second evaluation.
-    fn actual(app: &'a App, outline: &'a Outline) -> Self {
-        let title = "WORLD · ACTUAL".into();
+    /// The world the supposition was supposed in, at its outline: the
+    /// second evaluation.
+    fn parent(app: &'a App, outline: &'a Outline) -> Self {
+        let title = world_title(app.reason.parent_world());
         let eval = app.reason.eval[1].as_ref();
         Side {
             outline,
@@ -90,7 +99,7 @@ impl<'a> Side<'a> {
     /// The supposed world, the current one, by its name: the first
     /// evaluation.
     fn supposed(app: &'a App, name: &str) -> Self {
-        let title = format!("WORLD · SUPPOSE {}", name.to_uppercase());
+        let title = world_title(name);
         let eval = app.reason.eval[0].as_ref();
         let outline = &app.notebook.outline;
         Side {
@@ -160,7 +169,7 @@ impl<'a> Sides<'a> {
     /// The open supposition, if there is one.
     pub(super) fn of(app: &'a App) -> Option<Self> {
         let sup = app.reason.supposition.as_ref()?;
-        let actual = app.notebook.outline_at(sup.actual);
+        let actual = app.notebook.outline_at(sup.parent);
         let sides = Sides::new(app, actual, sup.name.clone());
         Some(sides.with_set_aside())
     }
@@ -186,10 +195,10 @@ impl<'a> Sides<'a> {
         self
     }
 
-    /// A world, by its place: the actual one, then the supposed one.
+    /// A world, by its place: the one supposed in, then the supposed one.
     fn side(&self, k: usize) -> Side<'_> {
         match k {
-            0 => Side::actual(self.app, &self.actual),
+            0 => Side::parent(self.app, &self.actual),
             _ => Side::supposed(self.app, &self.name),
         }
     }

@@ -62,18 +62,22 @@ impl App {
     }
 
     /// While a world is supposed, leaving it, either way: back to the
-    /// actual world, or with this one as the actual one.
+    /// world it was supposed in, or with this one kept in it.
     fn world_offers(&self) -> Vec<Offer> {
         if self.reason.supposition.is_none() {
             return vec![];
         }
-        vec![
-            offer(
-                "dismiss this world, back to the actual one",
-                "dismiss world",
+        let (back, kept) = match self.reason.parent_world() {
+            "actual" => (
+                "dismiss this world, back to the actual one".to_string(),
+                "adopt this world as the actual one".to_string(),
             ),
-            offer("adopt this world as the actual one", "adopt world"),
-        ]
+            parent => (
+                format!("dismiss this world, back to “{parent}”"),
+                format!("adopt this world into “{parent}”"),
+            ),
+        };
+        vec![offer(&back, "dismiss world"), offer(&kept, "adopt world")]
     }
 
     /// What an item offers, the cursor on it: its claim questioned or

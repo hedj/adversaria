@@ -70,7 +70,7 @@ pub const COMMANDS: &[Command] = &[
         run: App::cmd_adopt,
         target: true,
         slots: &[noun("what", Slot::Suggestion).among(ADOPTED)],
-        help: "make the target's claims beliefs, keeping their source (`adopt instead`: retracting what they contradict); `adopt world`, the supposed world as the actual one; `adopt fix`, the fix for the target's [[links]] that name no item, which makes them; with a number, the suggestion shown with it, a claim the memex makes",
+        help: "make the target's claims beliefs, keeping their source (`adopt instead`: retracting what they contradict); `adopt world`, the supposed world as the actual one, or into the world it was supposed in; `adopt fix`, the fix for the target's [[links]] that name no item, which makes them; with a number, the suggestion shown with it, a claim the memex makes",
         brief: "believe claims or a suggestion",
     },
     Command {
@@ -108,16 +108,16 @@ pub const COMMANDS: &[Command] = &[
         run: App::cmd_close,
         target: false,
         slots: &[],
-        help: "close the supposition and return to the actual world; it stays in the journal",
-        brief: "return to the actual world",
+        help: "close the supposition and return to the actual world, or to the world it was supposed in; it stays in the journal",
+        brief: "leave the supposed world",
     },
     Command {
         name: "commit",
         run: App::cmd_commit,
         target: false,
         slots: &[],
-        help: "make the supposed world the actual one",
-        brief: "make the supposed world actual",
+        help: "make the supposed world the actual one, or part of the world it was supposed in",
+        brief: "keep the supposed world",
     },
     Command {
         name: "constraint",
@@ -156,7 +156,7 @@ pub const COMMANDS: &[Command] = &[
         run: App::cmd_dismiss,
         target: false,
         slots: &[noun("what", Slot::Suggestion).among(DISMISSED)],
-        help: "drop what is offered: the nth suggestion shown, which returns only if its evidence changes; `dismiss world`, the supposed world, back to the actual one; `dismiss change N`, one change of a revision",
+        help: "drop what is offered: the nth suggestion shown, which returns only if its evidence changes; `dismiss world`, the supposed world, back to the actual one or to the world it was supposed in; `dismiss change N`, one change of a revision",
         brief: "drop a suggestion or a world",
     },
     Command {
@@ -853,7 +853,10 @@ const ADOPTED: &[(&str, &str)] = &[
         "instead",
         "the target's claims, retracting first what each contradicts",
     ),
-    ("world", "the supposed world, as the actual one"),
+    (
+        "world",
+        "the supposed world, as the actual one or into the world it was supposed in",
+    ),
     (
         "fix",
         "the fix shown under the target: the items its [[links]] name, made, or its text mended",
@@ -861,7 +864,10 @@ const ADOPTED: &[(&str, &str)] = &[
     ("suggestion N", "the suggestion shown with that number"),
 ];
 const DISMISSED: &[(&str, &str)] = &[
-    ("world", "the supposed world: back to the actual one"),
+    (
+        "world",
+        "the supposed world: back to the actual one or to the world it was supposed in",
+    ),
     ("change N", "a revision's change, which is retracted"),
     ("suggestion N", "the suggestion shown with that number"),
 ];

@@ -506,3 +506,80 @@ fn f9_dismisses_a_supposed_world_and_is_refused_out_of_one() {
     assert_eq!(r.app.session.message, "no supposition is open");
     assert_eq!(r.entry_count(), before);
 }
+
+/// Rent supposed at 1300 in a world, and then, in that world, at 1400.
+fn nested(name: &str) -> Room {
+    let mut r = rent_alone_supposed(name, &[]);
+    suppose(&mut r, "box(rent, 1400)");
+    r.app.evaluate().unwrap();
+    r
+}
+
+/// The rent the world at the tip states.
+fn rents(r: &Room) -> Vec<String> {
+    let facts = r.facts().into_iter();
+    facts.filter(|f| f.starts_with("box(rent")).collect()
+}
+
+#[test]
+fn a_world_supposed_in_a_world_is_shown_beside_that_world() {
+    // Catches a world supposed in another shown beside a column called
+    // the actual world, which held the other supposition.
+    let r = nested("worlds-nested-shown");
+    assert_eq!(r.app.reason.world(), "box(rent, 1400)");
+    assert_eq!(r.app.reason.parent_world(), "box(rent, 1300)");
+    let top = "worlds suppose: box(rent, 1300) | suppose: box(rent, 1400)";
+    assert!(r.shows(top), "{:#?}", r.lines_at(160, 40));
+    assert!(column(&r, 0)[1].starts_with("WORLD · SUPPOSE BOX(RENT, 1300)"));
+    let leave = "dismiss world (F9) returns to the world “box(rent, 1300)”";
+    assert!(r.shows(leave), "{:#?}", r.lines_at(160, 40));
+}
+
+#[test]
+fn dismissing_a_world_supposed_in_a_world_returns_to_that_world() {
+    // Catches the supposition left the actual world: dismissing the
+    // inner world said "world actual", and the rent stayed at the outer
+    // world's 1300, supposed and never adopted.
+    let mut r = nested("worlds-nested-dismiss");
+    r.command("dismiss world");
+    assert_eq!(r.app.reason.world(), "box(rent, 1300)");
+    assert!(
+        r.app
+            .session
+            .message
+            .ends_with("back in the world “box(rent, 1300)”")
+    );
+    assert_eq!(rents(&r), ["box(rent, 1300)"]);
+    r.command("dismiss world");
+    assert_eq!(r.app.reason.world(), "actual");
+    assert_eq!(rents(&r), ["box(rent, 1200)"]);
+    let again = support::replayed(&r.dir);
+    assert_eq!(again.reason.world(), "actual", "the same, replayed");
+}
+
+#[test]
+fn adopting_a_world_supposed_in_a_world_keeps_it_in_that_world() {
+    // Catches the inner world adopted as the actual world, over the
+    // world it was supposed in.
+    let mut r = nested("worlds-nested-adopt");
+    r.command("adopt world");
+    let into = "adopted the world “box(rent, 1400)” into the world “box(rent, 1300)”";
+    assert_eq!(r.app.session.message, into);
+    assert_eq!(r.app.reason.world(), "box(rent, 1300)");
+    assert_eq!(rents(&r), ["box(rent, 1400)"]);
+    r.command("dismiss world");
+    assert_eq!(rents(&r), ["box(rent, 1200)"]);
+}
+
+#[test]
+fn undoing_a_world_supposed_in_a_world_returns_to_that_world() {
+    // Catches an undo of the inner supposition that left both worlds.
+    let mut r = rent_alone_supposed("worlds-nested-undo", &[]);
+    suppose(&mut r, "box(food, 400)");
+    assert_eq!(r.app.reason.world(), "box(food, 400)");
+    r.command("undo");
+    assert_eq!(r.app.reason.world(), "box(rent, 1300)");
+    r.command("redo");
+    assert_eq!(r.app.reason.world(), "box(food, 400)");
+    assert_eq!(r.app.reason.parent_world(), "box(rent, 1300)");
+}

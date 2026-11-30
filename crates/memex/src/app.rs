@@ -971,10 +971,11 @@ impl App {
         self.notebook.outline.visible(folded)
     }
 
-    /// Where a fact entry's fact is stated, in the actual world: its item's
+    /// Where a fact entry's fact is stated, in the world the open
+    /// supposition was supposed in (else the current one): its item's
     /// number, or "entry n".
     pub fn fact_place(&self, seq: u64) -> String {
-        let head = self.reason.actual_head(self.notebook.tip);
+        let head = self.reason.parent_head(self.notebook.tip);
         let o = self.notebook.outline_at(head);
         match o.fact_item.get(&seq) {
             Some(i) => o.number(*i),
@@ -986,7 +987,7 @@ impl App {
     /// seq, what it does, retracted).
     pub fn revision_changes(&self) -> Vec<(u64, String, bool)> {
         match &self.reason.supposition {
-            Some(s) => self.notebook.changes_since(s.actual),
+            Some(s) => self.notebook.changes_since(s.parent),
             None => vec![],
         }
     }

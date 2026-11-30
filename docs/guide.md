@@ -240,7 +240,8 @@ Without the sealer, entries are written but not sealed until a sealer runs.
 
 - **Top bar:** the notebook's name (its journal directory's,
   `notebook …`) and the world (`world actual`, or `worlds actual |
-  suppose: …`). On the right, a count of violations and disagreements.
+  suppose: …`, or, for a world supposed in a supposed world, `worlds
+  suppose: … | suppose: …`). On the right, a count of violations and disagreements.
   In a narrow window the right side takes a row of its own. Only an
   outline takes the keys; the outline with focus has its heading
   bright, and the pane beside it, which shows links or a list, has its
@@ -553,7 +554,7 @@ offers the commands that apply to what it presents, as it is now:
 
 | Right-click on | Offers |
 | --- | --- |
-| an item (the cursor goes to it first) | adopt its claims, if it states any, and adopt them instead of what they contradict, if a finding is marked under it; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one; while a world is supposed, dismiss it, back to the actual world (`dismiss world`), or adopt it as the actual one (`adopt world`) |
+| an item (the cursor goes to it first) | adopt its claims, if it states any, and adopt them instead of what they contradict, if a finding is marked under it; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one; while a world is supposed, dismiss it, back to the actual world (`dismiss world`), or adopt it as the actual one (`adopt world`); for a world supposed in a supposed world, the offers name that world |
 | the notebook (the Menu key with the cursor on it) | while a world is supposed, dismiss it or adopt it, as above |
 | a finding under an item (the cursor goes to that item first) | what the item offers, as above, since the finding is about it; then go to the item that states the rule; retract the constraint; then your verdict on the finding: a real error, the rule is wrong, the text was misread, or known already (`verdict`, § 2.4) |
 | a mark of a view | go to the item that states its fact |
@@ -658,7 +659,8 @@ the command an offer runs is.
 Type a command in the Command quasimode, or bind it to a key (§ 4.3). A
 unique prefix is enough: `supp` runs `suppose`. After a verb and a
 space, `?` lists the words its first part may be, each with what it
-means (`world — the supposed world, as the actual one` after `adopt`),
+means (`world — the supposed world, as the actual one or into the world it was
+supposed in` after `adopt`),
 and Tab completes one that alone starts as you typed.
 
 **One reader for every line.** A line of two words or more whose first
@@ -789,8 +791,8 @@ the text without its brackets, so `The date of [[Buran-flight]] is
 
 | Command | Form | Does |
 | --- | --- | --- |
-| `adopt` | `adopt` (F3), `adopt instead`, `adopt suggestion N`, `adopt fix`, `adopt world` | `adopt` makes the target's claims beliefs, keeping their source, one adoption for each claim; `adopt instead` also retracts the beliefs they directly contradict (each that breaks a constraint with them and nothing else); `adopt suggestion N`, the Nth suggestion shown, with its evidence; `adopt fix`, the fix shown under the target: the items its `[[links]]` name, made at the foot of the top level and linked, one `undo` taking it all back; or, if it has none to make and its text, a sentence, was not read, its text mended as APE would mend it (`not read: did you mean “…”?` under it); `adopt world`, the supposed world as the actual one |
-| `dismiss` | `dismiss suggestion N`, `dismiss world`, `dismiss change N` | `dismiss suggestion N` drops the Nth suggestion; it returns only if its evidence changes. `dismiss world` drops the supposition and returns to the actual world; it stays in the journal. `dismiss change N` drops one change of a revision (§ 4.1), asking first |
+| `adopt` | `adopt` (F3), `adopt instead`, `adopt suggestion N`, `adopt fix`, `adopt world` | `adopt` makes the target's claims beliefs, keeping their source, one adoption for each claim; `adopt instead` also retracts the beliefs they directly contradict (each that breaks a constraint with them and nothing else); `adopt suggestion N`, the Nth suggestion shown, with its evidence; `adopt fix`, the fix shown under the target: the items its `[[links]]` name, made at the foot of the top level and linked, one `undo` taking it all back; or, if it has none to make and its text, a sentence, was not read, its text mended as APE would mend it (`not read: did you mean “…”?` under it); `adopt world`, the supposed world as the actual one, or into the world it was supposed in |
+| `dismiss` | `dismiss suggestion N`, `dismiss world`, `dismiss change N` | `dismiss suggestion N` drops the Nth suggestion; it returns only if its evidence changes. `dismiss world` drops the supposition and returns to the actual world, or to the world it was supposed in (§ 3.2); it stays in the journal. `dismiss change N` drops one change of a revision (§ 4.1), asking first |
 | `import` | `import FILE [as ADDRESS]`; or the kind first: `import wikidata FILE`, `import document FILE [as ADDRESS]`, `import results FILE` | imports a file of the kind its name ends in: a Wikidata subset (`.pl`), an analysis's results (`.json`), or else a document (with `as`, as a revision of the document the item at ADDRESS came from) (§ 3.4, § 4.1). Alone, it asks for the file |
 | `export` | `export FILE [NUMBER]` | exports the outline, or the section at item NUMBER, as a document |
 | `edit` | `edit FILE [NUMBER]` | writes the outline, or the section at item NUMBER, to FILE as a Markdown list, one bullet an item, and applies each save there as your own edits; one `undo` takes a save back. If the items changed here too since the memex last wrote or read FILE, the file's version opens as a supposed world, “edit of FILE”, to adopt or dismiss (§ 4.2) |
@@ -1072,6 +1074,12 @@ underlined; under it, what it set aside.
 `dismiss world` returns to the actual world and keeps the supposition in
 the journal. `adopt world` makes the supposed world the actual one. While a
 supposition is open, the foot says so, above any message.
+
+A supposition made in a supposed world is a world within that one: its
+column stands beside the world it was supposed in, not the actual world,
+and the top bar names both. `dismiss world` returns to the world it was
+supposed in, and `adopt world` keeps its changes there; leaving that world
+in turn returns to the actual one.
 
 ### 3.3 Views
 
