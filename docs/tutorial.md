@@ -59,7 +59,8 @@ its own. Then, from the repository:
 ```
 
 ```bash
-make run JOURNAL=$HOME/adversaria-tutorial KEY=$HOME/.adversaria-tutorial.key
+make run JOURNAL=$HOME/adversaria-tutorial \
+  KEY=$HOME/.adversaria-tutorial.key
 ```
 
 The first run makes a signing key and a new journal. The journal is
