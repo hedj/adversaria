@@ -2207,6 +2207,50 @@ rule for a branch sprouted from an entry, and the checking of worlds not
 shown off the keypress path, in the pauses or, by the author's
 direction, in a concurrent process. Four decisions wait for the author.
 
+### Many worlds: read-through, go, and what checking costs (30 November 2026)
+
+The author decided the four questions of § Many worlds (d39afb9): a
+supposition reads through to the world it was supposed in; an edit lands
+where it was made; the journal stays at version 3, revised; facts that
+relate worlds come later. Built since, in the order of work:
+
+1. Read-through (68ec044). A new index, `crates/memex/src/worlds.rs`,
+   puts each entry in a world. The walk from a head back to the root
+   takes, at a supposition written at its world's head, that world's
+   head now. A supposition written after an entry that was not then its
+   world's head keeps the past, so the `"from": "entry"` field first
+   proposed is not needed: the journal already shows it. The golden
+   journals of versions 1 to 3 replay to the same outlines and facts.
+2. `go actual` and `go world NAME` (120c306): a world left stays open;
+   a `world` view with `go` records it. A dismissed world opens again.
+3. The worlds open shown (105f963): the notebook's inspector lists them
+   as a tree, the top bar counts them, the foot's hint starts with `go
+   actual leaves it open`, and the menu offers it.
+4. On going back to a world (fb34f11), what its world gained since that
+   directly contradicts the supposition is set aside there by the
+   memex, and said; a change of its own whose item was deleted there is
+   named.
+5. The measure (148b97e): checking a world not shown takes about 0.15 to
+   0.2 s on 10,000 items, longer than a pause step, so checking every
+   open world goes to a concurrent process, as the author foresaw. It
+   also found that a journal of 1,000 worlds took 50 s to open; now 4.9
+   s (8019bbb).
+
+Tests: 1246 passed, 0 failed, 5 ignored (the measurement). Units of src
+over 4: 975 to 988 to 989 to 993 to 995 to 998.
+
+Not yet built: each open world checked in a concurrent process, so the
+list shows counts in place of `not yet checked`; queries and constraints
+that name worlds; a comparison of any two worlds.
+
+Corrections: 148b97e says its measures were not taken, and 8019bbb
+says to see the reply for them; a commit message must hold them. From
+fb34f11 to 8019bbb, the two together: src functions 3578 to 3580, units
+over 4 995 to 998 (`Notebook::outline_at`, and two unit tests), held at
+a statement over 4 1409 to 1412, test functions 1476 to 1478, Markdown
+sections over 4 27 to 27. And 148b97e was committed without the full
+suite run; 8019bbb ran it.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
