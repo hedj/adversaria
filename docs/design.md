@@ -139,6 +139,7 @@ The core is a store of items with permanent addresses, typed links and named tra
 | References are facts: a source is an item described by Wikidata's properties; import from BibTeX and CSL-JSON, export to CSL-JSON | the author's decision; no separate reference manager, and questions about sources become queries and constraints |
 | Import results from analysis tools as facts with provenance | the author's decision; the memex sits beside the scientist's analysis tools, not in their place |
 | A world is a branch of the undo tree; Suppose names one | the author's decision: undoing is a decision too, so one concept of alternative state serves both |
+| A supposition reads through to the world it was supposed in, as that world is now, and keeps its own changes; a branch sprouted from an entry keeps the past as it stood; an edit lands in the world it was made in; the journal stays at version 3, revised; facts that relate worlds come later | the author's decisions (30 November 2026) on § Many worlds, which keeps every requirement made of worlds before and adds five |
 | The model runs all the time and offers a pane of suggestions, adopted by a click and taken back by `retract` | the author's decision; adoption is a journal entry, so undo, worlds and dataflow apply unchanged |
 | The translator's model also suggests facts, rules and constraints for the user to accept | the author's decision; the main risk is that the user will not write facts and constraints, and Wikidata covers only the public world |
 | Adopt the query protocol: terms as 32-bit tagged cells in prefix order, answers on demand, a reserved field in the header | the author's decision; one decoding loop on each side instead of a term reader and writer |
@@ -276,7 +277,7 @@ As built (milestone 7): the memex records what reasoning shows as `view` entries
 
 Undo has two forms, after the literature on selective undo (Berlage 1994; Prakash and Knister 1994; Yoon and Myers 2015, where selective undo made programmers about twice as fast). Plain undo and redo move along the current branch, as everyone expects. To reverse one earlier decision, such as an adoption, the user **retracts** it instead of rewinding to it: a retraction is a new entry that reverses the old one and keeps everything done since, and before it is confirmed the dataflow graph lists what depended on it. Retracting is unadopting, generalised to any entry, so it adds no concept. Every adoption of a suggestion is an entry marked as one, with the suggestion's evidence, so an adoption made without checking can be found and retracted later, the user can see the path of their decisions, and, since entries are facts, a query searches them (“every suggestion I adopted this week”, “what did I decide about Buran's date”).
 
-Undoing and then editing starts a new branch instead of discarding the old one, so undo and redo form a tree, as in Emacs and Vim; the journal stays append-only, and the tree is a view over it. A history pane shows the tree; it is described below. A world and a branch of the tree are one concept: each is an alternative state of the store chosen by a decision, and undoing is a decision too. Branches come only from Suppose and from undoing and then editing, and each is named by its first change, which the user may rename. A branch always keeps its own state, so moving between worlds asks nothing and loses nothing, as in Gitless (Perez De Rosso and Jackson 2013). The actual world is the branch the user works on; closing a supposition leaves its branch in the tree, to be found, compared and reopened; and worlds open side by side, where one edit can apply to all of them, after Parallel Paths and subjunctive interfaces (Terry and Mynatt 2004; Lunzer and Hornbæk 2008). Because retraction keeps most work on one branch, most users meet the tree only in the history pane.
+Undoing and then editing starts a new branch instead of discarding the old one, so undo and redo form a tree, as in Emacs and Vim; the journal stays append-only, and the tree is a view over it. A history pane shows the tree; it is described below. A world and a branch of the tree are one concept: each is an alternative state of the store chosen by a decision, and undoing is a decision too. Branches come only from Suppose and from undoing and then editing, and each is named by its first change, which the user may rename. A branch always keeps its own state, so moving between worlds asks nothing and loses nothing, as in Gitless (Perez De Rosso and Jackson 2013). The actual world is the branch the user works on; closing a supposition leaves its branch in the tree, to be found, compared and reopened; and worlds open side by side, after Parallel Paths and subjunctive interfaces (Terry and Mynatt 2004; Lunzer and Hornbæk 2008), where an edit lands in the world it was made in (the author's decision, 30 November 2026, § Many worlds). Because retraction keeps most work on one branch, most users meet the tree only in the history pane.
 
 The journal is a scientific record, so its entries are dated and chained. These are obligations, not preferences: research-integrity codes, funders and journals expect a record that is attributable, unaltered and dated, as a bound lab notebook's dated pages are.
 
@@ -722,9 +723,9 @@ The memex does not send mail or keep a calendar: it imports them to be thought a
 
 ### Worlds and comparison
 
-#### Many worlds (proposed, 30 November 2026)
+#### Many worlds (decided 30 November 2026)
 
-Proposed for the author's review. Nothing in this section is built unless it says so. The author asked for worlds general enough to rebuild a large fiction's many universes and keep each one consistent, and said that no requirement above is dropped: these are added to them.
+Proposed on 30 November 2026, and its four questions decided by the author the same day (Decided, below). Nothing in this section is built unless it says so. The author asked for worlds general enough to rebuild a large fiction's many universes and keep each one consistent, and said that no requirement above is dropped: these are added to them.
 
 **Kept.** What this document already asks of worlds:
 
@@ -756,7 +757,7 @@ Proposed for the author's review. Nothing in this section is built unless it say
 | Conflict | Proposed |
 | --- | --- |
 | A world reads through to its parent (Glossary), but a world's store is the path from its head back to the root (§ Entries, Facts) | read-through for a world supposed in a world; the path rule for a branch sprouted from an entry (the model, 1 and 2) |
-| An edit applies to all the worlds (A/B comparison, rule 6), but commands act in the sprouted world (Quasimodes, not modes) | the author's decision (Where an edit lands, below) |
+| An edit applies to all the worlds (A/B comparison, rule 6), but commands act in the sprouted world (Quasimodes, not modes) | an edit lands in the world where it was made (Where an edit lands, below) |
 | A query is over one world (Dataflow, rule 1), but a table compares scenarios across worlds (rule 6), and weights span worlds (Uncertainty) | a query is over one world unless it names others; one that names worlds reads each (the model, 6) |
 | One root per journal (Decisions, The record), but a bundle may arrive as a separate root (Signed entries, rule 4) | a world sprouted from entry 1 holds nothing of the actual world, so a separate history needs no second root |
 
@@ -769,24 +770,24 @@ Proposed for the author's review. Nothing in this section is built unless it say
 5. *The list is the tree.* The history pane's tree, filtered to worlds, shows each world under the one it was supposed in, with its name, what it supposes, and its counts of violations and disagreements, or "not yet checked". A world is named by its supposition, and can be renamed (The journal). `find` finds a world by its name.
 6. *Facts by world.* The reasoner holds the open worlds together, each fact marked with the worlds it holds in, so a fact that a hundred worlds share is held once, and a change to it is one change. A query or a constraint may name a world, or every world of a kind, so a table comparing scenarios, a probability across weighted worlds, and "in every scenario …" are each one query.
 
-**Where an edit lands.** In the world shown, as Suppose has it now. In a comparison of several worlds, an edit to something that is the same in each of them could land instead in the nearest world they were all supposed in, so that it reaches all of them (A/B comparison, rule 6); an edit to what differs would land in the world of the pane it was made in. The author decides which.
+**Where an edit lands.** Where it was made: in the world shown, as Suppose has it now, and in a comparison of several worlds, in the world of the pane it was made in (the author's decision, 30 November 2026). An edit that should reach several worlds is made in the world they were supposed in, which they read through. A/B comparison's rule 6 changes with it: an edit no longer applies to all the worlds compared.
 
 **Reasoning off the keypress path.** The world shown is reasoned over as now, on the keypress path, within the 0.1 s limit: reasoning after a change on 10,000 items took about 40-50 ms, and keys with it 42-83 ms (measured on 24 November 2026, docs/log.md, Keys within 0.1 s). By that measure the limit holds about two such worlds, not hundreds (an estimate). The worlds not shown need no answer before the next key, so their checks leave the keypress path: first into the pauses, a step at a time, as the reading of text is (§ Reading controlled English); and, by the author's direction of 30 November 2026, into a concurrent process if the pauses cannot hold them. That process is a second SWI-Prolog, beside the one that answers the screen, sent the same entries; it checks the worlds not shown and sends back each world's findings when they are done. No key waits on it. The list shows a world it has not finished as "not yet checked", never an old count as if current. Each result is recorded as an `observed` entry for its world when it arrives, since it says what reasoning found; § What a view entry records of an action has `observed` record the current world alone, so this widens it. Measure before building it: the time to check N worlds of M facts each, for N of 10, 100 and 1,000, with facts marked by world in one process.
 
-**The journal.** Read-through changes how a supposed world's store is read, not what is written. In every journal written so far, the world a supposition was made in could not change while it was open, so every state that was shown reads the same under both rules: an argument, to be checked by replaying the fixtures under both. Two acts need records: going to another world while the one left stays open, a `world` view with `go`, the suppose entry of the world gone to; and a supposition sprouted from an entry rather than a world, a `suppose` with `"from": "entry"`. Facts that relate worlds, such as a thing in two worlds or one that moves between them, are not designed here.
+**The journal.** Read-through changes how a supposed world's store is read, not what is written. In every journal written so far, the world a supposition was made in could not change while it was open, so every state that was shown reads the same under both rules: an argument, to be checked by replaying the fixtures under both. Two acts need records: going to another world while the one left stays open, a `world` view with `go`, the suppose entry of the world gone to; and a supposition sprouted from an entry rather than a world, a `suppose` with `"from": "entry"`. The version stays 3, revised, as `saved` was added (the author's decision, 30 November 2026): an older build ignores `go` and `from`, and reads a journal with neither as this one does. Facts that relate worlds, such as a thing in two worlds or one that moves between them, come later (the author's decision, 30 November 2026), and are not designed here.
 
-**Decisions for the author.**
+**Decided** (the author, 30 November 2026):
 
-1. Read-through as in the model, with the path rule kept for a branch sprouted from an entry.
-2. Where an edit lands in a comparison.
-3. Version 3 revised, or version 4.
-4. Whether facts that relate worlds are part of this work, or come later.
+1. Read-through as in the model, with the path rule kept for a branch sprouted from an entry: yes.
+2. Where an edit lands in a comparison: where it was made.
+3. The journal: version 3, revised.
+4. Facts that relate worlds: later.
 
 **Order of work**, each step a commit with its tests:
 
-1. Measure the cost of checking many worlds.
-2. Read-through, with the findings of the model's point 3.
-3. `go`, and the list of worlds with their counts.
+1. Read-through, with the findings of the model's point 3.
+2. `go`, and the list of worlds with their counts.
+3. Measure the cost of checking many worlds. (First in the order proposed; moved here, since there are many open worlds to measure only once `go` leaves them open.)
 4. Every open world checked, off the keypress path, in the pauses or a concurrent process as the measure says.
 5. Queries and constraints that name worlds.
 6. A comparison of any two worlds.
@@ -801,7 +802,7 @@ Science compares: two states that differ in one thing, seen under the same quest
 3. **Juxtapose.** Each world in its own pane, side by side, rows aligned by item and joined by lines where they correspond. Charts in every pane share one scale, since position on a common scale is judged best (Cleveland and McGill).
 4. **Superpose.** For two worlds, one chart or diagram holds both: A in the ordinary colours and B in a highlight colour.
 5. **Encode the difference.** A table of only what differs: facts added and removed, derived values with their change, constraint violations gained and lost.
-6. **Linked panes.** Scrolling, selecting and Leap move every pane together. An edit applies to all the worlds unless it is the variable under test, after subjunctive interfaces (Lunzer and Hornbæk 2008).
+6. **Linked panes.** Scrolling, selecting and Leap move every pane together. An edit applies to the world of the pane it was made in (the author's decision, 30 November 2026, § Many worlds); it applied to all the worlds unless it was the variable under test, after subjunctive interfaces (Lunzer and Hornbæk 2008).
 7. **More than two.** A supposition over a range (“suppose the date is 1987 to 1990”) makes a family of worlds, shown as small multiples on one scale; up to about four panes side by side, the span of working memory, and more as small multiples.
 8. **A result can become a claim.** The outcome of a comparison can be adopted as an item, citing the comparison as its evidence.
 
