@@ -405,3 +405,17 @@ fn tab_completes_a_word_one_alone_starts_with_after_its_guide_word() {
         r.tap(&[Key::Escape]);
     }
 }
+
+#[test]
+fn a_word_a_noun_may_be_is_shown_as_typed_with_no_guide_word() {
+    // Catches `dismiss world` drawn as "dismiss (suggestion) world", a
+    // guide word that names another of the noun's words, which read as a
+    // completion the user had not asked for.
+    let r = abc("grammar-chosen");
+    assert_eq!(r.app.guided("dismiss world"), "dismiss world");
+    assert_eq!(r.app.guided("dismiss w"), "dismiss w");
+    assert_eq!(r.app.guided("adopt instead"), "adopt instead");
+    assert_eq!(r.app.guided("dismiss "), "dismiss (what)");
+    assert_eq!(r.app.guided("dismiss 2"), "dismiss (what) 2");
+    assert_eq!(r.app.guided("show 2 as chart"), "show (as) 2 as chart");
+}

@@ -667,7 +667,10 @@ no reading, type `suppose` before it. A command's whole name, or a start
 of two letters or more, always wins, so a sentence that starts "A" is no
 `adopt`. The foot says how the line will be read before you end it. Words in parentheses
 in the help, such as `(after)`, are guide words, which say what each part
-is. Only `to`, `from` and `after`, before an address, may be typed or
+is. The command line shows a part's guide word before what you type in
+it, except before a word that part may be, such as `world` after
+`dismiss`, which says what it is: `dismiss world` shows as you type it.
+Only `to`, `from` and `after`, before an address, may be typed or
 left out (`move after 2` or `move 2`), and `link` needs `as` before a
 type. Any other guide word you type is read as part of what follows it,
 so leave those out. Unless the table

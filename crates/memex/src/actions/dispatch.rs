@@ -69,7 +69,7 @@ pub const COMMANDS: &[Command] = &[
         name: "adopt",
         run: App::cmd_adopt,
         target: true,
-        slots: &[noun("suggestion", Slot::Suggestion).among(ADOPTED)],
+        slots: &[noun("what", Slot::Suggestion).among(ADOPTED)],
         help: "make the target's claims beliefs, keeping their source (`adopt instead`: retracting what they contradict); `adopt world`, the supposed world as the actual one; `adopt fix`, the fix for the target's [[links]] that name no item, which makes them; with a number, the suggestion shown with it, a claim the memex makes",
         brief: "believe claims or a suggestion",
     },
@@ -155,7 +155,7 @@ pub const COMMANDS: &[Command] = &[
         name: "dismiss",
         run: App::cmd_dismiss,
         target: false,
-        slots: &[noun("suggestion", Slot::Suggestion).among(DISMISSED)],
+        slots: &[noun("what", Slot::Suggestion).among(DISMISSED)],
         help: "drop what is offered: the nth suggestion shown, which returns only if its evidence changes; `dismiss world`, the supposed world, back to the actual one; `dismiss change N`, one change of a revision",
         brief: "drop a suggestion or a world",
     },
@@ -695,12 +695,15 @@ impl App {
     }
 }
 
-/// A command's words, and its first slot's guide word before them.
+/// A command's words, and its first slot's guide word before them,
+/// unless the first word typed is one the slot may be, which says what it
+/// is.
 fn guided_slots(cmd: &Command, words: &[&str], open: bool) -> String {
     let mut out = cmd.name.to_string();
-    if let Some(Noun { guide: noise, .. }) = cmd.slots.first() {
-        if !words.is_empty() || open {
-            out.push_str(&format!(" ({noise})"));
+    if let Some(noun) = cmd.slots.first() {
+        let chosen = words.first().is_some_and(|w| noun.names(w));
+        if (!words.is_empty() || open) && !chosen {
+            out.push_str(&format!(" ({})", noun.guide));
         }
         if !words.is_empty() {
             out.push(' ');

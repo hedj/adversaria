@@ -79,6 +79,18 @@ impl Noun {
         }
     }
 
+    /// Whether a word typed is one of the words the noun may be, or the
+    /// start of one: it then says what the noun is, and needs no guide
+    /// word before it.
+    pub fn names(&self, typed: &str) -> bool {
+        let typed = typed.to_lowercase();
+        let mut first = self
+            .among
+            .iter()
+            .filter_map(|(word, _)| word.split(' ').next());
+        !typed.is_empty() && first.any(|w| w.starts_with(&typed))
+    }
+
     /// Whether it is asked for or has a default: whether the prompt
     /// shows it.
     fn prompted(&self) -> bool {
