@@ -77,7 +77,12 @@ impl App {
                 format!("adopt this world into “{parent}”"),
             ),
         };
-        vec![offer(&back, "dismiss world"), offer(&kept, "adopt world")]
+        let open = "leave this world open, back to the actual one";
+        vec![
+            offer(open, "go actual"),
+            offer(&back, "dismiss world"),
+            offer(&kept, "adopt world"),
+        ]
     }
 
     /// What an item offers, the cursor on it: its claim questioned or

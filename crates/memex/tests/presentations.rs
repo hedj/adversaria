@@ -541,22 +541,30 @@ fn a_command_the_foot_suggests_is_a_click_that_runs_it() {
     // Catches a command named in the foot that the mouse cannot run, so
     // that leaving a world means typing it.
     let mut r = supposing("present-foot");
-    let adopt = presented_at(&r, "adopt world makes");
+    let adopt = presented_at(&r, "adopt world keeps");
     assert_eq!(adopt, Some(Presentation::Command("adopt world".into())));
-    click_on(&mut r, "dismiss world (F9) returns");
+    click_on(&mut r, "dismiss world (F9) drops");
     assert_eq!(r.app.reason.world(), "actual");
+}
+
+#[test]
+fn a_click_on_go_actual_in_the_foot_leaves_the_world_open() {
+    // Catches the foot's first suggestion, the one way to keep a world
+    // and leave it, not run by a click, or run so that the world closes.
+    let mut r = supposing("present-foot-go");
+    click_on(&mut r, "go actual leaves");
+    assert_eq!(r.app.reason.world(), "actual");
+    assert_eq!(r.app.notebook.worlds.open_worlds().len(), 1);
 }
 
 #[test]
 fn pointing_at_a_command_in_the_foot_leaves_its_row_to_be_read() {
     // Catches the mouse documentation drawn over the row it documents.
     let mut r = supposing("present-foot-pointed");
-    r.app.session.pointer = Some(r.find("dismiss world (F9) returns"));
+    r.app.session.pointer = Some(r.find("dismiss world (F9) drops"));
     let lines = r.lines_at(160, 40);
     assert!(
-        lines
-            .iter()
-            .any(|l| l.contains("dismiss world (F9) returns")),
+        lines.iter().any(|l| l.contains("dismiss world (F9) drops")),
         "{lines:#?}"
     );
     assert!(

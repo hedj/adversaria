@@ -270,8 +270,7 @@ fn the_supposed_world_shows_what_it_supposes_first_with_the_actual_beside_it_bla
 fn in_a_supposition_the_foot_says_how_to_leave_it_above_the_message() {
     // Catches a supposed world with no word of how to get out of it: the
     // second review did not know that close returns and commit keeps.
-    let leave =
-        "dismiss world (F9) returns to the actual world · adopt world makes this one actual";
+    let leave = "go actual leaves it open · dismiss world (F9) drops it · adopt world keeps it";
     let mut r = rent_alone_supposed("worlds-leave-hint", &[]);
     let rows = r.lines_at(160, 40);
     assert!(rows[38].starts_with(leave), "{rows:#?}");
@@ -531,7 +530,7 @@ fn a_world_supposed_in_a_world_is_shown_beside_that_world() {
     let top = "worlds suppose: box(rent, 1300) | suppose: box(rent, 1400)";
     assert!(r.shows(top), "{:#?}", r.lines_at(160, 40));
     assert!(column(&r, 0)[1].starts_with("WORLD · SUPPOSE BOX(RENT, 1300)"));
-    let leave = "dismiss world (F9) returns to the world “box(rent, 1300)”";
+    let leave = "dismiss world (F9) returns to “box(rent, 1300)”";
     assert!(r.shows(leave), "{:#?}", r.lines_at(160, 40));
 }
 

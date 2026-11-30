@@ -632,7 +632,7 @@ fn world_spans(app: &App) -> Vec<Span<'static>> {
         "actual" => "actual".to_string(),
         name => format!("suppose: {name}"),
     };
-    match &app.reason.supposition {
+    let mut spans = match &app.reason.supposition {
         Some(s) => vec![
             Span::styled("worlds ", dim()),
             Span::styled(parent, bold()),
@@ -643,7 +643,19 @@ fn world_spans(app: &App) -> Vec<Span<'static>> {
             Span::styled("world ", dim()),
             Span::styled(app.reason.world().to_string(), bold()),
         ],
-    }
+    };
+    spans.extend(more_open(app).map(|n| Span::styled(format!(" · {n} more open"), dim())));
+    spans
+}
+
+/// How many worlds are open besides those shown, the world at the tip and
+/// those it was supposed in, if any are.
+fn more_open(app: &App) -> Option<usize> {
+    let worlds = &app.notebook.worlds;
+    let shown = worlds.line(worlds.world_of(app.notebook.tip));
+    let open = worlds.open_worlds().into_iter();
+    let more = open.filter(|w| !shown.contains(w)).count();
+    (more > 0).then_some(more)
 }
 
 /// The top bar's right: what reasoning found, if anything.
@@ -1637,11 +1649,11 @@ fn leaving_hint(app: &App) -> Option<String> {
     let key = app.session.keys.bound_to("dismiss world");
     let key = key.map(|k| format!(" ({k})")).unwrap_or_default();
     let leave = match app.reason.parent_world() {
-        "actual" => format!(
-            "dismiss world{key} returns to the actual world · adopt world makes this one actual"
-        ),
+        "actual" => {
+            format!("go actual leaves it open · dismiss world{key} drops it · adopt world keeps it")
+        }
         parent => format!(
-            "dismiss world{key} returns to the world “{parent}” · adopt world keeps this one in it"
+            "go actual leaves it open · dismiss world{key} returns to “{parent}” · adopt world keeps it there"
         ),
     };
     (!app.reason.in_revision()).then_some(leave)

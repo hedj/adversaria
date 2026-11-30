@@ -281,7 +281,7 @@ each world would show its own way.
 
 While a supposition is open, the foot says how to leave it:
 
-    dismiss world (F9) returns to the actual world · adopt world makes this one actual
+    go actual leaves it open · dismiss world (F9) drops it · adopt world keeps it
 
 Now run a command. Tap **Left Ctrl**, type `dismiss world`, and press Enter:
 what you type after the tap is a command, shown at the foot of the
@@ -289,11 +289,13 @@ screen. A command is a verb and then what it acts on: `dismiss` sets
 something aside, here the world, and `adopt` holds it, as F3 held the
 claim. You are back in the actual world. The supposition stays in the
 journal; the notebook says so: `it stays in the journal`. (`adopt world`
-would instead make the supposed world the actual one.) Next time, there
+would instead make the supposed world the actual one, and `go actual`
+would leave it open, to return to with `go world the flight was in 1989`.)
+Next time, there
 are quicker ways: F9 dismisses a supposed world at once, as the foot
 says; a command the foot suggests is a click, so you can click `dismiss
-world` there; and the Menu key (or Shift+F10) offers to leave the world
-either way.
+world` there; and the Menu key (or Shift+F10) offers each way to leave
+the world.
 
 While Command is on, `?` lists the commands that match what you have
 typed, and Tab completes a command's name; Esc, or Backspace on an

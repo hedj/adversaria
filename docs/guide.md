@@ -241,7 +241,8 @@ Without the sealer, entries are written but not sealed until a sealer runs.
 - **Top bar:** the notebook's name (its journal directory's,
   `notebook …`) and the world (`world actual`, or `worlds actual |
   suppose: …`, or, for a world supposed in a supposed world, `worlds
-  suppose: … | suppose: …`). On the right, a count of violations and disagreements.
+  suppose: … | suppose: …`), and how many other worlds are open, if any
+  are (`· 2 more open`). On the right, a count of violations and disagreements.
   In a narrow window the right side takes a row of its own. Only an
   outline takes the keys; the outline with focus has its heading
   bright, and the pane beside it, which shows links or a list, has its
@@ -331,7 +332,13 @@ does; a right-click offers what decides it, such as `adopt` or
 does a click on the outline's title. A revision's changes are not among
 them: while a revision is open they fill the screen (§ 4.1).
 
-Below the offers, under `HISTORY · NEWEST FIRST`, are the latest eight
+Below the offers, under `WORLDS · 2 OPEN`, are the worlds left open
+(§ 3.2), each by its name and set in under the world it was supposed in,
+and, until the memex checks worlds not shown, `· not yet checked`. A
+click on one goes to it; the world left stays open. None is listed when
+none is open.
+
+Below them, under `HISTORY · NEWEST FIRST`, are the latest eight
 steps of this branch: each change, retraction, undo and redo, and each
 jump, by its entry's number (`entry 17  linked 1: “Alder” to 2:
 “Birch”`). The reading of a text is no step of its own: it follows the
@@ -554,8 +561,8 @@ offers the commands that apply to what it presents, as it is now:
 
 | Right-click on | Offers |
 | --- | --- |
-| an item (the cursor goes to it first) | adopt its claims, if it states any, and adopt them instead of what they contradict, if a finding is marked under it; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one; while a world is supposed, dismiss it, back to the actual world (`dismiss world`), or adopt it as the actual one (`adopt world`); for a world supposed in a supposed world, the offers name that world |
-| the notebook (the Menu key with the cursor on it) | while a world is supposed, dismiss it or adopt it, as above |
+| an item (the cursor goes to it first) | adopt its claims, if it states any, and adopt them instead of what they contradict, if a finding is marked under it; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one; while a world is supposed, leave it open, back to the actual world (`go actual`), dismiss it, back to the actual world (`dismiss world`), or adopt it as the actual one (`adopt world`); for a world supposed in a supposed world, the offers name that world |
+| the notebook (the Menu key with the cursor on it) | while a world is supposed, leave it open, dismiss it or adopt it, as above |
 | a finding under an item (the cursor goes to that item first) | what the item offers, as above, since the finding is about it; then go to the item that states the rule; retract the constraint; then your verdict on the finding: a real error, the rule is wrong, the text was misread, or known already (`verdict`, § 2.4) |
 | a mark of a view | go to the item that states its fact |
 | a layer | retract it; go to its view |
@@ -1073,7 +1080,9 @@ underlined; under it, what it set aside.
 
 `dismiss world` returns to the actual world and keeps the supposition in
 the journal. `adopt world` makes the supposed world the actual one. While a
-supposition is open, the foot says so, above any message.
+supposition is open, the foot says how to leave it, above any message:
+`go actual leaves it open · dismiss world (F9) drops it · adopt world
+keeps it`. Each command there is a click.
 
 A supposition made in a supposed world is a world within that one: its
 column stands beside the world it was supposed in, not the actual world,

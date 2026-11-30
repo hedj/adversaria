@@ -277,6 +277,16 @@ fn the_menu_key_in_a_supposed_world_offers_to_leave_it_either_way() {
 }
 
 #[test]
+fn the_menu_key_in_a_supposed_world_offers_to_leave_it_open() {
+    // Catches a menu whose ways out of a world all end it.
+    let mut r = supposing("verbs-leave-open");
+    r.tap(&[Key::Special(Special::Menu)]);
+    choose(&mut r, "leave this world open");
+    assert_eq!(r.app.reason.world(), "actual");
+    assert_eq!(r.app.notebook.worlds.open_worlds().len(), 1);
+}
+
+#[test]
 fn in_a_world_supposed_in_a_world_the_menu_names_that_world() {
     // Catches offers that say "back to the actual one" where leaving goes
     // back to the world the supposition was supposed in.

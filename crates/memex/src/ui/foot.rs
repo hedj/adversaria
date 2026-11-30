@@ -299,9 +299,9 @@ mod tests {
     #[test]
     fn a_verb_and_a_word_its_noun_may_be_is_a_command_where_a_part_starts() {
         // Catches a command missed, or prose taken for one and run.
-        let leave = "dismiss world returns to the actual world · adopt world makes this one actual";
-        assert_eq!(suggested(leave)[1], (44, 11, "adopt world".into()));
-        assert_eq!(lines(leave), ["dismiss world", "adopt world"]);
+        let leave = "go actual leaves it open · dismiss world drops it · adopt world keeps it";
+        assert_eq!(suggested(leave)[2], (52, 11, "adopt world".into()));
+        assert_eq!(lines(leave), ["go actual", "dismiss world", "adopt world"]);
         let both =
             "notes.md and the notebook both changed; adopt world keeps it, dismiss world drops it";
         assert_eq!(lines(both), ["adopt world", "dismiss world"]);

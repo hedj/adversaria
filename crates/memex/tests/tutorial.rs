@@ -317,7 +317,7 @@ fn the_claim_supposed(t: &mut T) {
     t.shows("WORLD · SUPPOSE THE FLIGHT WAS IN 1989");
     t.shows("worlds actual | suppose: the flight was in 1989");
     t.shows("supposed: date(buran_flight, 1989)");
-    t.shows("dismiss world (F9) returns to the actual world · adopt world makes this one actual");
+    t.shows("go actual leaves it open · dismiss world (F9) drops it · adopt world keeps it");
     t.shows("0 violations, 0 disagreements");
     t.shows("(1.1 set");
     t.shows("aside here: date(buran_flight, 1988))"); // the note wraps there

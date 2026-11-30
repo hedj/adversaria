@@ -233,3 +233,71 @@ fn a_right_click_on_a_finding_offers_its_item_s_claims_and_its_rule() {
         "{lines:#?}"
     );
 }
+
+/// A supposition typed as a command and accepted.
+fn supposed(r: &mut Room, text: &str) {
+    r.command(&format!("suppose {text}"));
+    r.tap(&[memex::app::Key::Enter]);
+}
+
+/// Three worlds open: food at 400; at 500 beside it; and, supposed last,
+/// at 600 in the first; the actual world shown, and the cursor on the
+/// notebook.
+fn three_worlds(name: &str) -> Room {
+    let mut r = Room::new(name);
+    r.items(&["ants"]);
+    r.command("fact date(ant, 1)");
+    supposed(&mut r, "box(food, 400)");
+    r.command("go actual");
+    supposed(&mut r, "box(food, 500)");
+    r.command("go world box(food, 400)");
+    supposed(&mut r, "box(food, 600)");
+    r.command("go actual");
+    r.command("go 1");
+    r.command("go parent");
+    r
+}
+
+#[test]
+fn the_notebook_lists_the_worlds_open_each_under_its_own_and_a_click_goes_there() {
+    // Catches a world left open that nothing lists, so that only its name,
+    // remembered, reaches it; or one listed away from the world it was
+    // supposed in.
+    let mut r = three_worlds("notebook-worlds");
+    let shown = inspector(&r);
+    let at = shown.iter().position(|l| l == "WORLDS · 3 OPEN");
+    let at = at.unwrap_or_else(|| panic!("{shown:#?}"));
+    assert_eq!(
+        shown[at + 1..at + 4],
+        [
+            "box(food, 400)  · not yet checked",
+            "box(food, 600)  · not yet checked",
+            "box(food, 500)  · not yet checked",
+        ]
+    );
+    let column = |text: &str| r.find(text).0;
+    assert_eq!(
+        column("box(food, 600)"),
+        column("box(food, 400)") + 2,
+        "set in"
+    );
+    let (x, y) = r.find("box(food, 500)  ·");
+    let hits = r.hits();
+    r.app.click_at(&hits, (x, y));
+    assert_eq!(r.app.reason.world(), "box(food, 500)");
+}
+
+#[test]
+fn the_top_bar_counts_the_worlds_open_besides_those_shown() {
+    // Catches open worlds the screen does not mention while another is
+    // shown.
+    let mut r = three_worlds("notebook-worlds-bar");
+    assert!(r.shows("world actual · 3 more open"), "{:#?}", r.lines());
+    r.command("go world box(food, 600)");
+    let bar = "worlds suppose: box(food, 400) | suppose: box(food, 600) · 1 more open";
+    assert!(
+        r.lines_at(160, 40)[0].contains(bar),
+        "{:#?}",
+        r.lines_at(160, 40)
+    );
+}
