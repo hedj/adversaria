@@ -496,8 +496,9 @@ reaches every offer; in a supposed world it opens on the notebook too,
 to leave the world. F10 quits, writing what is pending first. F3 and F4 adopt
 a claim and take back the target's own last entry, an adoption, a fact
 or a layer (`adopt`, `retract`), F6 switches between two outline panes,
-and F7 and F8 go back and forward along the trail of jumps (`go back`,
-`go forward`); § 4.3 lists every default.
+F7 and F8 go back and forward along the trail of jumps (`go back`,
+`go forward`), and F9 dismisses a supposed world, back to the actual
+one (`dismiss world`); § 4.3 lists every default.
 
 **Confirmations.** Three commands ask before acting, at the foot of the
 screen:
@@ -1527,6 +1528,7 @@ F4 = "retract"
 F6 = "switch"
 F7 = "go back"
 F8 = "go forward"
+F9 = "dismiss world"
 F10 = "quit"
 
 [mouse]

@@ -1625,12 +1625,16 @@ fn hint(app: &App) -> Option<(String, String)> {
     Some((try_it, String::new()))
 }
 
-/// While a supposition is open, how to leave it: a revision's pane says
-/// its own.
+/// While a supposition is open, how to leave it, with the key bound to
+/// dismissing it, if one is: a revision's pane says its own.
 fn leaving_hint(app: &App) -> Option<String> {
     app.reason.supposition.as_ref()?;
-    let leave = "dismiss world returns to the actual world · adopt world makes this one actual";
-    (!app.reason.in_revision()).then(|| leave.to_string())
+    let key = app.session.keys.bound_to("dismiss world");
+    let key = key.map(|k| format!(" ({k})")).unwrap_or_default();
+    let leave = format!(
+        "dismiss world{key} returns to the actual world · adopt world makes this one actual"
+    );
+    (!app.reason.in_revision()).then_some(leave)
 }
 
 /// A pane's area less a margin of two on the left, where its text goes.

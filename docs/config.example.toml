@@ -31,6 +31,7 @@ F4 = "retract"
 F6 = "switch"
 F7 = "go back"
 F8 = "go forward"
+F9 = "dismiss world"
 F10 = "quit"
 
 # The mouse. A click on an item moves the cursor there, a click on a hint

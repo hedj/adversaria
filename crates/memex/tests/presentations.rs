@@ -543,7 +543,7 @@ fn a_command_the_foot_suggests_is_a_click_that_runs_it() {
     let mut r = supposing("present-foot");
     let adopt = presented_at(&r, "adopt world makes");
     assert_eq!(adopt, Some(Presentation::Command("adopt world".into())));
-    click_on(&mut r, "dismiss world returns");
+    click_on(&mut r, "dismiss world (F9) returns");
     assert_eq!(r.app.reason.world(), "actual");
 }
 
@@ -551,10 +551,12 @@ fn a_command_the_foot_suggests_is_a_click_that_runs_it() {
 fn pointing_at_a_command_in_the_foot_leaves_its_row_to_be_read() {
     // Catches the mouse documentation drawn over the row it documents.
     let mut r = supposing("present-foot-pointed");
-    r.app.session.pointer = Some(r.find("dismiss world returns"));
+    r.app.session.pointer = Some(r.find("dismiss world (F9) returns"));
     let lines = r.lines_at(160, 40);
     assert!(
-        lines.iter().any(|l| l.contains("dismiss world returns")),
+        lines
+            .iter()
+            .any(|l| l.contains("dismiss world (F9) returns")),
         "{lines:#?}"
     );
     assert!(

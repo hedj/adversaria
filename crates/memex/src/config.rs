@@ -49,6 +49,7 @@ F4 = "retract"
 F6 = "switch"
 F7 = "go back"
 F8 = "go forward"
+F9 = "dismiss world"
 F10 = "quit"
 
 # The mouse. A click on an item moves the cursor there, a click on a hint
@@ -585,12 +586,13 @@ mod tests {
         assert_eq!(quasi(&c, "RightAlt"), Some(Quasi::LeapDown));
         assert_eq!(quasi(&c, "LeftControl"), Some(Quasi::Command));
         assert_eq!(bound(&c, "F10"), Some("quit"));
+        assert_eq!(bound(&c, "F9"), Some("dismiss world"));
     }
 
     #[test]
-    fn seven_default_bindings() {
+    fn eight_default_bindings() {
         // Catches a default binding added or lost unnoticed.
-        assert_eq!(Config::default().bindings.len(), 7);
+        assert_eq!(Config::default().bindings.len(), 8);
     }
 
     #[test]

@@ -270,7 +270,8 @@ fn the_supposed_world_shows_what_it_supposes_first_with_the_actual_beside_it_bla
 fn in_a_supposition_the_foot_says_how_to_leave_it_above_the_message() {
     // Catches a supposed world with no word of how to get out of it: the
     // second review did not know that close returns and commit keeps.
-    let leave = "dismiss world returns to the actual world · adopt world makes this one actual";
+    let leave =
+        "dismiss world (F9) returns to the actual world · adopt world makes this one actual";
     let mut r = rent_alone_supposed("worlds-leave-hint", &[]);
     let rows = r.lines_at(160, 40);
     assert!(rows[38].starts_with(leave), "{rows:#?}");
@@ -491,4 +492,17 @@ fn dismiss_world_returns_to_the_actual_world_without_what_was_typed() {
     r.command("dismiss world");
     assert_eq!(r.app.reason.world(), "actual");
     assert!(!r.shows("only in the supposition"), "{:#?}", r.lines());
+}
+
+#[test]
+fn f9_dismisses_a_supposed_world_and_is_refused_out_of_one() {
+    // Catches a world left only by typing a command or opening a menu, or
+    // F9 writing something out of a world.
+    let mut r = rent_alone_supposed("worlds-f9", &[]);
+    r.tap(&[Key::F(9)]);
+    assert_eq!(r.app.reason.world(), "actual");
+    let before = r.entry_count();
+    r.tap(&[Key::F(9)]);
+    assert_eq!(r.app.session.message, "no supposition is open");
+    assert_eq!(r.entry_count(), before);
 }
