@@ -1,12 +1,14 @@
-//! The notebook: the journal, the outline replayed from it at the tip, the
-//! outlines it had, kept to start a replay from, and the store of the
-//! facts of the world last asked for (docs/structure.md § The code's
-//! structure). It changes only by an entry, the one way state changes.
+//! The notebook: the journal, the worlds its entries are in, the outline
+//! replayed from it at the tip, the outlines it had, kept to start a
+//! replay from, and the store of the facts of the world last asked for
+//! (docs/structure.md § The code's structure). It changes only by an
+//! entry, the one way state changes.
 
 use crate::docs::Quote;
 use crate::journal::{Error as JournalError, Journal};
 use crate::outline::{Constraint, Outline, TOP};
 use crate::store::Store;
+use crate::worlds::Worlds;
 use format::bodies::{Body, Edit, Import, View};
 use format::record::{Entry, EntryKind};
 use format::terms::Term;
@@ -39,6 +41,8 @@ pub struct Notebook {
     pub outline: Outline,
     /// The entry the current state is at.
     pub tip: u64,
+    /// The world each entry is in, and what each world reads through to.
+    pub worlds: Worlds,
     /// Entries undone and not redone, most recent last.
     pub redo: Vec<u64>,
     /// The facts of the world last asked for, kept to reach the next.
@@ -216,6 +220,7 @@ impl Notebook {
             journal,
             outline: Outline::default(),
             tip: 0,
+            worlds: Worlds::default(),
             redo: vec![],
             store: RefCell::default(),
             kept: vec![],
@@ -249,11 +254,14 @@ impl Notebook {
         out
     }
 
-    /// The entries from a tip back to the root, newest first, each read
-    /// only when it is asked for.
+    /// The entries from a tip back to the root, each read only when it is
+    /// asked for: each entry's parent, but that a supposition reads through
+    /// to the world it was supposed in as that world is now (Worlds::prior).
+    /// No path is longer than the journal, so a journal whose entries loop
+    /// ends.
     pub(crate) fn back_from(&self, tip: u64) -> impl Iterator<Item = &Entry> + '_ {
-        let parent = |e: &&Entry| e.parent_seq().and_then(|s| self.entry(s));
-        std::iter::successors(self.entry(tip), parent)
+        let prior = |e: &&Entry| self.worlds.prior(e).and_then(|s| self.entry(s));
+        std::iter::successors(self.entry(tip), prior).take(self.entry_count())
     }
 
     /// The branch from the root to a head.
@@ -367,7 +375,7 @@ impl Notebook {
         outline: &Outline,
     ) -> Result<Vec<(u64, Term)>, String> {
         let mut store = self.store.borrow_mut();
-        store.move_to(self.journal.entries(), head)?;
+        store.move_to(self.journal.entries(), &self.worlds, head)?;
         let standing = store
             .by_entry()
             .filter(|(seq, _)| self.items_stand(*seq, outline));
@@ -578,6 +586,7 @@ impl Notebook {
     /// and the outline changes by it, or is replayed when the entry is not
     /// the next change at the tip.
     pub(crate) fn apply(&mut self, e: &Entry, body: Option<&Body>) {
+        self.worlds.apply(e, body);
         let follows = e.parent_seq() == Some(self.tip);
         let incremental = follows && CONTENT.contains(&e.kind());
         let was = std::mem::replace(&mut self.tip, e.seq);
@@ -592,6 +601,20 @@ impl Notebook {
             EntryKind::Purge => self.purged(),
             _ => self.rebuild(was),
         }
+        self.drop_kept_reading(e, body);
+    }
+
+    /// An entry that changes a world changes each world that reads through
+    /// to it: the outlines kept in those are dropped.
+    fn drop_kept_reading(&mut self, e: &Entry, body: Option<&Body>) {
+        let merges = matches!(body, Some(Body::View(View::World(_))));
+        if e.kind() == EntryKind::View && !merges {
+            return;
+        }
+        let changed = self.worlds.world_of(e.seq);
+        let worlds = &self.worlds;
+        self.kept
+            .retain(|(at, _)| !worlds.descends(worlds.world_of(*at), changed));
     }
 
     /// A purge took a body that the outlines kept may hold: none is kept,
@@ -724,6 +747,48 @@ mod tests {
         assert_eq!(n.nearest_kept(retract.seq), None);
         n.apply(&retract, Body::of(&retract).as_ref());
         assert_eq!(texts(&n), ["Birch"]);
+    }
+
+    /// A notebook with Alder made, a supposition, Birch made in it, and
+    /// then Cedar made in the actual world; the numbers of the supposition
+    /// and of Birch's entry, and the notebook kept an outline at Birch.
+    fn supposed_then_changed(name: &str) -> (Notebook, u64, u64) {
+        let mut n = opened(name);
+        let alder = made(&mut n, "Alder");
+        let suppose = written(&mut n, alder, EntryKind::Suppose, json!({"name": "w"}));
+        let birch = made(&mut n, "Birch");
+        n.keep_outline();
+        let spans = [[0, 0, 5]];
+        let cedar = json!({"op": "create", "under": TOP, "add": "Cedar", "spans": spans});
+        written(&mut n, alder, EntryKind::Edit, cedar);
+        (n, suppose, birch)
+    }
+
+    #[test]
+    fn a_supposition_reads_the_items_its_world_made_since() {
+        // Catches a supposition that holds the world it was supposed in as
+        // it was then: Cedar, made there later, is missing.
+        let (mut n, suppose, birch) = supposed_then_changed("read-through");
+        assert_eq!(texts(&n), ["Alder", "Cedar"]);
+        assert_eq!(n.worlds.world_of(n.tip), crate::worlds::ACTUAL);
+        let mut there = n.outline_at(birch).in_order();
+        there.sort();
+        assert_eq!(there.len(), 3, "Alder, Birch and Cedar");
+        written(&mut n, birch, EntryKind::View, json!({"op": "move"}));
+        assert_eq!(texts(&n), ["Alder", "Birch", "Cedar"]);
+        assert_eq!(n.worlds.world_of(n.tip), n.worlds.world_of(suppose));
+    }
+
+    #[test]
+    fn an_outline_kept_in_a_supposition_is_dropped_when_its_world_changes() {
+        // Catches the outline kept at Birch, before Cedar was made in the
+        // world the supposition reads through, started from on the way back.
+        let (n, _, _) = supposed_then_changed("kept-through");
+        assert!(
+            n.kept.is_empty(),
+            "{:?}",
+            n.kept.iter().map(|k| k.0).collect::<Vec<_>>()
+        );
     }
 
     #[test]

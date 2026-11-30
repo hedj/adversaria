@@ -276,8 +276,11 @@ pub(crate) fn with_left(said: String, left: &[String]) -> String {
 }
 
 impl Notebook {
+    /// The entry before an entry in its world's reading, which an undo of
+    /// it follows: its parent; for a supposition, the head of the world it
+    /// was supposed in, as that world is now.
     fn parent_of(&self, seq: u64) -> Option<u64> {
-        self.entry(seq).and_then(|e| e.parent_seq())
+        self.entry(seq).and_then(|e| self.worlds.prior(e))
     }
 
     /// Whether an entry is an item's own: an adoption of its claims, a

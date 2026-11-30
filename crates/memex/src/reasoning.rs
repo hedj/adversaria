@@ -7,8 +7,7 @@ use crate::engine::Engine;
 use crate::mentions::Mentions;
 use crate::reason::{Shown, Suggestion, WorldEval};
 use crate::world::World;
-use format::bodies::{Body, Suppose, View};
-use format::record::Entry;
+use format::bodies::{Body, View};
 use std::collections::BTreeSet;
 use std::rc::Rc;
 
@@ -17,23 +16,9 @@ use std::rc::Rc;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Supposition {
     pub name: String,
-    /// The head of the world it was supposed in, when it was supposed.
+    /// The head of the world it was supposed in, now: the world it reads
+    /// through to, shown beside it.
     pub parent: u64,
-    /// The suppose entry that opened it.
-    opened: u64,
-}
-
-impl Supposition {
-    /// The supposition a suppose entry opens, from the world at its parent.
-    fn of(e: &Entry, s: &Suppose) -> Supposition {
-        let name = s.name.clone().unwrap_or_else(|| "supposed".into());
-        let parent = e.parent_seq().unwrap_or(1);
-        Supposition {
-            name,
-            parent,
-            opened: e.seq,
-        }
-    }
 }
 
 /// The worlds being reasoned over, and what reasoning found in them.
@@ -43,9 +28,6 @@ pub struct Reasoning {
     /// The suppositions the open one was supposed in, outermost first:
     /// leaving it returns to the last.
     outer: Vec<Supposition>,
-    /// The supposition the last undo left, which a redo of its suppose
-    /// entry opens again.
-    undone_supposition: Option<Supposition>,
     /// The current world's engine, the one for the world it was supposed
     /// in while a supposition is open, and one for previews.
     engines: [Option<Engine>; 3],
@@ -73,43 +55,20 @@ pub struct Reasoning {
 }
 
 impl Reasoning {
-    /// Apply an entry: a supposition opens or closes, and a suggestion is
-    /// dismissed or offered.
-    pub(crate) fn apply(&mut self, e: &Entry, body: Option<&Body>) {
-        let Some(body) = body else {
-            return;
-        };
-        let opened =
-            |s: &Option<Supposition>, entry: u64| s.as_ref().is_some_and(|s| entry == s.opened);
+    /// Apply an entry: a suggestion is dismissed or offered.
+    pub(crate) fn apply(&mut self, body: Option<&Body>) {
         match body {
-            // Undoing the suppose leaves its world; redoing it returns.
-            Body::Undo(u) if opened(&self.supposition, u.undoes) => {
-                self.undone_supposition = self.leave();
-            }
-            Body::Redo(r) if opened(&self.undone_supposition, r.redoes) => {
-                let redone = self.undone_supposition.take();
-                self.enter(redone);
-            }
-            Body::View(View::World(_)) => _ = self.leave(),
-            Body::View(View::Dismiss(d)) => self.suggestions.dismiss(d.key.as_deref()),
-            Body::View(View::Offer(o)) => self.suggestions.offer(o.keys.clone()),
-            Body::Suppose(s) => self.enter(Some(Supposition::of(e, s))),
+            Some(Body::View(View::Dismiss(d))) => self.suggestions.dismiss(d.key.as_deref()),
+            Some(Body::View(View::Offer(o))) => self.suggestions.offer(o.keys.clone()),
             _ => {}
         }
     }
 
-    /// Open a supposition in the current world, which it was supposed in.
-    fn enter(&mut self, s: Option<Supposition>) {
-        self.outer.extend(self.supposition.take());
-        self.supposition = s;
-    }
-
-    /// Leave the open supposition for the world it was supposed in; the
-    /// supposition left.
-    fn leave(&mut self) -> Option<Supposition> {
-        let left = self.supposition.take();
-        self.supposition = self.outer.pop();
-        left
+    /// Follow the worlds: the current one, at the end of its line, and
+    /// those it was supposed in (App::follow_worlds).
+    pub(crate) fn follow(&mut self, mut line: Vec<Supposition>) {
+        self.supposition = line.pop();
+        self.outer = line;
     }
 
     /// The current world's name: "actual", or the open supposition's.

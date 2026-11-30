@@ -758,9 +758,24 @@ impl App {
     fn apply_read(&mut self, e: &Entry, body: Option<&Body>) {
         let before = self.notebook.order_before(e, body);
         self.notebook.apply(e, body);
-        self.reason.apply(e, body);
+        self.reason.apply(body);
+        self.follow_worlds();
         self.session.apply(body);
         self.session.view.repair(&self.notebook.outline, &before);
+    }
+
+    /// The world at the tip, and those it was supposed in, for reasoning:
+    /// each with the head of the world it reads through to, now.
+    fn follow_worlds(&mut self) {
+        let worlds = &self.notebook.worlds;
+        let line = worlds.line(worlds.world_of(self.notebook.tip));
+        let supposed = line.iter().filter_map(|w| {
+            let sprout = worlds.sprout(*w)?;
+            let parent = worlds.head(sprout.parent).unwrap_or(1);
+            let name = sprout.name.clone();
+            Some(crate::reasoning::Supposition { name, parent })
+        });
+        self.reason.follow(supposed.collect());
     }
 
     // ------------------------------------------------------------------

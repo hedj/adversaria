@@ -1,23 +1,28 @@
 //! The store: the facts of one world, replayed from the journal.
 //!
-//! A world is the path from an entry (its head) back to the root. Along the
-//! path, in order, an entry's body may carry `"facts": [term, ...]`; a
-//! `retract` entry's body is `{"target": seq}`, naming an earlier entry on
-//! the same path whose facts it removes. A purged entry's facts are gone.
-//! (docs/design.md § The journal, § The journal format.)
+//! A world is the path from an entry (its head) back to the root, where a
+//! supposition reads through to the world it was supposed in as that world
+//! is now (crate::worlds). Along the path, in order, an entry's body may
+//! carry `"facts": [term, ...]`; a `retract` entry's body is
+//! `{"target": seq}`, naming an earlier entry on the same path whose facts
+//! it removes. A purged entry's facts are gone. A world's retraction of an
+//! entry of the world it reads through does nothing once that world has
+//! retracted the entry itself, or undone it. (docs/design.md § The
+//! journal, § The journal format, § Many worlds.)
 
 use crate::prolog::{self, Prolog};
+use crate::worlds::Worlds;
 use format::bodies::{self, Body, Common, Retract};
 use format::record::{Entry, EntryKind};
 use format::terms::{self, Term};
 use serde_json::Value;
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// The facts of the world whose head is `head`, in the order they were added,
 /// each with the seq of the entry that added it.
 pub fn facts(entries: &[Entry], head: u64) -> Result<Vec<(u64, Term)>, String> {
     let mut store = Store::default();
-    store.move_to(entries, head)?;
+    store.move_to(entries, &Worlds::of_entries(entries), head)?;
     Ok(store.facts().map(|(seq, f)| (seq, f.clone())).collect())
 }
 
@@ -36,9 +41,11 @@ pub struct Store {
     /// The world's entries, from the root to its head.
     path: Vec<u64>,
     on_path: HashSet<u64>,
-    retracted: HashSet<u64>,
-    /// The facts that stand, by the entry that added them. A parent is
-    /// an earlier entry (format::chain), so this order is the path's.
+    /// The entries retracted, each by the entry that retracted it.
+    retracted: HashMap<u64, u64>,
+    /// The facts that stand, by the entry that added them: in the order
+    /// they were written, which is the path's but where a world reads
+    /// through to another's later entries.
     facts: BTreeMap<u64, Vec<Term>>,
     /// How many entries the journal held when the store last moved.
     read: usize,
@@ -47,8 +54,8 @@ pub struct Store {
 impl Store {
     /// Move to the world whose head is `head`. After an error the store
     /// is empty, so the next move replays from the root.
-    pub fn move_to(&mut self, entries: &[Entry], head: u64) -> Result<(), String> {
-        let moved = self.try_move(entries, head);
+    pub fn move_to(&mut self, entries: &[Entry], worlds: &Worlds, head: u64) -> Result<(), String> {
+        let moved = self.try_move(entries, worlds, head);
         if moved.is_err() {
             *self = Store::default();
         }
@@ -67,13 +74,17 @@ impl Store {
         self.facts.iter().map(|(seq, fs)| (*seq, fs.as_slice()))
     }
 
-    fn try_move(&mut self, entries: &[Entry], head: u64) -> Result<(), String> {
+    fn try_move(&mut self, entries: &[Entry], worlds: &Worlds, head: u64) -> Result<(), String> {
         if self.purged_since(entries) {
             *self = Store::default();
         }
         self.read = entries.len();
-        for e in self.branch_to(entries, head)? {
-            self.read_entry(entries, e)?;
+        let path = path_to(entries, worlds, head)?;
+        let shared = self.path.iter().zip(&path).take_while(|(a, b)| a == b);
+        let shared = shared.count();
+        self.unwind_to(entries, shared)?;
+        for seq in &path[shared..] {
+            self.read_entry(entries, worlds, entry(entries, *seq)?)?;
         }
         Ok(())
     }
@@ -86,24 +97,10 @@ impl Store {
         new.is_none_or(|new| new.iter().any(|e| e.kind() == EntryKind::Purge))
     }
 
-    /// The entries of the world at `head` after the last that it shares
-    /// with this one, root first. The store is unwound to that entry.
-    fn branch_to<'a>(&mut self, entries: &'a [Entry], head: u64) -> Result<Vec<&'a Entry>, String> {
-        let mut ahead = Vec::new();
-        let mut at = Some(head);
-        while let Some(seq) = at.filter(|s| !self.on_path.contains(s)) {
-            ahead.push(entry(entries, seq)?);
-            at = ahead.last().and_then(|e| e.parent_seq());
-        }
-        self.unwind_to(entries, at)?;
-        ahead.reverse();
-        Ok(ahead)
-    }
-
-    /// Unwind the store to the world whose head is `shared`, last entry
-    /// first; to no world if none.
-    fn unwind_to(&mut self, entries: &[Entry], shared: Option<u64>) -> Result<(), String> {
-        while self.path.last().copied() != shared {
+    /// Unwind the store to the first `shared` entries of its path, last
+    /// entry first.
+    fn unwind_to(&mut self, entries: &[Entry], shared: usize) -> Result<(), String> {
+        while self.path.len() > shared {
             let Some(seq) = self.path.pop() else { break };
             self.on_path.remove(&seq);
             self.unread(entries, seq)?;
@@ -117,37 +114,62 @@ impl Store {
         let Some(t) = retract_target(entry(entries, seq)?) else {
             return Ok(());
         };
+        if self.retracted.get(&t) != Some(&seq) {
+            return Ok(());
+        }
         self.retracted.remove(&t);
         let target = entry(entries, t)?.body();
         target.map_or(Ok(()), |body| self.add(t, body))
     }
 
     /// Read the next entry on the path; an error names the entry.
-    fn read_entry(&mut self, entries: &[Entry], e: &Entry) -> Result<(), String> {
+    fn read_entry(&mut self, entries: &[Entry], worlds: &Worlds, e: &Entry) -> Result<(), String> {
         self.path.push(e.seq);
         self.on_path.insert(e.seq);
         let Some(body) = e.body() else { return Ok(()) };
-        let done = self.apply(entries, e, body);
+        let done = self.apply(entries, worlds, e, body);
         done.map_err(|m| format!("entry {}: {m}", e.seq))
     }
 
     /// What an entry's body does to the facts: a retract removes those of
     /// its target, and any entry may add its own.
-    fn apply(&mut self, entries: &[Entry], e: &Entry, body: &Value) -> Result<(), String> {
+    fn apply(
+        &mut self,
+        entries: &[Entry],
+        worlds: &Worlds,
+        e: &Entry,
+        body: &Value,
+    ) -> Result<(), String> {
         if e.kind() == EntryKind::Retract {
-            self.retract(entries, e.seq, body)?;
+            self.retract(entries, worlds, e.seq, body)?;
         }
         self.add(e.seq, body)
     }
 
-    fn retract(&mut self, entries: &[Entry], seq: u64, body: &Value) -> Result<(), String> {
+    fn retract(
+        &mut self,
+        entries: &[Entry],
+        worlds: &Worlds,
+        seq: u64,
+        body: &Value,
+    ) -> Result<(), String> {
         let read = bodies::read::<Retract>(body);
         let t = read
             .map_err(|why| format!("a retract does not read: {why}"))?
             .target;
+        if self.overtaken(worlds, seq, t) {
+            return Ok(());
+        }
         self.check_target(entries, seq, t)?;
         self.facts.remove(&t);
         Ok(())
+    }
+
+    /// Whether a retraction is of an entry of a world this one reads
+    /// through to, which that world has since retracted or undone.
+    fn overtaken(&self, worlds: &Worlds, seq: u64, t: u64) -> bool {
+        let across = worlds.world_of(seq) != worlds.world_of(t);
+        across && (!self.on_path.contains(&t) || self.retracted.contains_key(&t))
     }
 
     /// A retract names an entry earlier in this world, which is no
@@ -161,7 +183,7 @@ impl Store {
         if entry(entries, t)?.kind() == EntryKind::Retract {
             return Err("retracts a retraction; adopt the facts again instead".into());
         }
-        if !self.retracted.insert(t) {
+        if self.retracted.insert(t, seq).is_some() {
             return Err(format!("entry {t} is already retracted"));
         }
         Ok(())
@@ -180,6 +202,22 @@ impl Store {
         }
         Ok(())
     }
+}
+
+/// The entries of the world at a head, root first, each world reading
+/// through (Worlds::prior); no path is longer than the journal.
+fn path_to(entries: &[Entry], worlds: &Worlds, head: u64) -> Result<Vec<u64>, String> {
+    let mut path = Vec::new();
+    let mut at = Some(head);
+    while let Some(seq) = at {
+        if path.len() >= entries.len() {
+            return Err(format!("the path from entry {head} loops"));
+        }
+        path.push(seq);
+        at = worlds.prior(entry(entries, seq)?);
+    }
+    path.reverse();
+    Ok(path)
 }
 
 /// The entry a retraction names, if this entry is one that names one.
@@ -445,9 +483,60 @@ mod tests {
         ]);
         let mut store = Store::default();
         for head in [4, 6, 3, 8, 1, 4, 4, 7, 2, 6, 5, 8, 3] {
-            store.move_to(&es, head).unwrap();
+            store.move_to(&es, &Worlds::of_entries(&es), head).unwrap();
             assert_eq!(held(&store), facts(&es, head).unwrap(), "at {head}");
         }
+    }
+
+    /// The entries whose facts stand in the world at a head.
+    fn standing(es: &[Entry], head: u64) -> Vec<u64> {
+        facts(es, head)
+            .unwrap()
+            .into_iter()
+            .map(|(s, _)| s)
+            .collect()
+    }
+
+    #[test]
+    fn a_supposition_holds_the_facts_its_world_stated_since() {
+        // Catches a supposition that holds the world it was supposed in as
+        // it was then: entry 4, stated there later, is left out.
+        let es = journal(&[
+            (None, EntryKind::Edit, json!({"facts": [date("a", 1)]})),
+            (Some(1), EntryKind::Suppose, json!({"name": "w"})),
+            (Some(2), EntryKind::Edit, json!({"facts": [date("b", 2)]})),
+            (Some(1), EntryKind::Edit, json!({"facts": [date("c", 3)]})),
+        ]);
+        assert_eq!(standing(&es, 3), [1, 3, 4]);
+        assert_eq!(
+            standing(&es, 4),
+            [1, 4],
+            "the actual world holds no supposition"
+        );
+    }
+
+    #[test]
+    fn a_retraction_its_world_has_overtaken_does_nothing() {
+        // Catches a world's retraction refused, so that no fact of the
+        // world stands, once the world it reads through retracted the same
+        // entry (4), or undid it (6); and one that gives a fact back when
+        // the store moves off it.
+        let es = journal(&[
+            (None, EntryKind::Edit, json!({"facts": [date("a", 1)]})),
+            (Some(1), EntryKind::Edit, json!({"facts": [date("b", 2)]})),
+            (Some(2), EntryKind::Suppose, json!({"name": "w"})),
+            (Some(3), EntryKind::Retract, json!({"target": 2})),
+            (Some(2), EntryKind::Retract, json!({"target": 2})),
+            (Some(1), EntryKind::Undo, json!({"undoes": 2})),
+        ]);
+        let worlds = Worlds::of_entries(&es);
+        let mut store = Store::default();
+        for head in [4, 5, 4, 6, 4, 1, 4] {
+            store.move_to(&es, &worlds, head).unwrap();
+            assert_eq!(held(&store), facts(&es, head).unwrap(), "at {head}");
+        }
+        assert_eq!(standing(&es, 4), [1]);
+        assert_eq!(standing(&es[..5], 4), [1], "retracted, not yet undone");
     }
 
     #[test]
@@ -460,8 +549,8 @@ mod tests {
             (Some(2), EntryKind::Retract, json!({"target": 1})),
         ]);
         let mut store = Store::default();
-        assert!(store.move_to(&es, 3).is_err());
-        store.move_to(&es, 2).unwrap();
+        assert!(store.move_to(&es, &Worlds::of_entries(&es), 3).is_err());
+        store.move_to(&es, &Worlds::of_entries(&es), 2).unwrap();
         assert_eq!(held(&store), vec![]);
     }
 
@@ -474,7 +563,7 @@ mod tests {
             (Some(1), EntryKind::Edit, json!({"facts": [date("b", 2)]})),
         ]);
         let mut store = Store::default();
-        store.move_to(&es, 2).unwrap();
+        store.move_to(&es, &Worlds::of_entries(&es), 2).unwrap();
         es[0] = es[0].purged();
         let purge = (
             Some(2),
@@ -482,7 +571,7 @@ mod tests {
             json!({"target": 1, "reason": "a test"}),
         );
         es.push(next_entry(&es, &purge));
-        store.move_to(&es, 3).unwrap();
+        store.move_to(&es, &Worlds::of_entries(&es), 3).unwrap();
         assert_eq!(held(&store), facts(&es, 3).unwrap());
         assert_eq!(held(&store).len(), 1);
     }
