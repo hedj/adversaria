@@ -2166,6 +2166,47 @@ diff of the two runs" and holds none, as 232e50e did. They were: units
 of src over 4 972 to 973 (leaving_hint), test functions 1453 to 1454,
 no element new at 7 or more.
 
+### Worlds within worlds, and many worlds (30 November 2026)
+
+The author found no plain way to keep several worlds side by side
+without adopting or dismissing one. Trying a supposition made in a
+supposed world first found a fault (332b0f0). With the rent at 1200,
+1300 supposed, and then 1400 supposed in that world:
+
+- the column beside the inner world was headed `WORLD · ACTUAL`, and
+  showed the outer world: `Rent is 1300`;
+- `dismiss world` then said `world actual`, and the rent was 1300: the
+  outer supposition stood as if it were actual, though no one adopted
+  it, and nothing said a world was still open.
+
+The heads written were right: dismissing returned to the outer world's
+head. The memex kept one supposition, and leaving any world forgot it.
+It now keeps the worlds an open supposition was supposed in; leaving
+one, or undoing its suppose entry, returns to the world it was supposed
+in, and the column, the top bar, the foot's hint, the menu and the
+messages name that world. The journal's format is unchanged. A journal
+written before reads with the outer world open again after such a
+dismissal, which is what its entries say.
+
+Tests: 5 new; each of ten parts of the fix broken on purpose failed one.
+1224 passed, 0 failed, 4 ignored. The first full run failed one test, a
+brief help of 38 characters where the list takes 32; it was shortened.
+Units of src over 4: 973 to 975 (`App::cmd_commit`, whose message names
+the world adopted into, and `Side::parent`, whose title names that
+world).
+
+Then the model for many worlds was written into docs/design.md, §
+Worlds and comparison, Many worlds (24ecf1b), for the author's review.
+It keeps every requirement the design already makes of worlds (twelve,
+listed there) and adds five. Rereading the design found four places
+where it disagrees with itself once worlds are many, which one world at
+a time had hidden; the sharpest is that a world reads through to its
+parent (the Glossary), while its store is the path to the root (§
+Entries). The section proposes read-through for a supposition, the path
+rule for a branch sprouted from an entry, and the checking of worlds not
+shown off the keypress path, in the pauses or, by the author's
+direction, in a concurrent process. Four decisions wait for the author.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
