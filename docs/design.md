@@ -722,6 +722,76 @@ The memex does not send mail or keep a calendar: it imports them to be thought a
 
 ### Worlds and comparison
 
+#### Many worlds (proposed, 30 November 2026)
+
+Proposed for the author's review. Nothing in this section is built unless it says so. The author asked for worlds general enough to rebuild a large fiction's many universes and keep each one consistent, and said that no requirement above is dropped: these are added to them.
+
+**Kept.** What this document already asks of worlds:
+
+| Requirement | Where |
+| --- | --- |
+| A world is a branch of the undo tree; undoing is a decision too, so one concept serves both; Suppose names one | Glossary; Decisions, Reasoning; The journal |
+| A world reads through to its parent and keeps its own changes | Glossary |
+| A supposition sets aside, in its world only, the beliefs it directly contradicts: it is the more entrenched | Decisions, Reasoning |
+| A branch can sprout from any entry | The journal, rule 3 |
+| Moving between worlds asks nothing and loses nothing; a world set aside can be found, compared and reopened | The journal; Quasimodes, not modes |
+| Worlds open side by side, and an edit applies to all of them unless it is the variable under test | The journal; A/B comparison, rule 6 |
+| A named scenario is a world, with an instance of the dataflow graph for each; a table comparing scenarios is a live query across worlds | Dataflow, L5 and rule 6 |
+| Families of sibling worlds: a sweep over a parameter, a supposition over a range, a parameter a source leaves open tested over its range | Dataflow, rule 5; Testing claims; A/B comparison, rule 7 |
+| Weighted worlds, and the probability of a claim across them | Uncertainty |
+| Worlds that arrive: a re-import, a re-run of an analysis, a PDF's extraction, a falsifier, a collaborator's bundle | Documents in and out; Importing results; Falsifiability of formal claims; Signed entries |
+| A comparison is an item that names two or more worlds, shown juxtaposed, superposed, or as a table of differences | A/B comparison |
+| A query records the world it ran in | The journal, rule 6 |
+
+**Added.**
+
+1. Worlds within worlds, to any depth. Built on 30 November 2026, under the path rule: a supposition made in a supposed world stands beside that world, and leaving it returns there (Claims and beliefs, As built (milestone 4)).
+2. Many worlds open at once, each kept until the user decides, which the user need never do.
+3. Every open world kept consistent: its constraints checked whether it is shown or not, and the user told which worlds a change broke.
+4. Statements about worlds: a query or a constraint that names several ("in every scenario, savings stay above zero"), and facts that relate worlds.
+5. Hundreds of worlds, found by name and seen as a tree.
+
+**Where this document disagrees with itself.** While one world was open at a time, the world a supposition was made in could not change while it was open, so these never met:
+
+| Conflict | Proposed |
+| --- | --- |
+| A world reads through to its parent (Glossary), but a world's store is the path from its head back to the root (§ Entries, Facts) | read-through for a world supposed in a world; the path rule for a branch sprouted from an entry (the model, 1 and 2) |
+| An edit applies to all the worlds (A/B comparison, rule 6), but commands act in the sprouted world (Quasimodes, not modes) | the author's decision (Where an edit lands, below) |
+| A query is over one world (Dataflow, rule 1), but a table compares scenarios across worlds (rule 6), and weights span worlds (Uncertainty) | a query is over one world unless it names others; one that names worlds reads each (the model, 6) |
+| One root per journal (Decisions, The record), but a bundle may arrive as a separate root (Signed entries, rule 4) | a world sprouted from entry 1 holds nothing of the actual world, so a separate history needs no second root |
+
+**The model.**
+
+1. *A world is a branch, as now.* It reads through to where it sprouted. A supposition sprouts from a world, which can move on: that world's later changes reach it, except where it changed the same thing itself. A branch left by undoing, or sprouted from an entry chosen in the history pane, sprouts from that entry, which cannot move: it keeps the past as it stood. One concept and one rule; which kind a branch is follows from how it was made.
+2. *Its store.* The store of a world supposed in world P is P's store now, then the facts of the world's own entries, less those its own entries retract. P's store is found the same way, down to the actual world, whose store is its path. A branch sprouted from an entry keeps the path rule of § Entries.
+3. *Its own changes win, and say so.* Where P later changes what the world changed itself (a box's value, an item's text), the world keeps its own, as a supposition is the more entrenched, and shows a finding: the world it was supposed in has changed this since. An edit of its own to an item P has since deleted applies to nothing, and shows the same way. Nothing is dropped unseen.
+4. *Leaving asks nothing.* `go` to another world, or to the actual one, leaves a world open. `dismiss world` closes it; it stays listed and can be opened again. `adopt world` merges it into the world it was supposed in; the other worlds supposed there then read its changes through, and are checked again.
+5. *The list is the tree.* The history pane's tree, filtered to worlds, shows each world under the one it was supposed in, with its name, what it supposes, and its counts of violations and disagreements, or "not yet checked". A world is named by its supposition, and can be renamed (The journal). `find` finds a world by its name.
+6. *Facts by world.* The reasoner holds the open worlds together, each fact marked with the worlds it holds in, so a fact that a hundred worlds share is held once, and a change to it is one change. A query or a constraint may name a world, or every world of a kind, so a table comparing scenarios, a probability across weighted worlds, and "in every scenario …" are each one query.
+
+**Where an edit lands.** In the world shown, as Suppose has it now. In a comparison of several worlds, an edit to something that is the same in each of them could land instead in the nearest world they were all supposed in, so that it reaches all of them (A/B comparison, rule 6); an edit to what differs would land in the world of the pane it was made in. The author decides which.
+
+**Reasoning off the keypress path.** The world shown is reasoned over as now, on the keypress path, within the 0.1 s limit: reasoning after a change on 10,000 items took about 40-50 ms, and keys with it 42-83 ms (measured on 24 November 2026, docs/log.md, Keys within 0.1 s). By that measure the limit holds about two such worlds, not hundreds (an estimate). The worlds not shown need no answer before the next key, so their checks leave the keypress path: first into the pauses, a step at a time, as the reading of text is (§ Reading controlled English); and, by the author's direction of 30 November 2026, into a concurrent process if the pauses cannot hold them. That process is a second SWI-Prolog, beside the one that answers the screen, sent the same entries; it checks the worlds not shown and sends back each world's findings when they are done. No key waits on it. The list shows a world it has not finished as "not yet checked", never an old count as if current. Each result is recorded as an `observed` entry for its world when it arrives, since it says what reasoning found; § What a view entry records of an action has `observed` record the current world alone, so this widens it. Measure before building it: the time to check N worlds of M facts each, for N of 10, 100 and 1,000, with facts marked by world in one process.
+
+**The journal.** Read-through changes how a supposed world's store is read, not what is written. In every journal written so far, the world a supposition was made in could not change while it was open, so every state that was shown reads the same under both rules: an argument, to be checked by replaying the fixtures under both. Two acts need records: going to another world while the one left stays open, a `world` view with `go`, the suppose entry of the world gone to; and a supposition sprouted from an entry rather than a world, a `suppose` with `"from": "entry"`. Facts that relate worlds, such as a thing in two worlds or one that moves between them, are not designed here.
+
+**Decisions for the author.**
+
+1. Read-through as in the model, with the path rule kept for a branch sprouted from an entry.
+2. Where an edit lands in a comparison.
+3. Version 3 revised, or version 4.
+4. Whether facts that relate worlds are part of this work, or come later.
+
+**Order of work**, each step a commit with its tests:
+
+1. Measure the cost of checking many worlds.
+2. Read-through, with the findings of the model's point 3.
+3. `go`, and the list of worlds with their counts.
+4. Every open world checked, off the keypress path, in the pauses or a concurrent process as the measure says.
+5. Queries and constraints that name worlds.
+6. A comparison of any two worlds.
+7. The guide, the tutorial, and the concept of a world in docs/concepts-seven.md.
+
 #### A/B comparison
 
 Science compares: two states that differ in one thing, seen under the same questions. Worlds give the states; the interface makes comparing them direct. Gleicher et al. found that every design for visual comparison is built from three parts: juxtaposition, superposition and explicit encoding of the differences (“Visual comparison for information visualization”, 2011). The mechanisms below are proposed.
