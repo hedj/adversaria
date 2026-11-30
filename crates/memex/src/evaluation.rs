@@ -56,6 +56,14 @@ impl App {
         Ok(())
     }
 
+    /// A world, shown or not, reasoned over in the spare engine at its head
+    /// now: what its constraints and derived values find (docs/design.md §
+    /// Many worlds).
+    pub fn check_world(&mut self, world: crate::worlds::WorldId) -> Result<WorldEval, String> {
+        let head = self.notebook.worlds.head(world).ok_or("no such world")?;
+        self.evaluate_world(2, head)
+    }
+
     /// The world at a head, evaluated in engine k.
     fn evaluate_world(&mut self, k: usize, head: u64) -> Result<WorldEval, String> {
         let world = world_of(&self.notebook, k, head)?;

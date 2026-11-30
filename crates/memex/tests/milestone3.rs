@@ -998,6 +998,62 @@ fn a_key_and_the_reasoning_it_causes_take_under_100ms_on_ten_thousand_items() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+#[test]
+#[ignore = "a measurement, in a release build: make measure-worlds"]
+fn checking_worlds_not_shown_on_ten_thousand_items() {
+    // docs/design.md § Many worlds asks, before checking every open world:
+    // the time to check N worlds, for N of 10, 100 and 1,000. Each world
+    // supposes a date of its own for an event of the 10,000 dated items,
+    // which breaks the rule in that world, so each check finds a
+    // violation; between suppositions the actual world goes on.
+    for n in [10, 100, 1_000] {
+        let dir = temp(&format!("worlds-{n}"));
+        ten_thousand_items(&dir);
+        dated_items(&dir);
+        many_worlds(&dir, n);
+        let (mut app, opened) = open_ten_thousand(&dir);
+        let rule = "constraint one date: false :- date(E, A), date(E, B), A \\= B.";
+        command(&mut app, rule);
+        let open = app.notebook.worlds.open_worlds();
+        assert_eq!(open.len(), n);
+        let t0 = Instant::now();
+        let mut each = vec![];
+        for w in open {
+            let t = Instant::now();
+            let found = app.check_world(w).unwrap();
+            assert!(!found.observed().0.is_empty(), "world {w} breaks the rule");
+            each.push(t.elapsed());
+        }
+        let all = t0.elapsed();
+        each.sort();
+        eprintln!(
+            "{n} worlds on 10,000 items: replayed in {opened:?}; checked in {all:?}; each: median {:?}, slowest {:?}, first {:?}",
+            each[each.len() / 2],
+            each[each.len() - 1],
+            each[0]
+        );
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+/// Worlds supposed in the actual world, one after another, each with a date
+/// of its own for an event, and the actual world gone back to after each.
+fn many_worlds(dir: &std::path::Path, n: usize) {
+    let mut j = Journal::open(dir).unwrap();
+    j.durable = false;
+    for i in 0..n {
+        let head = j.entries().last().unwrap().seq;
+        let date = json!({"f": "date", "args": [{"a": format!("event_{i}")}, 2000]});
+        let body = json!({"name": format!("w{i}"), "facts": [date]});
+        let s = j
+            .append_after(Some(head), EntryKind::Suppose, body)
+            .unwrap();
+        let back = json!({"op": "world", "go": 0});
+        j.append_after(Some(head), EntryKind::View, back).unwrap();
+        let _ = s;
+    }
+}
+
 /// One fact for each item of the 10,000: the date of an event of its own,
 /// one of a hundred years.
 fn dated_items(dir: &std::path::Path) {

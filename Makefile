@@ -1,5 +1,5 @@
 # One command runs every test (docs/plan.md § Layout).
-.PHONY: test test-spikes test-prolog test-rust test-window test-timing spike-scasp run measures interactivity
+.PHONY: test test-spikes test-prolog test-rust test-window test-timing measure-worlds spike-scasp run measures interactivity
 
 test: test-spikes test-prolog test-rust test-window test-timing
 
@@ -7,6 +7,11 @@ test: test-spikes test-prolog test-rust test-window test-timing
 # 10,000 items, timed in a release build, as `make run` runs the memex.
 test-timing:
 	cargo test -q --release -p memex --test milestone3 -- --nocapture reasoning_it_causes
+
+# The time to check worlds not shown, 10 to 1,000 of them, on 10,000 items
+# (docs/design.md § Many worlds): a measurement, not a test of a limit.
+measure-worlds:
+	cargo test -q --release -p memex --test milestone3 -- --ignored --nocapture checking_worlds
 
 # The memex program in its window, under X11 (Xvfb) and Wayland (headless
 # sway), with a script typing into it. The Nix shell has what it needs.
