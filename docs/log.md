@@ -2141,6 +2141,31 @@ A correction: the section "Entries left out, now named" says a journal
 entry edited by hand fails its hash, and the memex refuses the whole
 journal at that line. Such an entry comes from another build.
 
+### Leaving a world, four ways (30 November 2026)
+
+Working through the tutorial, the author found leaving a supposed world
+awkward: the only way was to type `dismiss world`, and the line showed
+"dismiss (suggestion)" as it was typed. Their rule: the commands must
+work, then more ways reach them.
+
+1. The line (33a0736): a word a noun may be shows as typed, with no
+   guide word; `adopt` and `dismiss` take "what" as their guide word.
+2. The foot (b270290): each command the foot suggests is a click that
+   runs it.
+3. The menu (7a04c48): right-click and the Menu key offer to dismiss or
+   adopt a supposed world, on the notebook too; a revision's change
+   offers to drop them all.
+4. F9 (a7183ac): bound to `dismiss world` by default, and named in the
+   foot's hint.
+
+Tests: 1219 passed, 0 failed, 4 ignored. Units of src over 4: 969 to
+970 to 972 to 972 to 973.
+
+A correction: a7183ac's message gives its measures as "the report's
+diff of the two runs" and holds none, as 232e50e did. They were: units
+of src over 4 972 to 973 (leaving_hint), test functions 1453 to 1454,
+no element new at 7 or more.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
