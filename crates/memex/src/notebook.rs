@@ -459,9 +459,13 @@ impl Notebook {
         Ok(on_item.map(|(_, f)| f).collect())
     }
 
-    /// The outline of another world, by its head.
+    /// The outline of another world, by its head: from a copy of the
+    /// outline kept nearest it on its path, else replayed from the root.
     pub fn outline_at(&self, head: u64) -> Outline {
-        self.replay(head, None).outline
+        match self.nearest_kept(head) {
+            Some((i, ahead)) => self.applied(self.kept[i].1.clone(), &ahead),
+            None => self.replay(head, None).outline,
+        }
     }
 
     /// The Wikidata import in a world: the last import entry on its path,
@@ -589,6 +593,9 @@ impl Notebook {
         self.worlds.apply(e, body);
         let follows = e.parent_seq() == Some(self.tip);
         let incremental = follows && CONTENT.contains(&e.kind());
+        if incremental && e.kind() == EntryKind::Suppose {
+            self.keep_outline();
+        }
         let was = std::mem::replace(&mut self.tip, e.seq);
         self.follow_undone(e, body);
         match e.kind() {
@@ -607,7 +614,7 @@ impl Notebook {
     /// An entry that changes a world changes each world that reads through
     /// to it: the outlines kept in those are dropped.
     fn drop_kept_reading(&mut self, e: &Entry, body: Option<&Body>) {
-        let merges = matches!(body, Some(Body::View(View::World(_))));
+        let merges = matches!(body, Some(Body::View(View::World(w))) if w.commit == Some(true));
         if e.kind() == EntryKind::View && !merges {
             return;
         }
@@ -783,12 +790,38 @@ mod tests {
     fn an_outline_kept_in_a_supposition_is_dropped_when_its_world_changes() {
         // Catches the outline kept at Birch, before Cedar was made in the
         // world the supposition reads through, started from on the way back.
-        let (n, _, _) = supposed_then_changed("kept-through");
+        let (n, suppose, _) = supposed_then_changed("kept-through");
+        let world = n.worlds.world_of(suppose);
+        let kept: Vec<u64> = n.kept.iter().map(|k| k.0).collect();
         assert!(
-            n.kept.is_empty(),
-            "{:?}",
-            n.kept.iter().map(|k| k.0).collect::<Vec<_>>()
+            kept.iter().all(|at| n.worlds.world_of(*at) != world),
+            "{kept:?}"
         );
+    }
+
+    #[test]
+    fn the_world_a_supposition_leaves_is_kept_and_a_go_drops_none() {
+        // Catches a return to the actual world that replays it from the
+        // root, as none was kept when the supposition left it; and a go
+        // that drops the outlines kept in the worlds below, though it
+        // changes no content.
+        let mut n = opened("kept-on-leaving");
+        let alder = made(&mut n, "Alder");
+        written(&mut n, alder, EntryKind::Suppose, json!({"name": "w"}));
+        let birch = made(&mut n, "Birch");
+        assert_eq!(n.nearest_kept(alder), Some((0, vec![])), "kept at Alder");
+        n.keep_outline();
+        written(
+            &mut n,
+            alder,
+            EntryKind::View,
+            json!({"op": "world", "go": 0}),
+        );
+        assert!(
+            n.kept.iter().any(|(at, _)| *at == birch),
+            "kept in the world"
+        );
+        assert_eq!(texts(&n), ["Alder"]);
     }
 
     #[test]
