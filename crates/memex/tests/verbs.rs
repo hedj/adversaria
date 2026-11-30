@@ -3,7 +3,7 @@
 
 mod support;
 
-use memex::app::{Key, Mode, Special};
+use memex::app::{Key, Mode, Quasi, Special};
 use support::Room;
 
 /// A right-click where a text starts, on the word there, as the window
@@ -244,5 +244,59 @@ fn the_menu_key_with_no_item_or_bound_does_its_other_job() {
         r.outline().in_order().len(),
         1,
         "the binding ran: a new item"
+    );
+}
+
+/// Alder, Birch and Cedar, and a world supposed beside them.
+fn supposing(name: &str) -> Room {
+    let mut r = abc(name);
+    r.tap(&[Key::Quasi(Quasi::Suppose)]);
+    r.typ("the flight was in 1989");
+    r.tap(&[Key::Enter]);
+    r.tap(&[Key::Enter]);
+    assert_ne!(r.app.reason.world(), "actual");
+    r
+}
+
+#[test]
+fn the_menu_key_in_a_supposed_world_offers_to_leave_it_either_way() {
+    // Catches a world that can be left only by typing a command.
+    let mut r = supposing("verbs-leave-dismiss");
+    r.tap(&[Key::Special(Special::Menu)]);
+    choose(&mut r, "dismiss this world");
+    assert_eq!(r.app.reason.world(), "actual");
+    let mut r = supposing("verbs-leave-adopt");
+    r.tap(&[Key::Special(Special::Menu)]);
+    choose(&mut r, "adopt this world");
+    assert_eq!(r.app.reason.world(), "actual");
+    assert!(
+        r.app.session.message.starts_with("adopted"),
+        "{}",
+        r.app.session.message
+    );
+}
+
+#[test]
+fn the_menu_key_on_the_notebook_in_a_supposed_world_offers_to_leave_it() {
+    // Catches the Menu key refused where the cursor is on no item, though
+    // there is a world to leave.
+    let mut r = supposing("verbs-leave-notebook");
+    r.command("go 1");
+    r.command("go parent");
+    r.tap(&[Key::Special(Special::Menu)]);
+    choose(&mut r, "dismiss this world");
+    assert_eq!(r.app.reason.world(), "actual");
+}
+
+#[test]
+fn out_of_a_supposed_world_nothing_offers_to_leave_one() {
+    // Catches an offer that does nothing, or refuses.
+    let mut r = abc("verbs-leave-none");
+    r.command("go 2");
+    r.tap(&[Key::Special(Special::Menu)]);
+    let offers = &menu(&r).expect("a menu").offers;
+    assert!(
+        offers.iter().all(|o| !o.line.ends_with(" world")),
+        "{offers:?}"
     );
 }

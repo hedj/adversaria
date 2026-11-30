@@ -15,7 +15,11 @@ impl App {
     pub(crate) fn translators(&self, p: &Presentation) -> Vec<Offer> {
         use Presentation as P;
         match p {
-            P::Item { id, .. } | P::Link { to: id } => self.item_offers(*id),
+            P::Item { id, .. } | P::Link { to: id } => {
+                let mut offers = self.item_offers(*id);
+                offers.extend(self.world_offers());
+                offers
+            }
             P::Fact { item, .. } => vec![self.go_offer(*item, "the item that states it")],
             P::Constraint {
                 entry, item, under, ..
@@ -25,7 +29,7 @@ impl App {
             P::Entry(entry) => self.entry_offers(*entry),
             P::Suggestion(n) => suggestion_offers(*n),
             P::Command(line) => vec![offer(&format!("run {line}"), line)],
-            P::Notebook { .. } => vec![],
+            P::Notebook { .. } => self.world_offers(),
         }
     }
 
@@ -55,6 +59,21 @@ impl App {
             P::Layer { view, .. } => Some(*view),
             _ => None,
         }
+    }
+
+    /// While a world is supposed, leaving it, either way: back to the
+    /// actual world, or with this one as the actual one.
+    fn world_offers(&self) -> Vec<Offer> {
+        if self.reason.supposition.is_none() {
+            return vec![];
+        }
+        vec![
+            offer(
+                "dismiss this world, back to the actual one",
+                "dismiss world",
+            ),
+            offer("adopt this world as the actual one", "adopt world"),
+        ]
     }
 
     /// What an item offers, the cursor on it: its claim questioned or
@@ -213,12 +232,14 @@ fn suggestion_of(p: &Presentation) -> Option<usize> {
     }
 }
 
-/// What a revision's change offers: dismissing it, or keeping the rest.
+/// What a revision's change offers: dismissing it; keeping the rest; or
+/// dropping them all.
 fn change_offers(entry: u64) -> Vec<Offer> {
     let dismiss = offer("dismiss this change", &format!("dismiss change {entry}"));
     vec![
         dismiss,
         offer("keep the changes not rejected", "adopt world"),
+        offer("drop all the changes", "dismiss world"),
     ]
 }
 

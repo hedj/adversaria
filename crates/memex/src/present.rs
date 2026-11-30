@@ -198,17 +198,20 @@ impl App {
 
     /// The Menu key, the keyboard's right-click: the menu a right-click
     /// on the cursor's item opens, at that item, with plumbing's offers
-    /// for the text selected or the word at the text cursor; the mode it
-    /// leaves.
+    /// for the text selected or the word at the text cursor; on the
+    /// notebook, the notebook's, which offers to leave a world supposed;
+    /// the mode it leaves.
     pub(crate) fn menu_at_cursor(&mut self) -> Mode {
         let id = self.cursor();
-        if id == crate::outline::TOP {
-            self.session.message = "there is no item to act on".into();
-            return Mode::Normal;
-        }
-        let p = Presentation::Item {
-            pane: self.session.view.focus,
-            id,
+        let pane = self.session.view.focus;
+        let p = match id == crate::outline::TOP {
+            false => Presentation::Item { pane, id },
+            // On the notebook, only a world supposed offers anything.
+            true if self.reason.supposition.is_some() => Presentation::Notebook { pane },
+            true => {
+                self.session.message = "there is no item to act on".into();
+                return Mode::Normal;
+            }
         };
         let offers = self.menu_offers(Some(&p), &self.word_here());
         self.offer_menu(&self.presented_name(&p), offers, None);

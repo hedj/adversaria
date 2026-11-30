@@ -289,8 +289,10 @@ screen. A command is a verb and then what it acts on: `dismiss` sets
 something aside, here the world, and `adopt` holds it, as F3 held the
 claim. You are back in the actual world. The supposition stays in the
 journal; the notebook says so: `it stays in the journal`. (`adopt world`
-would instead make the supposed world the actual one.) A command the foot
-suggests is also a click: next time, click `dismiss world` there.
+would instead make the supposed world the actual one.) Next time, there
+are quicker ways: a command the foot suggests is a click, so click
+`dismiss world` there; or press the Menu key (or Shift+F10), which in a
+supposed world offers to leave it either way.
 
 While Command is on, `?` lists the commands that match what you have
 typed, and Tab completes a command's name; Esc, or Backspace on an

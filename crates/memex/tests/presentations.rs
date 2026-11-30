@@ -108,6 +108,9 @@ fn a_revisions_change_presents_its_entry_and_a_click_does_nothing() {
     let Some(Presentation::Change(entry)) = change else {
         panic!("{change:?}: {:#?}", r.lines());
     };
+    let offers = right_click_on(&mut r, "changed");
+    assert!(offers.contains(&"dismiss world".to_string()), "{offers:?}");
+    r.tap(&[Key::Escape]);
     let before = r.entry_count();
     click_on(&mut r, "changed");
     assert_eq!(r.entry_count(), before, "entry {entry} untouched");

@@ -492,7 +492,8 @@ takes one letter: tap Left Ctrl, type `n`, press Enter.
 F1 opens the command palette: Command, latched, with the list of
 commands open. The Menu key, or Shift+F10, opens at the cursor's item
 the menu a right-click on it opens (§ 2.3, Right-click), so the keyboard
-reaches every offer. F10 quits, writing what is pending first. F3 and F4 adopt
+reaches every offer; in a supposed world it opens on the notebook too,
+to leave the world. F10 quits, writing what is pending first. F3 and F4 adopt
 a claim and take back the target's own last entry, an adoption, a fact
 or a layer (`adopt`, `retract`), F6 switches between two outline panes,
 and F7 and F8 go back and forward along the trail of jumps (`go back`,
@@ -551,11 +552,12 @@ offers the commands that apply to what it presents, as it is now:
 
 | Right-click on | Offers |
 | --- | --- |
-| an item (the cursor goes to it first) | adopt its claims, if it states any, and adopt them instead of what they contradict, if a finding is marked under it; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one |
+| an item (the cursor goes to it first) | adopt its claims, if it states any, and adopt them instead of what they contradict, if a finding is marked under it; take back its adoption, if it has one; split it, if it has two sentences or more; hide or show its branch, if it has one; while a world is supposed, dismiss it, back to the actual world (`dismiss world`), or adopt it as the actual one (`adopt world`) |
+| the notebook (the Menu key with the cursor on it) | while a world is supposed, dismiss it or adopt it, as above |
 | a finding under an item (the cursor goes to that item first) | what the item offers, as above, since the finding is about it; then go to the item that states the rule; retract the constraint; then your verdict on the finding: a real error, the rule is wrong, the text was misread, or known already (`verdict`, § 2.4) |
 | a mark of a view | go to the item that states its fact |
 | a layer | retract it; go to its view |
-| a revision's change | dismiss it (`dismiss change N`, which asks first); keep the rest (`adopt world`) |
+| a revision's change | dismiss it (`dismiss change N`, which asks first); keep the rest (`adopt world`); drop them all (`dismiss world`) |
 | a suggestion | adopt it; dismiss it |
 
 After them come the commands plumbing offers (below) for the word under
