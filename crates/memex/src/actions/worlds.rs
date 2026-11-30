@@ -4,6 +4,7 @@
 use crate::app::{App, Mode, TakeBack};
 use crate::notebook::Notebook;
 use crate::reason::{Contradicted, direct_conflicts};
+use crate::worlds::{ACTUAL, WorldId};
 use format::bodies::{Common, Redo, Retract, State, Undo, View, World};
 use format::terms::{self, Term};
 
@@ -125,6 +126,48 @@ impl App {
             None => format!("adopted the world “{name}”: it is now the actual world"),
             Some(s) => format!("adopted the world “{name}” into the world “{}”", s.name),
         })
+    }
+
+    /// Go to the world the last supposition of this name opened, the world
+    /// shown staying open; a world adopted is in the one it was supposed in.
+    pub(crate) fn go_named_world(&mut self, name: &str) -> Result<String, String> {
+        let found = self.notebook.worlds.named(name);
+        let (world, sprout) = found.ok_or(format!("no world is named “{name}”"))?;
+        if let Some(by) = sprout.merged {
+            return Err(format!(
+                "the world “{name}” was adopted, by entry {by}: its changes are in the world it was supposed in"
+            ));
+        }
+        self.go_world(world)
+    }
+
+    /// Go to a world, by a `world` view entry after its head now; the world
+    /// shown stays open.
+    pub(crate) fn go_world(&mut self, world: WorldId) -> Result<String, String> {
+        let left = self.notebook.worlds.world_of(self.notebook.tip);
+        if world == left {
+            return Err(format!("already in {}", self.world_called(world)));
+        }
+        self.stop_interrogating();
+        self.flush_text();
+        let worlds = &self.notebook.worlds;
+        let head = worlds.head(world).ok_or("that world has no entries")?;
+        let opened = worlds.sprout(world).map_or(0, |s| s.opened);
+        let gone = World::gone_to(opened, self.view_state());
+        self.write(Some(head), View::World(gone))?;
+        let open = match left {
+            ACTUAL => String::new(),
+            _ => format!("; {} stays open", self.world_called(left)),
+        };
+        Ok(format!("in {}{open}", self.world_called(world)))
+    }
+
+    /// A world as the memex names it: the actual world, or the world “X”.
+    fn world_called(&self, world: WorldId) -> String {
+        match self.notebook.worlds.sprout(world) {
+            Some(s) => format!("the world “{}”", s.name),
+            None => "the actual world".into(),
+        }
     }
 
     /// Where leaving a world left the user, when it is not the actual one.

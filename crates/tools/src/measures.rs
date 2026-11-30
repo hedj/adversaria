@@ -12,8 +12,10 @@
 //! * searching: view leap and find;
 //! * following links: view follow;
 //! * navigating: view move, fold, pane, scope; view go (to an address),
-//!   back and forward;
-//! * deciding: adopt, retract, suppose, undo, redo, purge, view dismiss and world;
+//!   back and forward; view world that goes to a world (`go`), leaving the
+//!   one shown open;
+//! * deciding: adopt, retract, suppose, undo, redo, purge, view dismiss, and
+//!   view world that dismisses or adopts a world;
 //! * checking: view interrogate; view move that ends with the inspector
 //!   showing a claim's questions (`inspects`); facts that are rulings;
 //!   and view verdict, the user's word on whether a finding is right;
@@ -150,6 +152,7 @@ fn view_kind(v: &View) -> Option<&'static str> {
         | View::Go(_)
         | View::Back(_)
         | View::Forward(_) => Some("navigating"),
+        View::World(w) if w.go.is_some() => Some("navigating"),
         View::Dismiss(_) | View::World(_) => Some("deciding"),
         View::Interrogate(_) | View::Verdict(_) => Some("checking"),
         View::Export(_) => Some("exporting"),
@@ -684,6 +687,24 @@ mod tests {
         assert_eq!(
             (kind(&es[1]), kind(&es[2])),
             (Some("checking"), Some("navigating"))
+        );
+    }
+
+    #[test]
+    fn going_to_a_world_is_navigating_and_leaving_one_is_deciding() {
+        // Catches a world gone to, the one shown left open, counted as a
+        // decision on that world.
+        let world = |b: serde_json::Value| (EntryKind::View, b);
+        let es = chain(&[
+            (EntryKind::Edit, json!({"op": "init"})),
+            world(json!({"op": "world", "go": 0})),
+            world(json!({"op": "world", "close": true})),
+            world(json!({"op": "world", "commit": true})),
+        ]);
+        let kinds: Vec<_> = es[1..].iter().map(kind).collect();
+        assert_eq!(
+            kinds,
+            [Some("navigating"), Some("deciding"), Some("deciding")]
         );
     }
 

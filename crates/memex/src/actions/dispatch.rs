@@ -278,7 +278,7 @@ pub const COMMANDS: &[Command] = &[
         slots: &[noun("where", Slot::Item)
             .among(WAYS)
             .defaults_to(App::back_to, "no jump came from an item that is left")],
-        help: "go to the item an address names, else to the next that holds the text; go link N follows the target's Nth link; go back and go forward walk the trail of jumps; go next, previous, first, last, parent or child moves by the outline's structure",
+        help: "go to the item an address names, else to the next that holds the text; go link N follows the target's Nth link; go back and go forward walk the trail of jumps; go next, previous, first, last, parent or child moves by the outline's structure; go actual and go world NAME go to a world, the world left staying open",
         brief: "go to an address, link or place",
     },
     Command {
@@ -893,6 +893,11 @@ const WAYS: &[(&str, &str)] = &[
     ("parent", "the item the cursor's is under (Ctrl+Left)"),
     ("child", "the first item under the cursor's (Ctrl+Right)"),
     ("link N", "the other end of the target's Nth link"),
+    ("actual", "the actual world; the world left stays open"),
+    (
+        "world NAME",
+        "the world a supposition of that name opened; the world left stays open",
+    ),
 ];
 const IMPORTED: &[(&str, &str)] = &[
     (

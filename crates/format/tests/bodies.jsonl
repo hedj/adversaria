@@ -68,6 +68,7 @@
 {"body": {"findings": ["Nothing has more than 1 date: date(buran_flight, 1988) · date(buran_flight, 1989)"], "focus": 0, "folded": [], "inspects": 7, "interrogate": null, "op": "verdict", "panes": [{"cursor": 7, "kind": "outline"}, {"cursor": 0, "kind": "links"}], "pos": 29, "rule": 19, "under": 7, "verdict": "known"}, "kind": "view"}
 {"body": {"close": true, "focus": 0, "folded": [], "inspects": null, "interrogate": null, "op": "world", "panes": [{"cursor": 3, "kind": "outline"}, {"cursor": 0, "kind": "links"}], "pos": 6}, "kind": "view"}
 {"body": {"close": true, "focus": 0, "folded": [], "inspects": 20, "interrogate": null, "op": "world", "panes": [{"cursor": 20, "kind": "outline"}, {"cursor": 0, "kind": "links"}], "pos": 54}, "kind": "view"}
+{"body": {"focus": 0, "folded": [], "go": 3, "inspects": null, "interrogate": null, "op": "world", "panes": [{"cursor": 0, "kind": "outline"}, {"cursor": 0, "kind": "links"}], "pos": 0}, "kind": "view"}
 {"body": {"commit": true, "focus": 0, "folded": [], "inspects": null, "interrogate": null, "op": "world", "panes": [{"cursor": 0, "kind": "outline"}, {"cursor": 0, "kind": "links"}], "pos": 0}, "kind": "view"}
 {"body": {"commit": true, "focus": 0, "folded": [], "inspects": 20, "interrogate": null, "op": "world", "panes": [{"cursor": 20, "kind": "outline"}, {"cursor": 0, "kind": "links"}], "pos": 54}, "kind": "view"}
 {"body": {"focus": 0, "folded": [], "inspects": null, "interrogate": null, "op": "written", "panes": [{"cursor": 3, "kind": "outline"}, {"cursor": 0, "kind": "links"}], "pos": 0}, "kind": "view"}

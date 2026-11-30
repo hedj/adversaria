@@ -31,6 +31,9 @@ pub struct Sprout {
     /// Whether it reads through to that world as it is now: it was
     /// written at that world's head. Else it sprouted from an entry.
     pub reads_through: bool,
+    /// Whether it was left closed: dismissed, or its supposition undone.
+    /// Going to it opens it again.
+    pub closed: bool,
 }
 
 /// The worlds of a journal, its entries applied in order.
@@ -65,9 +68,29 @@ impl Worlds {
             (_, Some(Body::View(View::World(w)))) if w.commit == Some(true) => {
                 self.merge(e.seq, parent)
             }
+            (_, Some(Body::View(View::World(w)))) if w.close == Some(true) => {
+                self.set_closed(self.world_of(e.seq - 1), true);
+                parent
+            }
+            (_, Some(Body::Undo(u))) => {
+                self.set_closed(self.opened(u.undoes), true);
+                parent
+            }
             _ => parent,
         };
+        self.set_closed(world, false);
         self.place(e.seq, world);
+    }
+
+    /// The world a suppose entry opened; the actual world for any other.
+    fn opened(&self, seq: u64) -> WorldId {
+        self.opened.get(&seq).copied().unwrap_or(ACTUAL)
+    }
+
+    fn set_closed(&mut self, world: WorldId, closed: bool) {
+        if let Some(s) = world.checked_sub(1).and_then(|i| self.sprouts.get_mut(i)) {
+            s.closed = closed;
+        }
     }
 
     /// A new world, opened by a suppose entry in a world.
@@ -83,6 +106,7 @@ impl Worlds {
             parent,
             merged: None,
             reads_through,
+            closed: false,
         });
         let world = self.sprouts.len();
         self.opened.insert(e.seq, world);
@@ -166,6 +190,19 @@ impl Worlds {
         }
         line.reverse();
         line
+    }
+
+    /// The world the last supposition of this name opened.
+    pub fn named(&self, name: &str) -> Option<(WorldId, &Sprout)> {
+        let found = self.sprouts.iter().enumerate().rev();
+        found.map(|(i, s)| (i + 1, s)).find(|(_, s)| s.name == name)
+    }
+
+    /// The worlds open: not closed, not adopted, each by its place.
+    pub fn open_worlds(&self) -> Vec<WorldId> {
+        let open = |(_, s): &(usize, &Sprout)| !s.closed && s.merged.is_none();
+        let worlds = self.sprouts.iter().enumerate().filter(open);
+        worlds.map(|(i, _)| i + 1).collect()
     }
 
     /// Whether a world was supposed in another, at any remove.

@@ -157,7 +157,7 @@ several are selected. The eighteen verbs:
 | `move` | an item, after a place | |
 | `copy` | an item, after a place | |
 | `link` | an item, to an item, as a type | |
-| `go` | an address, a link, the trail, or a way along the outline | |
+| `go` | an address, a link, the trail, a way along the outline, or a world | |
 | `find` | a text, a label, a kind of finding, or a question | |
 | `adopt` | claims, a suggestion, a fix or a world | `dismiss` |
 | `dismiss` | a suggestion, a world, or a change of a revision | `adopt` |
@@ -731,7 +731,7 @@ Where a command takes an ADDRESS, any of these name an item:
 | Command | Form | Does |
 | --- | --- | --- |
 | `find` | `find TEXT`, `find #LABEL`, `find violations`, `find disagreements`, `find suggestions`, `find QUESTION?`, `` find `GOAL` ``, `find` | lists in the inspector's place the items that hold TEXT, ignoring case (as Leap matches), that link to the label's page (by `#draft` or `[[draft]]`, § 2.4, Labels), or that a violation or a disagreement marks, in the outline's order, numbered, with where the cursor is among them (`LINKED TO #draft · 2 · at 1 of 2`); a click on one jumps to it, so `go back` returns, and the list stays as you edit. `find suggestions` lists the suggestions. A question, in English or as a Prolog goal between backticks, is answered once over this world's beliefs, through rules: `` find `animal(X)` `` says `2 answers: X = nemo · X = dory`, a goal without variables `yes` or `no`, and an English question its answer alone (`1 answer: Answer = 1600`). At most 20 answers are shown; the goal may only read facts, compare and compute, as a definition may; nothing is written. `find` alone shows the inspector again |
-| `go` | `go TEXT`, `go link N`, `go back`, `go forward`, `go next`, `go previous`, `go first`, `go last`, `go parent`, `go child` | goes to the item TEXT addresses; else, if two or more items link to the page TEXT names, lists them, as `find #TEXT` does; else goes to the next item that holds TEXT, ignoring case, as Leap does; a right-click on an item's number offers it (§ 2.3). `go link N` goes to the other end of the target's Nth link (default 1). `go back` (F7, or the mouse's back button) goes back to where the last jump came from: `go`, Leap, or a click on a link, a mention or a match; `go forward` (F8) goes forward again, and a new jump empties the way forward, as in a browser. Each jump's view entry records where it came from, so a reopened notebook keeps the trail; an item since deleted is passed over. `go next`, `go previous`, `go first`, `go last`, `go parent` and `go child` move by the outline's structure, after NLS (Ctrl with an arrow, Home or End, § 2.3): `go next` passes over the items under the target, `go parent` from the top level goes to the notebook, whose inspector lists what waits for you to decide (§ 2.2), and `go child` shows a folded branch. These are moves, as arrow keys are, not jumps. The words of the ways are kept for them: an item whose text is `next` is reached by its number |
+| `go` | `go TEXT`, `go link N`, `go back`, `go forward`, `go next`, `go previous`, `go first`, `go last`, `go parent`, `go child`, `go actual`, `go world NAME` | `go actual` and `go world NAME` go to the actual world, or to the world the last supposition of that name opened, dismissed or not; the world left stays open (§ 3.2). Otherwise, goes to the item TEXT addresses; else, if two or more items link to the page TEXT names, lists them, as `find #TEXT` does; else goes to the next item that holds TEXT, ignoring case, as Leap does; a right-click on an item's number offers it (§ 2.3). `go link N` goes to the other end of the target's Nth link (default 1). `go back` (F7, or the mouse's back button) goes back to where the last jump came from: `go`, Leap, or a click on a link, a mention or a match; `go forward` (F8) goes forward again, and a new jump empties the way forward, as in a browser. Each jump's view entry records where it came from, so a reopened notebook keeps the trail; an item since deleted is passed over. `go next`, `go previous`, `go first`, `go last`, `go parent` and `go child` move by the outline's structure, after NLS (Ctrl with an arrow, Home or End, § 2.3): `go next` passes over the items under the target, `go parent` from the top level goes to the notebook, whose inspector lists what waits for you to decide (§ 2.2), and `go child` shows a folded branch. These are moves, as arrow keys are, not jumps. The words of the ways are kept for them: an item whose text is `next` is reached by its number |
 
 #### Labels
 
@@ -1080,6 +1080,16 @@ column stands beside the world it was supposed in, not the actual world,
 and the top bar names both. `dismiss world` returns to the world it was
 supposed in, and `adopt world` keeps its changes there; leaving that world
 in turn returns to the actual one.
+
+**Several worlds at once.** You need not decide on a world to leave it.
+`go actual` goes back to the actual world and leaves the supposed world
+open; `go world NAME` goes to a world by its name, the one its
+supposition gave it, and leaves the world you were in open. A dismissed
+world opens again the same way. A world reads through to the world it was
+supposed in as that world is now: write a fact in the actual world, go back
+to the supposed one, and the fact is there too, unless the supposition
+changed the same thing. A world adopted is in the world it was supposed in,
+and cannot be gone to.
 
 ### 3.3 Views
 

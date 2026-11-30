@@ -983,13 +983,17 @@ pub struct Dismiss {
     pub common: Common,
 }
 
-/// A supposition left: closed, or committed as the actual world.
+/// A supposition left: closed, or committed as the world it was supposed
+/// in; or a world gone to, the one left staying open (version 3 revised).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct World {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub close: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub commit: Option<bool>,
+    /// The suppose entry of the world gone to; 0 for the actual world.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub go: Option<u64>,
     #[serde(flatten)]
     pub state: State,
     #[serde(flatten)]
@@ -1002,6 +1006,7 @@ impl World {
         World {
             close: Some(true),
             commit: None,
+            go: None,
             state,
             common: Common::default(),
         }
@@ -1012,6 +1017,19 @@ impl World {
         World {
             close: None,
             commit: Some(true),
+            go: None,
+            state,
+            common: Common::default(),
+        }
+    }
+
+    /// A world gone to, by its suppose entry (0 for the actual world); the
+    /// world left stays open.
+    pub fn gone_to(opened: u64, state: State) -> World {
+        World {
+            close: None,
+            commit: None,
+            go: Some(opened),
             state,
             common: Common::default(),
         }
@@ -1131,7 +1149,8 @@ mod tests {
         // test suites of memex, acceptance and tools (27 November 2026, by
         // a hook in App::write, temporary paths made plain), 72 shapes; and
         // the saved record's, written by hand from its writer when it was
-        // added (28 November 2026), 73.
+        // added (28 November 2026), 73; and going to a world's (30 November
+        // 2026), 74.
         let text = include_str!("../tests/bodies.jsonl");
         for line in text.lines() {
             let written: Value = serde_json::from_str(line).unwrap();
@@ -1141,7 +1160,7 @@ mod tests {
             assert_eq!(&body.to_value(), json, "{line}");
             assert!(body.common().later.is_empty(), "{line}");
         }
-        assert_eq!(text.lines().count(), 73);
+        assert_eq!(text.lines().count(), 74);
     }
 
     #[test]

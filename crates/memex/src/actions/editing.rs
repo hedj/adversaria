@@ -185,6 +185,8 @@ impl App {
             ["back"] => self.cmd_back(&[], target),
             ["forward"] => self.cmd_forward(&[], target),
             ["link", n @ ..] => self.go_from(target, |a| a.cmd_follow(n, target)),
+            ["actual"] => self.go_world(crate::worlds::ACTUAL),
+            ["world", name @ ..] => self.go_named_world(&name.join(" ")),
             [way] => match super::structure::move_named(way) {
                 Some(step) => self.go_from(target, |a| step(a, &[], target)),
                 None => self.go_to_text(words, target),

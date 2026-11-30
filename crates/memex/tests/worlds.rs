@@ -583,3 +583,112 @@ fn undoing_a_world_supposed_in_a_world_returns_to_that_world() {
     assert_eq!(r.app.reason.world(), "box(food, 400)");
     assert_eq!(r.app.reason.parent_world(), "box(rent, 1300)");
 }
+
+/// Whether the world at the tip states a fact, as shown.
+fn states(r: &Room, fact: &str) -> bool {
+    r.facts().iter().any(|f| f == fact)
+}
+
+#[test]
+fn going_to_the_actual_world_leaves_a_supposition_open_reading_what_changes_there() {
+    // Catches a world closed by going elsewhere, or one that holds the
+    // actual world as it was when supposed: the food stated there later
+    // is missing.
+    let mut r = rent_alone_supposed("worlds-go", &[]);
+    r.command("go actual");
+    assert_eq!(r.app.reason.world(), "actual");
+    assert_eq!(rents(&r), ["box(rent, 1200)"]);
+    assert_eq!(r.app.notebook.worlds.open_worlds(), [1]);
+    r.command("fact box(food, 300)");
+    r.command("go world box(rent, 1300)");
+    assert_eq!(r.app.reason.world(), "box(rent, 1300)");
+    assert_eq!(rents(&r), ["box(rent, 1300)"]);
+    assert!(states(&r, "box(food, 300)"), "{:?}", r.facts());
+    let again = support::replayed(&r.dir);
+    assert_eq!(
+        again.reason.world(),
+        "box(rent, 1300)",
+        "the same, replayed"
+    );
+}
+
+#[test]
+fn going_to_a_world_writes_the_record_the_format_names() {
+    // Catches a writer whose record has a field the golden shape of
+    // crates/format/tests/bodies.jsonl lacks, or lacks one it has.
+    let mut r = rent_alone_supposed("worlds-go-record", &[]);
+    r.command("go actual");
+    let gone = r.body_of(r.last(EntryKind::View) - 1);
+    let gone = [gone, r.body_of(r.last(EntryKind::View))];
+    let gone = gone
+        .iter()
+        .find(|b| b["op"] == "world")
+        .expect("a world record");
+    let mut keys: Vec<&str> = gone
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(|k| k.as_str())
+        .collect();
+    keys.sort();
+    let shape = [
+        "focus",
+        "folded",
+        "go",
+        "inspects",
+        "interrogate",
+        "op",
+        "panes",
+        "pos",
+    ];
+    assert_eq!(keys, shape);
+    assert_eq!(gone["go"], 0, "the actual world");
+}
+
+#[test]
+fn undoing_a_supposition_after_its_world_changed_keeps_the_change() {
+    // Catches an undo of the suppose entry written after the entry the
+    // supposition followed when made, which drops what the actual world
+    // gained since.
+    let mut r = Room::new("worlds-go-undo");
+    r.items(&["ants"]);
+    r.command("fact date(ant, 1)");
+    suppose(&mut r, "box(food, 400)");
+    r.command("go actual");
+    r.command("fact date(bee, 2)");
+    r.command("go world box(food, 400)");
+    r.command("undo");
+    assert_eq!(r.app.reason.world(), "actual");
+    assert!(states(&r, "date(bee, 2)"), "{:?}", r.facts());
+    assert!(r.app.notebook.worlds.open_worlds().is_empty(), "undone");
+}
+
+#[test]
+fn a_dismissed_world_opens_again_by_going_to_it() {
+    // Catches a dismissed world that cannot be reached again.
+    let mut r = rent_alone_supposed("worlds-reopen", &[]);
+    r.command("dismiss world");
+    assert!(r.app.notebook.worlds.open_worlds().is_empty());
+    r.command("go world box(rent, 1300)");
+    assert_eq!(r.app.reason.world(), "box(rent, 1300)");
+    assert_eq!(rents(&r), ["box(rent, 1300)"]);
+    assert_eq!(r.app.notebook.worlds.open_worlds(), [1]);
+}
+
+#[test]
+fn going_to_no_world_an_adopted_one_or_the_one_shown_is_refused() {
+    // Catches a go that writes a record for nothing, or opens an adopted
+    // world, whose changes are in the world it was supposed in.
+    let mut r = rent_alone_supposed("worlds-go-refused", &[]);
+    assert!(r.refused("go world nowhere").contains("no world is named"));
+    assert!(
+        r.refused("go world box(rent, 1300)")
+            .starts_with("already in")
+    );
+    r.command("adopt world");
+    assert!(r.refused("go actual").starts_with("already in"));
+    assert!(
+        r.refused("go world box(rent, 1300)")
+            .contains("was adopted")
+    );
+}
