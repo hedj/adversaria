@@ -1117,6 +1117,14 @@ impl Reasoned {
         self.slowest_step = self.slowest_step.max(step);
     }
 
+    /// The violations the world shown has, as reasoning last found them.
+    fn violations(app: &App) -> Vec<String> {
+        app.reason.eval[0]
+            .as_ref()
+            .map(|e| e.observed().0)
+            .unwrap_or_default()
+    }
+
     /// Reason again if the journal moved, as the window's draw does.
     fn reason(&mut self, app: &mut App) {
         app.reason_if_moved();
@@ -1161,6 +1169,27 @@ impl Reasoned {
     fn moving_keys(&mut self, app: &mut App) {
         self.writing(app);
         self.editing(app);
+        self.dating(app);
+    }
+
+    /// A sentence typed that dates one of the events again, the pause that
+    /// reads it, and Ctrl+Z, which takes it back: each changes a fact the
+    /// rule reads, so the rule is read again, as no other key here makes it
+    /// (docs/log.md, 30 November 2026: such a key took 166-196 ms of
+    /// reasoning, and this test pressed none).
+    fn dating(&mut self, app: &mut App) {
+        self.key(app, "Enter", Key::Enter);
+        typ(app, "The date of Event-5 is 2001.");
+        self.pause(app);
+        let broken = Self::violations(app);
+        assert!(broken.iter().any(|v| v.contains("event_5")), "{broken:?}");
+        self.undo_named(app, "Ctrl+Z taking a date back");
+        assert!(
+            Self::violations(app).is_empty(),
+            "{:?}",
+            Self::violations(app)
+        );
+        self.pause(app);
     }
 
     /// A new item typed into, and the pause after it, during whose second
@@ -1193,10 +1222,15 @@ impl Reasoned {
     /// Ctrl+Z as the window gets it, the Command quasimode held over z:
     /// timed from its release, which runs the undo.
     fn undo(&mut self, app: &mut App) {
+        self.undo_named(app, "Ctrl+Z");
+    }
+
+    /// Ctrl+Z, timed under a name.
+    fn undo_named(&mut self, app: &mut App, name: &'static str) {
         let command = Key::Quasi(Quasi::Command);
         app.handle(Event::down(command));
         typ(app, "z");
-        self.time(app, "Ctrl+Z", |a| a.handle(Event::up(command)));
+        self.time(app, name, |a| a.handle(Event::up(command)));
     }
 
     /// What was measured, to log.
