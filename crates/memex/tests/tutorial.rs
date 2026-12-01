@@ -244,56 +244,68 @@ fn part_a(t: &mut T) {
 
 /// Step 2: a fact the memex reads, beside prose it keeps as written.
 fn a_fact_and_prose(t: &mut T) {
-    t.typ("The programme");
+    t.typ("The wells");
     t.tap(Key::Enter);
     t.tap(Key::Tab);
-    t.typ("The date of Buran-flight is 1988. The label of Buran-flight is \"Buran's flight\".");
+    t.typ("The lead of Well-3 is 18. The label of Well-3 is \"Well 3\".");
     t.tap(Key::Enter);
-    t.typ("Buran flew once, unmanned, on 15 November 1988.");
+    t.typ("The lab found 18 parts per billion in Well 3 in March.");
     t.pause();
     t.look("fact and prose");
-    t.shows("▼ 1. The programme");
-    t.read("The date of Buran-flight is 1988.");
-    t.shows("prose: not ACE, it stops at Buran <> flew once, unmanned, on 15 November 1988.");
+    t.shows("▼ 1. The wells");
+    t.read("The lead of Well-3 is 18.");
+    t.shows(
+        "prose: not ACE, it stops at The lab <> found 18 parts per billion in Well 3 in March.",
+    );
     t.tap(Key::Up);
     t.shows("READ AS");
-    t.shows("fact  date(buran_flight, 1988)");
-    t.shows("fact  label(buran_flight, \"Buran's flight\")");
+    t.shows("fact  lead(well_3, 18)");
+    t.shows("fact  label(well_3, \"Well 3\")");
     t.tap(Key::Down);
 }
 
 /// Step 3: a claim from a source, and the rule that catches it.
 fn a_claim_and_a_rule(t: &mut T) {
     t.tap(Key::Enter);
-    t.typ("Talk-notes says that the date of Buran-flight is 1989.");
+    t.typ("Council says that the lead of Well-3 is 9.");
     t.tap(Key::Enter);
-    t.typ("Nothing has more than 1 date.");
+    t.typ("Nothing has more than 1 lead.");
     t.pause();
-    t.says("constraint Nothing has more than 1 date kept: it fires on a planted violation");
+    t.says("constraint Nothing has more than 1 lead kept: it fires on a planted violation");
     t.shows("1 disagreement between sources");
-    t.shows("? sources disagree under constraint 1.4: 1988 here; 1989 in 1.3");
+    t.shows("? sources disagree under constraint 1.4: 18 here; 9 in 1.3");
     t.lacks("constraint violation");
+    t.tap(Key::Enter);
+    t.typ("It is false that the lead of Well-3 is greater than 15.");
+    t.pause();
+    t.look("the limit");
+    t.says("constraint It is false that the lead of Well-3 is greater than 15 kept: it fires on a planted violation");
+    t.shows("1 constraint violation · 1 disagreement between sources");
+    t.shows("‼ breaks constraint 1.5: lead(well_3, 18) here");
 }
 
 /// Step 4: the claim questioned, adopted, and the adoption taken back.
 fn the_claim_questioned(t: &mut T) {
-    t.point_at("Talk-notes says");
+    t.point_at("Council says");
     t.shows("click: go to 1.3 · right-click for: adopt its claims; adopt them instead of what they contradict; the verbs that apply to it");
     t.app.session.pointer = None;
     t.tap(Key::Up);
-    assert!(t.here().starts_with("Talk-notes"));
+    t.tap(Key::Up);
+    assert!(t.here().starts_with("Council"));
     t.pause();
+    t.look("claim questioned");
     t.shows("CLAIMS OF 1.3 · WHO SAYS THEM");
     t.shows("who claims the contrary");
-    t.shows("adopting it would raise 1 violation of Nothing has more than 1 date");
+    t.shows("adopting it would raise 1 violation of Nothing has more than 1 lead");
     t.key(Key::F(3));
-    t.shows("1 constraint violation · 1 disagreement between");
-    t.shows("‼ breaks constraint 1.4: 1988 here; 1989 in 1.3");
+    t.look("adopted");
+    t.shows("2 constraint violations · 1 disagreement between");
+    t.shows("‼ breaks constraint 1.4: 18 here; 9 in 1.3");
     t.key(Key::F(4));
     t.shows("Enter retracts it · Esc keeps it");
     t.key(Key::Enter);
     t.says("retracted");
-    t.lacks("constraint violation");
+    t.shows("1 constraint violation · 1 disagreement between sources");
 }
 
 /// Step 5: the claim supposed true, in a world beside the actual one.
@@ -302,25 +314,30 @@ fn the_claim_supposed(t: &mut T) {
     // sentence is typed, that it is not controlled English, which the
     // tutorial says to let be.
     t.tap(Key::Quasi(Quasi::Suppose));
-    t.shows("COMMAND (latched)  suppose (that) ‹text› [Talk-notes says that the date of Buran-flight is 1989.]");
+    t.shows(
+        "COMMAND (latched)  suppose (that) ‹text› [Council says that the lead of Well-3 is 9.]",
+    );
     t.shows(
         "type a statement · ? lists what may come next · Esc cancels · Enter, or tap again, offers its readings",
     );
-    t.typ("the flight was in 1989");
-    t.shows("not ACE: the flight <> was in 1989.");
+    t.typ("the lead was 9");
+    t.look("not ace");
+    t.shows("not ACE: the lead <> was 9.");
     t.shows("Enter, or tap again, offers its readings");
     t.key(Key::Enter);
     assert!(matches!(t.app.session.mode, Mode::ConfirmSuppose { .. }));
-    t.shows("Do you mean: Suppose that the date of Buran's flight is 1989.  Enter: yes · Esc: no");
+    t.shows("Do you mean: Suppose that the lead of Well 3 is 9.  Enter: yes · Esc: no");
     t.key(Key::Enter);
+    t.look("supposed");
     t.says("set aside in this world: 1.1");
-    t.shows("WORLD · SUPPOSE THE FLIGHT WAS IN 1989");
-    t.shows("worlds actual | suppose: the flight was in 1989");
-    t.shows("supposed: date(buran_flight, 1989)");
+    t.shows("WORLD · SUPPOSE THE LEAD WAS 9");
+    t.shows("worlds actual | suppose: the lead was 9");
+    t.shows("supposed: lead(well_3, 9)");
     t.shows("go actual leaves it open · dismiss world (F9) drops it · adopt world keeps it");
     t.shows("0 violations, 0 disagreements");
-    t.shows("(1.1 set");
-    t.shows("aside here: date(buran_flight, 1988))"); // the note wraps there
+    t.shows("1 violation, 0 disagreements");
+    t.shows("(1.1 set aside here:");
+    t.shows("lead(well_3, 18))"); // the note wraps there
     t.command("dismiss world");
     t.says("it stays in the journal");
     assert_eq!(t.app.reason.world(), "actual");
@@ -332,9 +349,9 @@ fn the_claim_supposed(t: &mut T) {
 fn part_b(t: &mut T) {
     a_draft_imported(t);
     a_revision_taken_in(t);
-    t.hold(Quasi::LeapDown, "fully automatic");
+    t.hold(Quasi::LeapDown, "exceeded the action level");
     t.look("leap");
-    assert!(t.here().starts_with("The chief designer wrote"));
+    assert!(t.here().starts_with("The lab"));
     word_found(t);
     t.command("find");
     a_quotation_checked(t);
@@ -346,26 +363,26 @@ fn part_b(t: &mut T) {
 fn a_note_linked(t: &mut T) {
     t.tap(Key::End);
     t.tap(Key::Enter);
-    t.typ("Check this against [[How");
+    t.typ("Check this against [[Lead");
     t.look("completion");
-    t.shows("[[ How Buran’s flight software was reviewed · Tab completes");
+    t.shows("[[ Lead in Kestrel Vale · Tab completes");
     t.key(Key::Tab);
     t.pause();
     t.look("linked");
     t.shows("LINKS OF 2.1.3");
     t.shows("link →");
-    t.shows("2. How Buran’s flight software was reviewed  1");
+    t.shows("2. Lead in Kestrel Vale  1");
     t.command("go link 1");
     t.look("followed");
     t.shows("link this ←");
-    t.shows("2.1.3. Check this against [[How Buran’s flight software was reviewed]]  1");
+    t.shows("2.1.3. Check this against [[Lead in Kestrel Vale]]  1");
     t.key(Key::F(7));
     assert!(
         t.here().starts_with("Check this against"),
         "back to the note"
     );
     t.key(Key::F(8));
-    assert!(t.here().starts_with("How Buran"), "forward again");
+    assert!(t.here().starts_with("Lead in"), "forward again");
     linked_back(t);
     t.key(Key::F(7));
 }
@@ -373,16 +390,17 @@ fn a_note_linked(t: &mut T) {
 /// Step 8: a word selected with Shift, and found by `find` alone.
 fn word_found(t: &mut T) {
     t.key(Key::Left);
-    (0..9).for_each(|_| t.key(Key::Special(Special::ShiftLeft)));
+    (0..5).for_each(|_| t.key(Key::Special(Special::ShiftLeft)));
     t.command("find");
-    t.shows("MATCHES OF “automatic”");
+    t.look("found");
+    t.shows("MATCHES OF “level”");
 }
 
 /// Step 10: a right-click on the heading offers its verbs, with their
 /// defaults; then `link` held alone shows them, and its release links
 /// the heading back to the note jumped from.
 fn linked_back(t: &mut T) {
-    t.right_click_on("2. How Buran’s flight software was reviewed");
+    t.right_click_on("2. Lead in Kestrel Vale");
     t.shows("link it to 2.1.3, the item you came from");
     t.shows("move it after 2.1.3, the item you came from");
     t.shows("delete it and its branch");
@@ -397,44 +415,49 @@ fn linked_back(t: &mut T) {
 
 /// Step 6: a document, imported as items.
 fn a_draft_imported(t: &mut T) {
-    t.command("import document docs/tutorial/draft/essay.md");
-    t.says("imported essay.md: 6 items; losses: none");
-    t.shows("▼ 2. How Buran’s flight software was reviewed");
-    t.shows("Two teams reviewed the flight software.");
+    t.command("import document docs/tutorial/draft/story.md");
+    t.look("imported");
+    t.says("imported story.md: 6 items; losses: none");
+    t.shows("▼ 2. Lead in Kestrel Vale");
+    t.shows("The council said the water was safe.");
 }
 
 /// Step 7: the co-author's version, its changes one by one; one is
 /// rejected, the other kept.
 fn a_revision_taken_in(t: &mut T) {
-    t.command("import document docs/tutorial/revised/essay.md");
+    t.command("import document docs/tutorial/revised/story.md");
     t.look("revision");
-    t.shows("WORLD · REVISION OF ESSAY.MD");
-    t.shows("change 54  changed 2.2.1: “Two teams reviewed the flight software.” → “Three teams reviewed the flight software, one of them outside the programme.”");
-    t.shows("   from the revision of essay.md");
-    t.shows("change 55  added: “Each team wrote its findings in the DRAKON language.”");
-    t.right_click_on("change 54");
+    t.shows("WORLD · REVISION OF STORY.MD");
+    t.shows("change 60  changed 2.2.1: “The council said the water was safe.” → “The council has shown that the water is safe.”");
+    t.shows("   from the revision of story.md");
+    t.shows("change 61  added: “The council will test every well again in June.”");
+    t.right_click_on("change 60");
     t.shows("dismiss this change");
     t.key(Key::Escape);
-    t.command("dismiss change 54");
+    t.command("dismiss change 60");
     t.shows("nothing depends on it · Enter dismisses it · Esc keeps it");
     t.key(Key::Enter);
-    t.says("dismissed change 54");
+    t.says("dismissed change 60");
     t.command("adopt world");
     t.look("committed");
     assert_eq!(t.app.reason.world(), "actual");
-    t.shows("Two teams reviewed the flight software.");
-    t.shows("Each team wrote its findings in the DRAKON language.");
+    t.shows("The council said the water was safe.");
+    t.shows("The council will test every well again in June.");
 }
 
 /// Step 9: a quotation changed, and the check that catches it.
 fn a_quotation_checked(t: &mut T) {
-    t.retype_end("fully automatic", "fully automatic.".len(), "automatic.");
+    t.retype_end(
+        "exceeded the action level",
+        "exceeded the action level.".len(),
+        "neared the action level.",
+    );
     t.command("check quote");
     t.says("quote check: misquoted");
     t.retype_end(
-        "landing was automatic",
-        "automatic.".len(),
-        "fully automatic.",
+        "neared the action level",
+        "neared the action level.".len(),
+        "exceeded the action level.",
     );
     t.command("check quote");
     t.says("quote check: quoted");
@@ -451,18 +474,18 @@ fn part_c(t: &mut T) {
 
 /// Step 11: boxes, rules over them, and a question answered.
 fn boxes_and_rules(t: &mut T) {
-    t.hold(Quasi::LeapDown, "nothing has");
+    t.hold(Quasi::LeapDown, "greater than 15");
     t.tap(Key::Enter);
     t.tap(Key::BackTab);
     t.typ("Budget");
     t.tap(Key::Enter);
     t.tap(Key::Tab);
-    t.typ("The income is 2000.");
+    t.typ("The fund is 2000.");
     for line in [
-        "The rent is 1200.",
-        "The food is 400.",
-        "If the rent is X and the food is Y then the cost is X + Y.",
-        "If the income is X and the cost is Y then the rest is X - Y.",
+        "The repair is 1200.",
+        "The survey is 400.",
+        "If the repair is X and the survey is Y then the cost is X + Y.",
+        "If the fund is X and the cost is Y then the rest is X - Y.",
         "What is the rest?",
     ] {
         t.tap(Key::Enter);
@@ -470,7 +493,7 @@ fn boxes_and_rules(t: &mut T) {
     }
     t.pause();
     t.look("boxes");
-    t.read("The food is 400.");
+    t.read("The survey is 400.");
     t.read("What is the rest?");
     t.shows("→ 400");
     t.command("What is the cost?");
@@ -480,9 +503,9 @@ fn boxes_and_rules(t: &mut T) {
 /// Step 12: rules between the boxes, both in sentences.
 fn rules_between_the_boxes(t: &mut T) {
     t.tap(Key::Enter);
-    t.typ("It is false that the cost is greater than the income.");
+    t.typ("It is false that the cost is greater than the fund.");
     t.pause();
-    t.says("constraint It is false that the cost is greater than the income kept: it fires on a planted violation");
+    t.says("constraint It is false that the cost is greater than the fund kept: it fires on a planted violation");
     t.tap(Key::Enter);
     t.typ("Nothing has more than 1 value.");
     t.pause();
@@ -492,36 +515,38 @@ fn rules_between_the_boxes(t: &mut T) {
 
 /// Step 13: a value changed, and what follows from it.
 fn a_value_changed(t: &mut T) {
-    t.retype_end("food is 4", 4, "900.");
-    t.look("food 900");
+    t.retype_end("survey is 4", 4, "900.");
+    t.look("survey 900");
     t.shows("→ -100");
-    t.shows("1 constraint violation · 1 disagreement");
-    t.retype_end("food is 9", 4, "500.");
+    t.shows("2 constraint violations · 1 disagreement");
+    t.retype_end("survey is 9", 4, "500.");
     t.shows("→ 300");
-    t.lacks("constraint violation");
+    t.shows("1 constraint violation · 1 disagreement");
 }
 
 /// Step 14: what if the rent rose.
 fn a_what_if(t: &mut T) {
     t.tap(Key::Quasi(Quasi::Command));
-    t.typ("rent is 1600");
+    t.typ("repair is 1600");
     t.shows("no command, so read as a statement");
     t.tap(Key::Enter);
     t.app.evaluate().unwrap();
-    t.look("suppose rent?");
-    t.shows("Do you mean: Suppose that the rent is 1600.  Enter: yes · Esc: no · Tab next reading");
+    t.look("suppose repair?");
+    t.shows(
+        "Do you mean: Suppose that the repair is 1600.  Enter: yes · Esc: no · Tab next reading",
+    );
     t.key(Key::Enter);
-    t.look("supposed rent");
-    t.says("set aside in this world: 2.2; left for you: 1 violation of It is false that the cost is greater than the income");
+    t.look("supposed repair");
+    t.says("set aside in this world: 2.2; left for you: 1 violation of It is false that the cost is greater than the fund");
     t.shows("→ -100");
     t.shows("(2.2 set aside here)");
-    t.shows("1 violation");
+    t.shows("1 violation, 0 disagreements");
     t.command("dismiss world");
     t.shows("→ 300");
 }
 
-/// Steps 15 and 16: a chart of the boxes, and text and a timeline
-/// computed from part A's dates.
+/// Steps 15 and 16: a chart of the boxes, and a sentence and a timeline
+/// computed from two dates.
 fn part_d(t: &mut T) {
     let chart = a_chart_with_a_limit(t);
     loud_while_over_income(t, chart);
@@ -531,18 +556,21 @@ fn part_d(t: &mut T) {
 
 /// Step 16: a second date, a sentence computed from both, and a query.
 fn a_sentence_computed(t: &mut T) {
-    t.hold(Quasi::LeapDown, "buran flew once, unmanned");
+    t.hold(Quasi::LeapDown, "the lab found 18");
     t.tap(Key::Enter);
-    t.typ("The date of Energia-launch is 1987. The label of Energia-launch is \"Energia's first launch\".");
+    t.typ("The date of Lab-test is 2024. The label of Lab-test is \"the lab's test\".");
+    t.tap(Key::Enter);
+    t.typ("The date of Council-statement is 2023. The label of Council-statement is \"the council's statement\".");
     t.pause();
-    t.read("The date of Energia-launch is 1987.");
+    t.read("The date of Lab-test is 2024.");
+    t.read("The date of Council-statement is 2023.");
     t.tap(Key::Enter);
-    t.typ("The flight came {N:years} after Energia's first launch. `date(buran_flight, B), date(energia_launch, E), N is B - E`");
+    t.typ("The council spoke {N:years} before the lab's test. `date(lab_test, T), date(council_statement, S), N is T - S`");
     t.pause();
     t.look("derived");
-    t.shows("The flight came a year after Energia's first launch. [derived]");
+    t.shows("The council spoke a year before the lab's test. [derived]");
     t.command("find `date(E, Y)`");
-    t.says("2 answers: E = buran_flight, Y = 1988 · E = energia_launch, Y = 1987");
+    t.says("2 answers: E = lab_test, Y = 2024 · E = council_statement, Y = 2023");
 }
 
 /// Step 15: a chart of the boxes, with a limit: its item.
@@ -552,24 +580,24 @@ fn a_chart_with_a_limit(t: &mut T) -> u64 {
     t.tap(Key::BackTab);
     t.typ("Spending chart");
     t.command("show as chart");
-    t.command("show refline(y(I)) where box(income, I)");
+    t.command("show refline(y(I)) where box(fund, I)");
     t.look("chart");
     t.shows("VIEW · 2 LAYERS");
     let chart = find(&t.app, "Spending chart");
     let fig = view_of(t, chart).text();
-    for label in ["food", "income", "rent", "500", "1200"] {
+    for label in ["survey", "fund", "repair", "500", "1200"] {
         assert!(fig.iter().any(|l| l.contains(label)), "{label}: {fig:#?}");
     }
     chart
 }
 
-/// Step 15: food at 900 breaks "spending within income" with rent and
-/// income, so the three bars are loud; back at 500, none is.
+/// Step 15: the survey at 900 breaks "the cost within the fund" with the
+/// repair and the fund, so the three bars are loud; back at 500, none is.
 fn loud_while_over_income(t: &mut T, chart: u64) {
-    t.retype_end("food is 5", 4, "900.");
+    t.retype_end("survey is 5", 4, "900.");
     t.look("chart 900");
     let fig = view_of(t, chart);
-    assert_eq!(loud_runs(&fig), 3, "income, rent and food bars bold");
+    assert_eq!(loud_runs(&fig), 3, "fund, repair and survey bars bold");
     assert!(loud_cells(&fig) > 0);
     // As drawn: the value above each of the three bars, red; the chart
     // keeps a row above its bars, so the income bar's value has room.
@@ -585,7 +613,7 @@ fn loud_while_over_income(t: &mut T, chart: u64) {
         ],
         "{red:?}"
     );
-    t.retype_end("food is 9", 4, "500.");
+    t.retype_end("survey is 9", 4, "500.");
     assert_eq!(loud_cells(&view_of(t, chart)), 0);
 }
 
@@ -675,23 +703,18 @@ fn loud_columns(fig: &memex::view::Figure) -> Vec<usize> {
         .collect()
 }
 
-/// Step 16: part A's dates as a timeline; the claimed date is not a
-/// belief, so not drawn.
+/// Step 16: the two dates as a timeline.
 fn the_dates_as_a_timeline(t: &mut T) {
     t.tap(Key::Enter);
-    t.typ("Timeline of the programme");
+    t.typ("Timeline of the story");
     t.command("show tick(x(Y), text(L)) where date(E, Y), label(E, L)");
     t.look("timeline");
-    let tl = find(&t.app, "Timeline of the programme");
+    let tl = find(&t.app, "Timeline of the story");
     let fig = view_of(t, tl).text().join("\n");
-    for label in ["Energia's first launch", "Buran's flight"] {
+    for label in ["the council's statement", "the lab's test"] {
         in_tutorial(label);
         assert!(fig.contains(label), "{fig}");
     }
-    assert!(
-        !fig.contains("1989"),
-        "the claimed date is not a belief, so not drawn: {fig}"
-    );
 }
 
 fn find(app: &App, text: &str) -> u64 {

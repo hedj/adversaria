@@ -4,6 +4,15 @@ This tutorial takes about forty minutes (an estimate), in four parts, in
 one session. docs/introduction.md says in a page what the notebook is
 for; this is the same, done.
 
+The notes are about lead in the water of Kestrel Vale. A lab has tested
+a well and found lead above the town's action level; the council says
+the water is fine. You keep the lab's reading, the council's claim and a story about
+both, and the notebook checks one against another. The town, the
+council, the lab and every number are invented. The same steps serve a
+scientist with results and a paper, a journalist with sources and a
+story, an engineer with figures and a budget, and an author with a
+draft and an editor.
+
 Part A is all you need for a first day. It teaches five ideas, each
 used before the next:
 
@@ -21,31 +30,32 @@ Left Ctrl for a command, with `?` to list and Esc to cancel; F3 to adopt
 and F4 to take back; Super to suppose. Left Ctrl with Z undoes, as Ctrl+Z
 does in any program (the right Ctrl key does not).
 Every command has one shape, a verb and then what it acts on:
-`adopt world`, `dismiss change 54`, `go link 1`, `show as chart`. Typed
+`adopt world`, `dismiss change 60`, `go link 1`, `show as chart`. Typed
 alone, a verb takes what you have selected, or the defaults the foot
 shows, and asks for what it lacks.
 
-- A. A claim, checked (about ten minutes): you write a fact, record what
-  a speaker said against it, and see the notebook catch the conflict.
-  You question the claim, try adopting it, and try what follows if the
-  speaker were right, without changing what you believe.
-- B. Your documents: you import a draft, take in a co-author's revision
-  change by change, find words anywhere in your notes, and catch a
-  quotation that no longer says what its source says.
-- C. Boxes that compute: a small budget, written in sentences, that
-  answers questions and checks itself every time a number changes.
+- A. A claim, checked (about ten minutes): you write the lab's reading,
+  record what the council said against it, and set a limit. The
+  notebook catches the conflict and the reading over the limit. You
+  question the council's claim, try adopting it, and try what follows
+  if the council were right, without changing what you believe.
+- B. Your documents: you import a draft of the story, take in an
+  editor's revision change by change, find words anywhere in your
+  notes, and catch a quotation that no longer says what its source
+  says.
+- C. Boxes that compute: a small budget for the repair, written in
+  sentences, that answers questions and checks itself every time a
+  number changes.
 - D. Views, and leaving: the budget as a chart that shows what breaks a
-  rule, a sentence and a timeline computed from part A's dates, and why
-  the record is signed.
+  rule, a sentence and a timeline computed from two dates, and why the
+  record is signed.
 
 The rest of the notebook, such as link types, labels as addresses and
 the view's marks, is listed where you need it: press `?` in Command, or
 right-click what is on the screen.
 
-The notes are about the Soviet Buran space shuttle, after the design's
-user story (docs/design.md, § A user story). The key names are the
-defaults; if you have changed them (docs/guide.md, § 4.3 Configuration),
-use yours.
+The key names are the defaults; if you have changed them
+(docs/guide.md, § 4.3 Configuration), use yours.
 
 ## A. A claim, checked
 
@@ -109,36 +119,38 @@ the left, and a second pane on the right. The outline says:
 
 and, under it, the keys to know, which this tutorial takes in turn.
 
+
 ### 2. A fact, and a note
 
 *Why: a fact is a sentence the notebook can check against what others
 say, and compute from. Everything else is a note for you.*
 
-Type `The programme`, press Enter for a new item, and press Tab to put
-it under the first. Type
+Type `The wells`, press Enter for a new item, and press Tab to put it
+under the first. Type the lab's reading of Well 3, in parts per
+billion:
 
-`The date of Buran-flight is 1988. The label of Buran-flight is "Buran's flight".`
+`The lead of Well-3 is 18. The label of Well-3 is "Well 3".`
 
 Press Enter and type an ordinary note:
 
-`Buran flew once, unmanned, on 15 November 1988.`
+`The lab found 18 parts per billion in Well 3 in March.`
 
 Stop typing for a second. There is no Save: what you type is kept a
 second after you stop. The outline shows:
 
-    ▼ 1. The programme
+    ▼ 1. The wells
 
 The first item under it has turned cyan: the notebook has read it as two
 facts. It reads Attempto Controlled English (ACE), English with one
-meaning per sentence. `Buran-flight`, with a capital and a hyphen, is
-the name of one thing; its label is how the notebook will write it in
-words.
+meaning per sentence. `Well-3`, with a capital and a hyphen, is the name
+of one thing; its label is how the notebook will write it in words. The
+sentence leaves out the unit; you know that 18 is parts per billion.
 
 The note stays in the usual colour. It is not ACE (ACE has only the
 present tense), so it stays prose, and a dim line at the cursor says
 where the reading stopped:
 
-    prose: not ACE, it stops at Buran <> flew once, unmanned, on 15 November 1988.
+    prose: not ACE, it stops at The lab <> found 18 parts per billion in Well 3 in March.
 
 Nothing is wrong: most of a notebook is prose. Only short, plain
 sentences such as the first become facts.
@@ -148,32 +160,32 @@ inspector: it shows what is known about the item the cursor is on, and
 follows the cursor. Here it shows, under `READ AS`, what the notebook
 read, in Prolog, the language it reasons in:
 
-    fact  date(buran_flight, 1988)
-    fact  label(buran_flight, "Buran's flight")
+    fact  lead(well_3, 18)
+    fact  label(well_3, "Well 3")
 
 You need not read Prolog. It is there so you can see that the notebook
 understood you. Press Down to go back to the note.
 
-### 3. A claim, and a rule that catches it
+### 3. A claim, and the rules that catch it
 
 *Why: notes mix what you checked with what someone told you. Here the
-notebook keeps them apart, and notices when they disagree.*
+notebook keeps them apart, and notices when they disagree, or when what
+you checked breaks a limit.*
 
-Press Enter and type what a speaker said at a talk, which you have not
-checked:
+Press Enter and type what the council said, which you have not checked:
 
-`Talk-notes says that the date of Buran-flight is 1989.`
+`Council says that the lead of Well-3 is 9.`
 
-This is a claim: what a source, Talk-notes, says. It is kept apart from
+This is a claim: what a source, Council, says. It is kept apart from
 what you believe until you adopt it. Now say what must never happen,
-one thing with two dates. Press Enter and type
+one well with two readings. Press Enter and type
 
-`Nothing has more than 1 date.`
+`Nothing has more than 1 lead.`
 
 Stop for a second. The notebook reads it as a rule, a constraint, and
 says:
 
-    constraint Nothing has more than 1 date kept: it fires on a planted violation
+    constraint Nothing has more than 1 lead kept: it fires on a planted violation
 
 Before keeping a rule, the notebook tries it on a made-up case that
 should break it (a "planted violation"). A rule that could never fire
@@ -183,13 +195,35 @@ it is kept.
 The top bar now says `1 disagreement between sources`, and under your
 fact is a finding, a line that says what the rule found there:
 
-    ? sources disagree under constraint 1.4: 1988 here; 1989 in 1.3
+    ? sources disagree under constraint 1.4: 18 here; 9 in 1.3
 
 Items are addressed by number, and each shows its address before its
 text: 1.3 is the third item under item 1, the claim, and constraint 1.4
-is the rule you just wrote. It is a disagreement, not an error, because 1989 is only a claim.
-You wrote the rule once; it now checks every date in the notebook,
-those you add later and those that arrive from documents and sources.
+is the rule you just wrote. It is a disagreement, not a constraint
+violation, because 9 is only a claim. You wrote the rule once; it now
+checks every reading in the notebook, those you add later and those
+that arrive from documents and sources.
+
+Now the limit. Say the action level in Kestrel Vale, above which the
+water must be treated, is 15 parts per billion. Press Enter and type
+
+`It is false that the lead of Well-3 is greater than 15.`
+
+and stop for a second. The notebook says
+
+`constraint It is false that the lead of Well-3 is greater than 15 kept: it fires on a planted violation`
+
+and the top bar says
+
+    1 constraint violation · 1 disagreement between sources
+
+A second, louder finding is under your fact:
+
+    ‼ breaks constraint 1.5: lead(well_3, 18) here
+
+This one is a violation: two things you believe, the reading and the
+limit, cannot both hold. Here that is the news, not a fault in your
+notes, and the finding stays until the reading or the limit changes.
 
 ### 4. Question the claim, adopt it, take it back
 
@@ -203,27 +237,29 @@ says what the mouse does there:
 
 What the screen shows stands for your notes themselves, so the mouse
 acts on them: a right-click offers what can be done with this claim.
-The keys do the same. Press Up to put the cursor on the claim. The
-inspector shows the constraint the claim's finding comes from, then
+The keys do the same. Press Up twice to put the cursor on the claim.
+The inspector shows the constraint the claim's finding comes from, then
 five questions about the claim:
 
     CLAIMS OF 1.3 · WHO SAYS THEM
 
-It shows who else claims it, `who claims the contrary`, its source, the
-source's record, and what adopting it would do:
+It shows who else claims it, `who claims the contrary` (your reading),
+its source, the source's record, and what adopting it would do:
 
-    adopting it would raise 1 violation of Nothing has more than 1 date
+    adopting it would raise 1 violation of Nothing has more than 1 lead
 
 Press **F3** to adopt the claim. It is now a belief, with its source kept.
-The top bar says `1 constraint violation · 1 disagreement between
+The top bar says `2 constraint violations · 1 disagreement between
 sources`, and a loud finding appears above the first:
 
-    ‼ breaks constraint 1.4: 1988 here; 1989 in 1.3
+    ‼ breaks constraint 1.4: 18 here; 9 in 1.3
 
 Two beliefs now conflict. Press **F4** to take the adoption back:
 `retract`, the item's last entry. The foot asks first,
 `Enter retracts it · Esc keeps it`; press Enter. The notebook says the
-adoption is retracted, and the violation is gone.
+adoption is retracted, the top bar says
+`1 constraint violation · 1 disagreement between sources` again, and
+the conflict between the beliefs is gone.
 Because the source is kept with every adoption, you can take back what
 rests on a source if it proves wrong; the adoption and its retraction
 both stay in the journal.
@@ -240,44 +276,44 @@ already typed: a supposition is a command, `suppose`, and the key saves
 you typing it. A tap keeps the line open until you press Enter. The foot
 of the screen says:
 
-    COMMAND (latched)  suppose (that) ‹text› [Talk-notes says that the date of Buran-flight is 1989.]
+    COMMAND (latched)  suppose (that) ‹text› [Council says that the lead of Well-3 is 9.]
 
 The claim under the cursor, in square brackets, is the default: what you
 type replaces it. Under it is what to do:
 
     type a statement · ? lists what may come next · Esc cancels · Enter, or tap again, offers its readings, or a world of that name if none
 
-Type `the flight was in 1989`. The foot now says:
+Type `the lead was 9`. The foot now says:
 
-    not ACE: the flight <> was in 1989. · Tab: was → is (or was → wags, was → wars) · Enter, or tap again, offers its readings
+    not ACE: the lead <> was 9. · Tab: was → is (or was → wads, was → wags) · Enter, or tap again, offers its readings
 
 That is not a mistake. `not ACE` means the sentence is not in the
 controlled English the notebook reads exactly, which has no past
 tense; Tab would mend it by changing a word. Leave it as it is, and
 press Enter. The notebook reads your sentence against the facts
-instead, finds the date it is about, and asks:
+instead, finds the reading it is about, and asks, naming the well by
+its label:
 
-    Do you mean: Suppose that the date of Buran's flight is 1989.  Enter: yes · Esc: no
+    Do you mean: Suppose that the lead of Well 3 is 9.  Enter: yes · Esc: no
 
 Press Enter. A second world opens beside the actual one, row for row:
 
-    WORLD · SUPPOSE THE FLIGHT WAS IN 1989
+    WORLD · SUPPOSE THE LEAD WAS 9
 
-and the top bar says `worlds actual | suppose: the flight was in 1989`.
+and the top bar says `worlds actual | suppose: the lead was 9`.
 The supposed world's first row is what it supposes, as the notebook
-reads it: `supposed: date(buran_flight, 1989)`.
+reads it: `supposed: lead(well_3, 9)`.
 
-In the supposed world your 1988 fact is set aside, so the rule holds;
-the notebook says `set aside in this world: 1.1`. Item 1.1 also states
-the flight's label, which stays, so its row is not struck through; it is
-marked `(1.1 set aside here: date(buran_flight, 1988))`, the fact set
-aside, as the notebook reads it. Under the rule the
-supposed world counts `0 violations, 0 disagreements`, then
-`1.1 set aside here`; the actual world, beside it, still counts
-`1 disagreement`. A count or a row that differs between the worlds is
-bold and underlined. Your actual world is
-untouched. In part D you will compute a sentence from the dates, which
-each world would show its own way.
+In the supposed world the lab's 18 is set aside, so neither rule is
+broken; the notebook says `set aside in this world: 1.1`. Item 1.1 also
+states the well's label, which stays, so its row is not struck through;
+it is marked `(1.1 set aside here: lead(well_3, 18))`, the fact set
+aside, as the notebook reads it. Under each rule the supposed world
+counts `0 violations, 0 disagreements`; the actual world, beside it,
+still counts `1 disagreement` under the first and
+`1 violation, 0 disagreements` under the limit. A count or a row that
+differs between the worlds is bold and underlined. Your actual world is
+untouched.
 
 While a supposition is open, the foot says how to leave it:
 
@@ -290,7 +326,7 @@ something aside, here the world, and `adopt` holds it, as F3 held the
 claim. You are back in the actual world. The supposition stays in the
 journal; the notebook says so: `it stays in the journal`. (`adopt world`
 would instead make the supposed world the actual one, and `go actual`
-would leave it open, to return to with `go world the flight was in 1989`.)
+would leave it open, to return to with `go world the lead was 9`.)
 Next time, there
 are quicker ways: F9 dismisses a supposed world at once, as the foot
 says; a command the foot suggests is a click, so you can click `dismiss
@@ -314,45 +350,45 @@ check both.*
 
 Run the command
 
-`import document docs/tutorial/draft/essay.md`
+`import document docs/tutorial/draft/story.md`
 
 (the path is from the repository, where `make run` started; Word,
 OpenDocument, LaTeX and HTML documents import the same way). The
-notebook says `imported essay.md: 6 items; losses: none`, and the essay
+notebook says `imported story.md: 6 items; losses: none`, and the story
 is in your outline, its headings as levels:
 
-    ▼ 2. How Buran’s flight software was reviewed
+    ▼ 2. Lead in Kestrel Vale
 
-The last item says `Two teams reviewed the flight software.`
+The last item says `The council said the water was safe.`
 
-### 7. A co-author's revision
+### 7. An editor's revision
 
-*Why: when a co-author sends a new version, you want to see each change
+*Why: when someone sends a new version, you want to see each change
 and choose, not just receive the new text.*
 
-Your co-author has revised the essay. Import their version, under the
+Your editor has revised the story. Import their version, under the
 same file name:
 
-`import document docs/tutorial/revised/essay.md`
+`import document docs/tutorial/revised/story.md`
 
 The notebook compares it with what you imported before, and opens the
 changes in a world of their own, one entry each:
 
-    WORLD · REVISION OF ESSAY.MD
+    WORLD · REVISION OF STORY.MD
 
-    change 54  changed 2.2.1: “Two teams reviewed the flight software.” → “Three teams reviewed the flight software, one of them outside the programme.”
-       from the revision of essay.md
-    change 55  added: “Each team wrote its findings in the DRAKON language.”
-       from the revision of essay.md
+    change 60  changed 2.2.1: “The council said the water was safe.” → “The council has shown that the water is safe.”
+       from the revision of story.md
+    change 61  added: “The council will test every well again in June.”
+       from the revision of story.md
 
-Say your own sources name two teams. Dismiss that change: right-click it,
-and the menu offers `dismiss this change`; or run, by its number,
-`dismiss change 54`. The foot of the screen says
+The council said the water was safe; it has shown nothing. Dismiss that
+change: right-click it, and the menu offers `dismiss this change`; or
+run, by its number, `dismiss change 60`. The foot of the screen says
 `nothing depends on it · Enter dismisses it · Esc keeps it`; press Enter,
-and it says `dismissed change 54` and what the change did. Then run
-`adopt world` to keep the rest. The essay keeps
-`Two teams reviewed the flight software.` and gains
-`Each team wrote its findings in the DRAKON language.` If your numbers
+and it says `dismissed change 60` and what the change did. Then run
+`adopt world` to keep the rest. The story keeps
+`The council said the water was safe.` and gains
+`The council will test every well again in June.` If your numbers
 differ (they count every entry, so a typo adds one), use the numbers on
 your screen.
 
@@ -361,25 +397,24 @@ your screen.
 *Why: an outline soon grows past a screen. Leap moves by what you
 remember, not by arrowing.*
 
-Hold **Right Alt** (Leap down), type `fully automatic`, and release.
-As you type, the cursor goes to the next item holding what you have
-typed so far, past the end and round to the top, and stays when you
-let go: on the chief designer's words. Left Alt leaps up; `?` while
-holding lists every match. If no item holds what you typed, Enter makes
-an item of it; when an item holds something a letter or two away, the
-first Enter only warns, and names it.
+Hold **Right Alt** (Leap down), type `exceeded the action level`, and
+release. As you type, the cursor goes to the next item holding what you
+have typed so far, past the end and round to the top, and stays when
+you let go: on the lab's report. Left Alt leaps up; `?` while holding
+lists every match. If no item holds what you typed, Enter makes an item
+of it; when an item holds something a letter or two away, the first
+Enter only warns, and names it.
 
 To see every item that holds a word, select it and run `find`. Press
-Left once, then hold Shift and press Left nine times: `automatic` is
-drawn reversed, selected. (A drag of the mouse selects too.) Run `find`:
+Left once, then hold Shift and press Left five times: `level` is drawn
+reversed, selected. (A drag of the mouse selects too.) Run `find`:
 typed alone, a command takes what is selected, so the inspector's place
 beside the outline now lists the items that hold it, numbered, under
-`MATCHES OF “automatic”`, each a click away. Typed in full,
-`find automatic` does the same. `find` also lists the items that link to
-a page, by a label or a `[[link]]` (`find #draft`), and those that a
-rule's findings mark
-(`find violations`). Run `find` alone, with nothing selected, to have
-the inspector back.
+`MATCHES OF “level”`, each a click away. Typed in full, `find level`
+does the same. `find` also lists the items that link to a page, by a
+label or a `[[link]]` (`find #draft`), and those that a rule's findings
+mark (`find violations`). Run `find` alone, with nothing selected, to
+have the inspector back.
 
 ### 9. A quotation checked
 
@@ -387,15 +422,17 @@ the inspector back.
 source says, and no one notices.*
 
 Change the quotation as a careless edit might. With the cursor on it
-(leap to `fully automatic` again if it has moved), press End, erase
-`fully automatic.` with Backspace, and type `automatic.` Then run
+(leap to `exceeded the action level` again if it has moved), press End,
+erase `exceeded the action level.` with Backspace, and type
+`neared the action level.` Then run
 
 `check quote`
 
 The notebook compares the item with the document it came from, as it
 was imported, and says `quote check: misquoted`. Put the words back:
-leap to `landing was automatic`, press End, erase `automatic.` and type
-`fully automatic.`, and run `check quote` again: `quote check: quoted`.
+leap to `neared the action level`, press End, erase
+`neared the action level.` and type `exceeded the action level.`, and
+run `check quote` again: `quote check: quoted`.
 
 (`check source`, on an item that states a paper's DOI, asks Crossref
 whether the paper exists, is what you claim, or has been retracted. It
@@ -406,26 +443,26 @@ needs the network, so this tutorial does not run it.)
 *Why: a note is worth more beside what it is about, and you want to get
 there and back without losing your place.*
 
-With the cursor on the chief designer's words, press End, then Enter,
-for a new item after them, and type `Check this against [[How`. While
-the text cursor is in an open `[[`, a dim line under the item lists the
-items whose names fit what you have typed:
+With the cursor on the lab's report, press End, then Enter, for a new
+item after it, and type `Check this against [[Lead`. While the text
+cursor is in an open `[[`, a dim line under the item lists the items
+whose names fit what you have typed:
 
-    [[ How Buran’s flight software was reviewed · Tab completes
+    [[ Lead in Kestrel Vale · Tab completes
 
 Press Tab: the name is completed, and the link closed with `]]`. At the
-pause the note links to the essay's heading. The right pane shows the
+pause the note links to the story's heading. The right pane shows the
 selected item's links, under its address:
 
     LINKS OF 2.1.3
     link →
-      2. How Buran’s flight software was reviewed  1
+      2. Lead in Kestrel Vale  1
 
 Run `go link 1` (or click that line). The cursor goes to the heading,
 and the inspector lists your note among the items that link to it:
 
     link this ←
-      2.1.3. Check this against [[How Buran’s flight software was reviewed]]  1
+      2.1.3. Check this against [[Lead in Kestrel Vale]]  1
 
 Press **F7** (`go back`; a mouse's back button does the same): the
 cursor returns to your note. F8 (`go forward`) goes forward again.
@@ -459,20 +496,23 @@ changes, and a what-if sits beside the original.*
 
 ### 11. Boxes, rules and a question
 
-Leap to `nothing has` (the rule of part A), press Enter for a new item,
-and Shift-Tab to bring it to the top level. Type `Budget`. Press Enter,
-then Tab to put the new item under Budget, and write one sentence per
-item, pressing Enter between them:
+Say the council has a fund for the fix, and you are costing it, in
+thousands: the repair of Well 3, and a survey of the other wells.
 
-- `The income is 2000.`
-- `The rent is 1200.`
-- `The food is 400.`
-- `If the rent is X and the food is Y then the cost is X + Y.`
-- `If the income is X and the cost is Y then the rest is X - Y.`
+Leap to `greater than 15` (the limit of part A), press Enter for a new
+item, and Shift-Tab to bring it to the top level. Type `Budget`. Press
+Enter, then Tab to put the new item under Budget, and write one
+sentence per item, pressing Enter between them:
+
+- `The fund is 2000.`
+- `The repair is 1200.`
+- `The survey is 400.`
+- `If the repair is X and the survey is Y then the cost is X + Y.`
+- `If the fund is X and the cost is Y then the rest is X - Y.`
 - `What is the rest?`
 
-Stop for a second. Every item turns cyan. "The income", with no owner,
-is a box: a value with a name. The cost and the rest are not boxes you
+Stop for a second. Every item turns cyan. "The fund", with no owner, is
+a box: a value with a name. The cost and the rest are not boxes you
 set; rules compute them. The question is answered on the line under it:
 
     → 400
@@ -486,58 +526,64 @@ answered (`find What is the cost?` does the same). The foot says
 
 ### 12. Rules between the boxes
 
-Spending must not exceed income, and a box holds one value. Press Enter
-and type
+The cost must not exceed the fund, and a box holds one value. Press
+Enter and type
 
-`It is false that the cost is greater than the income.`
+`It is false that the cost is greater than the fund.`
 
 and stop for a second. As in step 3, it is tried on a made-up case
 before it is kept:
 
-    constraint It is false that the cost is greater than the income kept: it fires on a planted violation
+    constraint It is false that the cost is greater than the fund kept: it fires on a planted violation
 
 Press Enter, type `Nothing has more than 1 value.` and stop. The
 notebook says
 `constraint Nothing has more than 1 value kept: it fires on a planted violation`.
-It says of boxes what step 3 said of dates.
+It says of boxes what step 3 said of readings.
 
 ### 13. Change a value
 
-To change a value, change its sentence. Leap to `food is 4`, press End,
-erase `400.` with Backspace, type `900.`, and stop for a second. The old
-food value is taken back and the new one read. The answer follows,
-`→ -100`, and the top bar says `1 constraint violation · 1 disagreement
-between sources` (the disagreement is part A's), with a finding under
-each box involved. The notebook does not choose how to repair it (lower
-the rent? the food?); that is yours. Leap to `food is 9`, and in the
-same way make it `500.` Now `→ 300`, and the violation is gone.
+To change a value, change its sentence. Leap to `survey is 4`, press
+End, erase `400.` with Backspace, type `900.`, and stop for a second.
+The old survey value is taken back and the new one read. The answer
+follows, `→ -100`, and the top bar says
+`2 constraint violations · 1 disagreement between sources` (the
+disagreement, and the reading over the limit, are part A's), with a
+finding under each box involved. The notebook does not choose how to
+repair it (a cheaper repair? a smaller survey?); that is yours. Leap to
+`survey is 9`, and in the same way make it `500.` Now `→ 300`, and the
+top bar says `1 constraint violation · 1 disagreement between sources`:
+the budget's violation is gone, and part A's remain.
 
 ### 14. What if
 
-Tap Left Ctrl, type `rent is 1600`, and press Enter. A statement typed
-with no command first is supposed, as Super supposes one (step 5); the
-foot says so, `no command, so read as a statement`, before you press
-Enter. The notebook asks:
+Say a contractor quotes 1600 for the repair. Tap Left Ctrl, type
+`repair is 1600`, and press Enter. A statement typed with no command
+first is supposed, as Super supposes one (step 5); the foot says so,
+`no command, so read as a statement`, before you press Enter. The
+notebook asks:
 
-    Do you mean: Suppose that the rent is 1600.  Enter: yes · Esc: no · Tab next reading
+    Do you mean: Suppose that the repair is 1600.  Enter: yes · Esc: no · Tab next reading
 
-Tab would show the other reading; this first one is right. Press Enter. The two worlds are
-shown side by side, row for row. In the supposed one the old rent is
-struck through and marked `(2.2 set aside here)`, the answer is
-`→ -100`, and the cost rule counts `1 violation`. The notebook says:
+Tab would show the other reading; this first one is right. Press Enter.
+The two worlds are shown side by side, row for row. In the supposed one
+the old repair is struck through and marked `(2.2 set aside here)`, the
+answer is `→ -100`, and the cost rule counts
+`1 violation, 0 disagreements`. The notebook says:
 
-    supposed; set aside in this world: 2.2; left for you: 1 violation of It is false that the cost is greater than the income
+    supposed; set aside in this world: 2.2; left for you: 1 violation of It is false that the cost is greater than the fund
 
-The old rent is set aside, because a box holds one value. Income and
-food stay: with them, the new rent breaks the cost rule, but any of the
-three could be the one to change, so the notebook leaves that to you.
+The old repair is set aside, because a box holds one value. The fund
+and the survey stay: with them, the new repair breaks the cost rule,
+but any of the three could be the one to change, so the notebook leaves
+that to you.
 
 Run `dismiss world`; the actual budget still says `→ 300`.
 
 ## D. Views, and leaving
 
-*Why: a chart drawn from your facts changes as they do, shows what
-breaks a rule, and never draws a claim you have not adopted.*
+*Why: a chart drawn from your facts changes as they do, and shows what
+breaks a rule.*
 
 ### 15. A chart of the boxes
 
@@ -546,55 +592,60 @@ Type `Spending chart`. Then run two commands, which draw it in layers, a
 mark for each answer to a query:
 
 - `show as chart`, which writes the layer `bar(x(C), y(V)) where box(C, V)`
-- `show refline(y(I)) where box(income, I)`
+- `show refline(y(I)) where box(fund, I)`
 
 The first draws a bar for each box, as high as its value; the second, a
-line across the chart at the income. (`show` alone would draw the first:
+line across the chart at the fund. (`show` alone would draw the first:
 a chart is its default.) The chart is drawn under the item,
 and the right pane says `VIEW · 2 LAYERS`. These are Prolog queries;
 docs/guide.md, § 3.3 has recipes to copy for line charts, tables, Gantt
 charts and flowcharts.
 
-Leap to `food is 5` and make it `900.` again. The food bar rises, and
-the values above the three bars, `900`, `2000` and `1200`, turn red:
-the cost rule's violation rests on the income, rent and food, and so
-does every bar. Leap to `food is 9` and
-make it `500.` to put it back.
+Leap to `survey is 5` and make it `900.` again. The survey bar rises,
+and the values above the three bars, `900`, `2000` and `1200`, turn red:
+the cost rule's violation rests on the fund, the repair and the survey,
+and so does every bar. Leap to `survey is 9` and make it `500.` to put
+it back.
 
 ### 16. A sentence, a query and a timeline
 
-Leap to `buran flew once, unmanned`, press Enter, and type a second date:
+When did the council give its figure? Say its statement was in 2023,
+and the lab's test in 2024. Leap to `the lab found 18`, press Enter, and
+type the first date:
 
-`The date of Energia-launch is 1987. The label of Energia-launch is "Energia's first launch".`
+`The date of Lab-test is 2024. The label of Lab-test is "the lab's test".`
 
-Stop for a second; it turns cyan. Press Enter and type a sentence with a
-blank, `{N:years}`, and, between backticks, the Prolog that fills it (all
-one item):
+Press Enter and type the second:
 
-`` The flight came {N:years} after Energia's first launch. `date(buran_flight, B), date(energia_launch, E), N is B - E` ``
+`The date of Council-statement is 2023. The label of Council-statement is "the council's statement".`
+
+Stop for a second; both turn cyan. Press Enter and type a sentence with
+a blank, `{N:years}`, and, between backticks, the Prolog that fills it
+(all one item):
+
+`` The council spoke {N:years} before the lab's test. `date(lab_test, T), date(council_statement, S), N is T - S` ``
 
 The part in backticks is a query: it finds the two dates and their
 difference. Stop for a second. The item now shows text computed from
 the facts:
 
-    The flight came a year after Energia's first launch. [derived]
+    The council spoke a year before the lab's test. [derived]
 
-If a date changes, the sentence changes with it; in a supposition, each
-world shows its own. Prolog in backticks is how to say what controlled
-English cannot; a fact, a rule or a constraint can be written that way
-too. To run a query once, run `` find `date(E, Y)` ``. It finds every
-date the notebook believes, and says:
+The council's 9 is older than the lab's 18: a question to put to the
+council. If a date changes, the sentence changes with it; in a
+supposition, each world shows its own. Prolog in backticks is how to
+say what controlled English cannot; a fact, a rule or a constraint can
+be written that way too. To run a query once, run `` find `date(E, Y)` ``.
+It finds every date the notebook believes, and says:
 
-    2 answers: E = buran_flight, Y = 1988 · E = energia_launch, Y = 1987
+    2 answers: E = lab_test, Y = 2024 · E = council_statement, Y = 2023
 
-Press Enter, type `Timeline of the programme`, then run:
+Press Enter, type `Timeline of the story`, then run:
 
 `show tick(x(Y), text(L)) where date(E, Y), label(E, L)`
 
 Each event is a tick on a line of years, labelled in words:
-`Energia's first launch` in 1987, then `Buran's flight` in 1988. The
-talk notes' 1989 is not drawn: it is a claim, not a belief, and a view
-draws beliefs.
+`the council's statement` in 2023, then `the lab's test` in 2024.
 
 ### 17. Leave
 
