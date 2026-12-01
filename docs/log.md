@@ -2265,6 +2265,30 @@ a statement over 4 1409 to 1412, test functions 1476 to 1478, Markdown
 sections over 4 27 to 27. And 148b97e was committed without the full
 suite run; 8019bbb ran it.
 
+### A key that changes what a rule reads (1 December 2026)
+
+The author asked for the gap in the timing test fixed first. The test
+now types a sentence that dates one of the 10,000 events again, and
+times the pause that reads it and the Ctrl+Z that takes it back
+(034a1d4); it failed, at 248.5 and 218.7 ms. Two changes since:
+
+1. A rule's body compiled once for an evaluation, not for each solution
+   (3954850): in SWI-Prolog alone, the rule read again after a date
+   changed went from a median of 72.7-75.7 ms to 47.7-52.5 ms. The test
+   still failed, at 227-263 ms.
+2. Reasoning in the background (81ee281), by the author's decision of
+   two ways offered, both, in order: this first, and reasoning made
+   incremental next. A key draws at once and its findings follow; the
+   test holds keys to 0.1 s and findings to 1 s. Three runs: keys worst
+   61.9-67.8 ms, findings worst 163-207 ms. On quitting the memex waits
+   for the answer, as the window test found a violation not recorded
+   when the user quit at once.
+
+Tests: 1249 passed, 0 failed, 5 ignored; make test-window 0 failed.
+
+A correction: 3954850 gives Prolog predicates as 220 to 224; the
+measure gives 220 to 222.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
