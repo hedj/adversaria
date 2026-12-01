@@ -47,6 +47,9 @@ pub struct Reasoning {
     /// Where the journal was when reasoning last ran: its tip and its
     /// length.
     pub(crate) at: Option<(u64, usize)>,
+    /// Whether reasoning in the background is under way, so that what is
+    /// shown is of the place before (crate::background).
+    pub waiting: bool,
     /// The current world's unlinked mentions, kept to follow its changes.
     pub(crate) mentions: Mentions,
     /// The current world's words for the parser, and where the journal

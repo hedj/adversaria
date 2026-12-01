@@ -243,6 +243,9 @@ Without the sealer, entries are written but not sealed until a sealer runs.
   suppose: …`, or, for a world supposed in a supposed world, `worlds
   suppose: … | suppose: …`), and how many other worlds are open, if any
   are (`· 2 more open`). On the right, a count of violations and disagreements.
+  After a change, the notebook reasons in the background, so keys never
+  wait for it; until it is done the right side starts with `reasoning…`,
+  and the findings shown are those from before the change.
   In a narrow window the right side takes a row of its own. Only an
   outline takes the keys; the outline with focus has its heading
   bright, and the pane beside it, which shows links or a list, has its

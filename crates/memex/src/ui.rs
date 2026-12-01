@@ -659,8 +659,15 @@ fn more_open(app: &App) -> Option<usize> {
 }
 
 /// The top bar's right: what reasoning found, if anything.
+/// The top bar's right: what reasoning found, if anything, and, while
+/// reasoning is under way in the background, that what it shows is of the
+/// place before.
 fn top_right(app: &App) -> Line<'static> {
-    app.reason.eval[0].as_ref().map(status).unwrap_or_default()
+    let mut line = app.reason.eval[0].as_ref().map(status).unwrap_or_default();
+    if app.reason.waiting {
+        line.spans.insert(0, Span::styled("reasoning… ", dim()));
+    }
+    line
 }
 
 /// A view's panel: its layers, each presenting itself, with its entry and

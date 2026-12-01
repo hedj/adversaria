@@ -995,6 +995,8 @@ fn a_key_and_the_reasoning_it_causes_take_under_100ms_on_ten_thousand_items() {
         any < Duration::from_millis(100),
         "during the slowest step: {any:?}"
     );
+    let found = timer.worst_found;
+    assert!(found.1 < Duration::from_secs(1), "findings: {found:?}");
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -1081,8 +1083,13 @@ fn is_create(e: &format::record::Entry) -> bool {
 /// journal moved, and drawn into a 160 x 50 test terminal.
 struct Reasoned {
     term: Terminal<TestBackend>,
+    /// The thread that reasons over the world shown, as the window's.
+    bg: memex::background::Background,
     worst: (&'static str, Duration),
     times: Vec<(&'static str, Duration)>,
+    /// From each key to its findings taken in, and the slowest.
+    found: Vec<(&'static str, Duration)>,
+    worst_found: (&'static str, Duration),
     /// The slowest step of a pause, alone: what a key waits for at most.
     slowest_step: Duration,
     /// What the key pressed during a step took after the step.
@@ -1090,17 +1097,23 @@ struct Reasoned {
 }
 
 impl Reasoned {
-    /// The timer, after the world is reasoned over once, as the window
-    /// does when it opens.
+    /// The timer, after the world is reasoned over once in the background,
+    /// as the window does when it opens, untimed: its engine starts then,
+    /// and loads the 30,000 facts, which takes seconds.
     fn new(app: &mut App) -> Reasoned {
         let mut r = Reasoned {
             term: Terminal::new(TestBackend::new(160, 50)).unwrap(),
+            bg: memex::background::Background::start(|| {}),
             worst: ("none", Duration::ZERO),
             times: vec![],
+            found: vec![],
+            worst_found: ("none", Duration::ZERO),
             slowest_step: Duration::ZERO,
             after_step: Duration::ZERO,
         };
-        r.reason(app);
+        tap(app, Key::Down);
+        app.reason_in_background(&mut r.bg);
+        assert!(app.wait_for_background(&mut r.bg), "the background answers");
         r
     }
 
@@ -1125,21 +1138,30 @@ impl Reasoned {
             .unwrap_or_default()
     }
 
-    /// Reason again if the journal moved, as the window's draw does.
-    fn reason(&mut self, app: &mut App) {
-        app.reason_if_moved();
-        assert!(app.reason.eval[0].is_some(), "{}", app.session.message);
-    }
-
-    /// An action, then reasoning and drawing, timed under a name; how
-    /// long they took.
+    /// An action, then the ask for reasoning in the background if it
+    /// moved the journal, and drawing, as the window does, timed under a
+    /// name; how long they took. Then, timed from the same start, the
+    /// findings it asked for, taken in.
     fn time(&mut self, app: &mut App, name: &'static str, act: impl FnOnce(&mut App)) -> Duration {
         let t = Instant::now();
         act(app);
-        self.reason(app);
+        app.reason_in_background(&mut self.bg);
         self.term.draw(|f| memex::ui::draw(f, app)).unwrap();
-        self.note(name, t.elapsed());
-        t.elapsed()
+        let took = t.elapsed();
+        self.note(name, took);
+        if app.wait_for_background(&mut self.bg) {
+            self.note_found(name, t.elapsed());
+        }
+        assert!(app.reason.eval[0].is_some(), "{}", app.session.message);
+        took
+    }
+
+    /// From a key to its findings, under its name, and the slowest so far.
+    fn note_found(&mut self, name: &'static str, took: Duration) {
+        self.found.push((name, took));
+        if took > self.worst_found.1 {
+            self.worst_found = (name, took);
+        }
     }
 
     /// A time taken, under a name, and the worst so far.
@@ -1242,9 +1264,16 @@ impl Reasoned {
             .collect();
         let (name, worst) = self.worst;
         let (step, after) = (self.slowest_step, self.after_step);
+        let (found_name, found_worst) = self.worst_found;
+        let found: Vec<String> = self
+            .found
+            .iter()
+            .map(|(n, d)| format!("{n} {d:.1?}"))
+            .collect();
         format!(
-            "10,000 dated items and a rule: replayed in {opened:?}; worst {worst:?} ({name}); slowest pause step {step:.1?}, and a key after its step {after:.1?}; each, with reasoning and drawing: {}",
-            each.join(", ")
+            "10,000 dated items and a rule: replayed in {opened:?}; worst {worst:?} ({name}); slowest pause step {step:.1?}, and a key after its step {after:.1?}; each, with its ask and drawing: {}; findings, worst {found_worst:?} ({found_name}), each from its key: {}",
+            each.join(", "),
+            found.join(", ")
         )
     }
 }

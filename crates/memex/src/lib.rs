@@ -4,6 +4,7 @@
 pub mod ace;
 pub mod actions;
 pub mod app;
+pub mod background;
 pub mod bullets;
 pub mod checks;
 pub mod config;

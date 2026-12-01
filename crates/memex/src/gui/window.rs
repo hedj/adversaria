@@ -8,6 +8,7 @@ use super::cells::Cells;
 use super::input::{Drag, KeyPress, map_key};
 use super::paint::{cell_size, paint};
 use crate::app::{App, Event, Mode};
+use crate::background::Background;
 use crate::config::Config;
 use crate::serve::Listener;
 use crate::ui::{self, Presentations};
@@ -23,7 +24,9 @@ use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::window::{Window, WindowId};
 
 /// Run the memex on a journal directory until the user quits; then write
-/// what is pending and read what waits to be read.
+/// what is pending, read what waits to be read, and reason over where the
+/// journal is, waiting for the background, so that what reasoning finds
+/// is recorded before the memex ends (the measures report counts it).
 pub fn run(dir: &Path, config: Config) -> Result<(), String> {
     let mut app = App::open(dir).map_err(|e| e.to_string())?;
     app.start_parser();
@@ -33,6 +36,7 @@ pub fn run(dir: &Path, config: Config) -> Result<(), String> {
         .build()
         .map_err(|e| format!("no window: {e}"))?;
     let proxy = event_loop.create_proxy();
+    let reasoned = proxy.clone();
     let wake = move || {
         let _ = proxy.send_event(Heard);
     };
@@ -40,9 +44,14 @@ pub fn run(dir: &Path, config: Config) -> Result<(), String> {
     let listener = Listener::bind(dir, wake)
         .map_err(|why| eprintln!("memex: no language server: {why}"))
         .ok();
-    let mut memex = Memex::new(app, config, listener);
+    let background = Background::start(move || {
+        let _ = reasoned.send_event(Heard);
+    });
+    let mut memex = Memex::new(app, config, listener, background);
     event_loop.run_app(&mut memex).map_err(|e| e.to_string())?;
     memex.app.idle();
+    memex.app.reason_in_background(&mut memex.background);
+    memex.app.wait_for_background(&mut memex.background);
     match memex.window {
         WindowState::Failed(why) => Err(why),
         _ => Ok(()),
@@ -50,17 +59,20 @@ pub fn run(dir: &Path, config: Config) -> Result<(), String> {
 }
 
 /// The memex at work in its window: the app, what keys and clicks mean,
-/// what is drawn and where it can be clicked, the window, and the editors
-/// that reach it as a language server.
+/// what is drawn and where it can be clicked, the window, the editors
+/// that reach it as a language server, and the thread that reasons over
+/// the worlds shown.
 struct Memex {
     app: App,
     input: Input,
     screen: Screen,
     window: WindowState,
     listener: Option<Listener>,
+    background: Background,
 }
 
-/// An editor said something to the memex as a language server.
+/// An editor said something to the memex as a language server, or the
+/// thread that reasons has an answer.
 struct Heard;
 
 /// The window: not yet opened, open with what draws on it, or failed to
@@ -215,7 +227,7 @@ struct Gfx {
 }
 
 impl Memex {
-    fn new(app: App, config: Config, listener: Option<Listener>) -> Memex {
+    fn new(app: App, config: Config, listener: Option<Listener>, background: Background) -> Memex {
         let input = Input {
             config,
             shift: false,
@@ -228,6 +240,7 @@ impl Memex {
             screen: Screen::new(),
             window: WindowState::Unopened,
             listener,
+            background,
         }
     }
 
@@ -434,7 +447,8 @@ impl ApplicationHandler<Heard> for Memex {
         }
     }
 
-    /// An editor said something: answer it, then show what changed.
+    /// An editor said something, or the thread that reasons answered:
+    /// answer the editor, take the answer in, then show what changed.
     fn user_event(&mut self, _: &ActiveEventLoop, _: Heard) {
         if let Some(listener) = self.listener.as_mut() {
             listener.serve(&mut self.app);
@@ -527,11 +541,12 @@ impl ApplicationHandler<Heard> for Memex {
 }
 
 impl Memex {
-    /// After an action: reason again if it moved the journal, recording
-    /// what reasoning found, tell the editors what changed, then ask for a
-    /// frame that shows it.
+    /// After an action, or an answer: take in what reasoning found, if it
+    /// came, recording it, and ask for reasoning in the background if the
+    /// journal moved, without waiting; tell the editors what changed, then
+    /// ask for a frame that shows it.
     fn acted(&mut self) {
-        self.app.reason_if_moved();
+        self.app.reason_in_background(&mut self.background);
         if let Some(listener) = self.listener.as_mut() {
             listener.refresh(&self.app);
         }

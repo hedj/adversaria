@@ -3,8 +3,10 @@
 //! changes the journal's content; it is computed from it.
 
 use crate::app::{App, PaneKind};
+use crate::background::{Asked, Background, Found, Place};
 use crate::engine::{Engine, told};
 use crate::notebook::Notebook;
+use crate::outline::Outline;
 use crate::reason::{Suggestion, WorldEval};
 use crate::world::World;
 use format::bodies::{Common, Observed, Offer, View};
@@ -34,6 +36,89 @@ impl App {
             self.session.message = e;
         }
         true
+    }
+
+    /// Reason over the worlds shown in the background, as the window does
+    /// after each event (crate::background): take in what was found, if it
+    /// has come; then, if the journal moved since the place last reasoned
+    /// over or asked about, ask about where it is now. Nothing here waits.
+    pub fn reason_in_background(&mut self, bg: &mut Background) {
+        if let Some(found) = bg.take() {
+            self.take_in(found);
+        }
+        let now = self.notebook.journal_at();
+        if bg.waiting.or(self.reason.at) != Some(now) {
+            self.ask_background(bg, now);
+        }
+        self.reason.waiting = bg.waiting.is_some();
+    }
+
+    /// Wait for what the background finds at the place last asked about,
+    /// and take it in, as the window would when it came; whether anything
+    /// was waited for. For tests, and for timing.
+    pub fn wait_for_background(&mut self, bg: &mut Background) -> bool {
+        let found = bg.wait();
+        let came = found.is_some();
+        found.into_iter().for_each(|f| self.take_in(f));
+        self.reason.waiting = bg.waiting.is_some();
+        came
+    }
+
+    /// Ask the background about the worlds shown, at a place.
+    fn ask_background(&mut self, bg: &mut Background, at: Place) {
+        match self.shown_worlds() {
+            Ok(worlds) => bg.ask(Asked { at, worlds }),
+            Err(why) => {
+                self.session.message = why;
+                self.reason.at = Some(at);
+            }
+        }
+    }
+
+    /// The worlds shown, each with an outline of its own, to send.
+    fn shown_worlds(&self) -> Result<Vec<World<'static>>, String> {
+        let heads = self.reason.shown_heads(self.notebook.tip);
+        let outline = |k: usize, head: u64| match k {
+            0 => self.notebook.outline.clone(),
+            _ => self.notebook.outline_at(head),
+        };
+        let worlds = heads.into_iter().enumerate();
+        worlds
+            .map(|(k, head)| owned_world(&self.notebook, head, outline(k, head)))
+            .collect()
+    }
+
+    /// Take in what the background found, unless reasoning here found
+    /// something at a later place since: what reasoning shows; and, if the
+    /// journal is still where it was asked about, what follows from it.
+    fn take_in(&mut self, found: Found) {
+        if self.reason.at.is_some_and(|at| at.1 > found.at.1) {
+            return;
+        }
+        match found.evals {
+            Ok(evals) => {
+                let mut each = evals.into_iter();
+                self.reason.eval = [each.next(), each.next()];
+            }
+            Err(why) => self.session.message = why,
+        }
+        let mut all = found.suggestions.unwrap_or_else(|why| {
+            self.session.message = why;
+            vec![]
+        });
+        self.reason.mentions.update(&self.notebook.outline);
+        all.extend(self.reason.mentions.suggestions(&self.notebook.outline));
+        all.sort_by_key(|s| std::cmp::Reverse(s.score));
+        self.reason.suggestions.set(all);
+        if found.at != self.notebook.journal_at() {
+            self.reason.at = Some(found.at);
+            return;
+        }
+        self.after_evaluation();
+        if let Err(why) = self.refresh_preview() {
+            self.session.message = why;
+        }
+        self.reason.at = Some(self.notebook.journal_at());
     }
 
     fn reason_over_worlds(&mut self) -> Result<(), String> {
@@ -232,6 +317,18 @@ fn adoption_preview(raised: &[String]) -> String {
 
 /// The world at a head, for engine k. The current world's (k = 0) outline
 /// is the notebook's own, borrowed; another world's is replayed.
+/// A world at a head, with an outline of its own, to send to another
+/// thread.
+fn owned_world(notebook: &Notebook, head: u64, outline: Outline) -> Result<World<'static>, String> {
+    let facts = notebook.facts_in(head, &outline)?;
+    Ok(World {
+        facts,
+        outline: Cow::Owned(outline),
+        import: notebook.import_on(head),
+        at: notebook.entry_count(),
+    })
+}
+
 fn world_of(notebook: &Notebook, k: usize, head: u64) -> Result<World<'_>, String> {
     let outline = match k {
         0 => Cow::Borrowed(&notebook.outline),
