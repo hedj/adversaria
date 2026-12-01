@@ -164,9 +164,9 @@ fn the_guides_rule_its_sentence_and_its_named_constraint_work_as_items() {
         .collect();
     let mut r = support::Room::new("guide-items");
     let mut items: Vec<&str> = vec![
-        "The rent is 1200.",
-        "The food is 900.",
-        "The income is 2000.",
+        "The repair is 1200.",
+        "The survey is 900.",
+        "The fund is 2000.",
     ];
     items.extend(lines.iter().map(String::as_str).filter(|l| !l.is_empty()));
     r.items(&items);
@@ -174,7 +174,7 @@ fn the_guides_rule_its_sentence_and_its_named_constraint_work_as_items() {
     r.app.evaluate().unwrap();
     assert!(r.shows("Spent: 2100"), "{:#?}", r.lines());
     assert!(
-        r.shows("Within income"),
+        r.shows("Within the fund"),
         "the constraint, by the prose before it: {:#?}",
         r.lines()
     );

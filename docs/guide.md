@@ -34,15 +34,15 @@ For writing and organising notes. Type; Enter makes a new item, Tab and Shift+Ta
 
 #### Statement (first day)
 
-For saying what the notebook can reason with. Write a sentence in an item: `The rent is 1200.` It turns cyan when it is read; the inspector shows what it was read as. What controlled English cannot say is written in Prolog between backticks.
+For saying what the notebook can reason with. Write a sentence in an item: `The repair is 1200.` It turns cyan when it is read; the inspector shows what it was read as. What controlled English cannot say is written in Prolog between backticks.
 
 #### Claim (first day)
 
-For keeping what a source says apart from what you hold. Write `Talk-notes says that the date of Buran-flight is 1989.`; `adopt` it (F3) to hold it, `retract` the adoption (F4); `dismiss` a suggestion, which is a claim the notebook makes.
+For keeping what a source says apart from what you hold. Write `Council says that the lead of Well-3 is 9.`; `adopt` it (F3) to hold it, `retract` the adoption (F4); `dismiss` a suggestion, which is a claim the notebook makes.
 
 #### Finding (first day)
 
-For noticing a conflict when it arrives. Write a constraint once, `Nothing has more than 1 date.`; each break is a finding, a line under the items involved.
+For noticing a conflict when it arrives. Write a constraint once, `Nothing has more than 1 lead.`; each break is a finding, a line under the items involved.
 
 #### World (first day)
 
@@ -50,7 +50,7 @@ For trying "what if?" without changing what you hold. `suppose` (the Super key);
 
 #### Link
 
-For connecting items, and grouping them. `[[Buran flight]]` in an item's text links it to the page of that name, and `#draft`, a label, is the same link, for a word in running text. A page is the item of its name; with none it is made of what links to it. `link to 9 as cites` links by command, with a kind. The inspector shows an item's links both ways, and its pages; `find #draft` lists what links to a page, and a page one item alone links to addresses it: `go draft`.
+For connecting items, and grouping them. `[[Well 3]]` in an item's text links it to the page of that name, and `#draft`, a label, is the same link, for a word in running text. A page is the item of its name; with none it is made of what links to it. `link to 9 as cites` links by command, with a kind. The inspector shows an item's links both ways, and its pages; `find #draft` lists what links to a page, and a page one item alone links to addresses it: `go draft`.
 
 #### Entry
 
@@ -97,11 +97,11 @@ dated. The memex itself never sees the key.
 
 Notes mix what you checked with what someone told you; these keep them
 apart. A fact is a statement the notebook can check and compute from,
-written as a short English sentence (`The date of Buran-flight is
-1988.`) and kept as a Prolog term (`date(buran_flight, 1988)`). A fact
+written as a short English sentence (`The lead of Well-3 is
+18.`) and kept as a Prolog term (`lead(well_3, 18)`). A fact
 you state is a belief. A fact from a source (a talk, a paper, Wikidata,
 an analysis, or the notebook's own suggestions) is a claim
-(`Talk-notes says that the date of Buran-flight is 1989.`). A claim
+(`Council says that the lead of Well-3 is 9.`). A claim
 becomes a belief only when you adopt it, and the adoption keeps its
 source, so what rests on a source can be found, and taken back if the
 source proves wrong.
@@ -111,18 +111,18 @@ cannot say:
 
 | Form | Example | Kind |
 | --- | --- | --- |
-| a fact | `The rent is 1200.` | a belief |
-| what a source says | `Talk-notes says that the date of Buran-flight is 1989.` | a claim |
-| if, then | `If the rent is X and the food is Y then the cost is X + Y.` | a rule |
-| what must never be | `Nothing has more than 1 date.` | a constraint |
+| a fact | `The repair is 1200.` | a belief |
+| what a source says | `Council says that the lead of Well-3 is 9.` | a claim |
+| if, then | `If the repair is X and the survey is Y then the cost is X + Y.` | a rule |
+| what must never be | `Nothing has more than 1 lead.` | a constraint |
 | a question | `What is the rest?` | answered under its item, and kept current |
-| Prolog, in backticks | `` `box(rent, 1200).` `` | as Prolog says: a fact, a `claims(Source, Fact)`, a rule `:-`, a constraint `false :- …`, a question `?- …`; with `{N}` in the text around it, the text filled from the goal |
+| Prolog, in backticks | `` `box(repair, 1200).` `` | as Prolog says: a fact, a `claims(Source, Fact)`, a rule `:-`, a constraint `false :- …`, a question `?- …`; with `{N}` in the text around it, the text filled from the goal |
 
 ### 1.4 Constraints and worlds
 
 **Constraint.** So that a conflict is found when it arrives, not months
 later, a constraint says what must never be: `Nothing has more than 1
-date.`, or in Prolog a denial, `false :- ...`. Written once, it checks
+lead.`, or in Prolog a denial, `false :- ...`. Written once, it checks
 every fact, now and later. When beliefs break it, that is a
 **violation**. When a claim and a belief, or two claims, would break it,
 that is a **disagreement between sources**. Each is a finding, shown
@@ -179,7 +179,7 @@ worth (§ 2.4, Views and checks). Every older command name still runs,
 typed whole; § 2.4 lists them with what replaces each.
 
 An **address** names an item in three forms: its number (`1.2`), the
-start of its text or a page's name (`Energia`, `draft`), or,
+start of its text or a page's name (`Budget`, `draft`), or,
 for an entry, `entry 12`.
 
 Type a verb alone, and the memex fills in what it can. The foot shows
@@ -261,8 +261,8 @@ Without the sealer, entries are written but not sealed until a sealer runs.
   are its findings: one for each constraint its facts break or disagree under,
   naming the constraint (`constraint 1.4` when an item states it, else its
   name in quotes), the item's own fact, and each other fact in the
-  conflict with where it is: `‼ breaks constraint 2.7: income 2000 here; rent
-  1200 in 2.2; food 900 in 2.3`. A
+  conflict with where it is: `‼ breaks constraint 2.7: repair 1200 here; survey
+  900 in 2.3; fund 2000 in 2.1`. A
   violation (beliefs that break a rule) is red and marked `‼`; a
   disagreement between sources (a claim against a belief or another
   claim) is amber and marked `?`. The item that states the rule has a
@@ -325,8 +325,8 @@ lists what waits for you to decide (`THE NOTEBOOK · 3 OPEN OFFERS`), the
 most pressing first: each finding, from the rule it comes from; each
 claim not adopted, from its source; a text you just wrote that the memex
 can mend; then the memex's suggestions. Each takes two rows: what it is
-and what it offers (`claim  2: the date of Buran-flight is 1989`), then,
-dim, where it came from (`from Talk-notes`). An offer takes the same two
+and what it offers (`claim  1.3: the lead of Well 3 is 9`), then,
+dim, where it came from (`from Council`). An offer takes the same two
 rows wherever it is listed. A click on one goes to its
 item or its rule, or adopts a suggestion, as a click on the thing itself
 does; a right-click offers what decides it, such as `adopt` or
@@ -587,7 +587,7 @@ name the default it takes, or end in `…` where it asks. A verb with a
 key of habit names it, as `copy it after itself  (Ctrl+C, Ctrl+V)`.
 Over an item, the foot's `right-click for:` ends with `the verbs that
 apply to it`. The offers appear in a
-menu titled with what it acts on, such as `act on “flight”` or the
+menu titled with what it acts on, such as `act on “lead”` or the
 item's text, just below the pointer (above it near the foot), so the
 row clicked stays in view. The Menu key, or Shift+F10, opens the same
 menu for the cursor's item, below it. An offer that a key runs names the key, as
@@ -721,7 +721,7 @@ Where a command takes an ADDRESS, any of these name an item:
   that links to the page, by `#draft` or by `[[draft]]`. A page two or
   more items link to addresses none of them; `go draft` lists them. The
   item labelled `#title` heads the outline;
-- the start of its text, if only one item starts that way: `Energia`.
+- the start of its text, if only one item starts that way: `Budget`.
 
 #### Editing the outline
 
@@ -746,14 +746,14 @@ Where a command takes an ADDRESS, any of these name an item:
 #### Labels
 
 A `#` at the start of a text or after a space, then a word,
-tags the item: `Buran #reusable #Soviet-space` gives `item_tag(Item,
-reusable)` and `item_tag(Item, soviet_space)` (lower case, hyphens made
+tags the item: `Well 3 #sampled #Lead-risk` gives `item_tag(Item,
+sampled)` and `item_tag(Item, lead_risk)` (lower case, hyphens made
 underscores, as the reader writes names). Tags follow the text: there is
 nothing to write or take back.
 
 A label is a link, to the page of its name: `#draft` and `[[draft]]`
 link to one page, `draft`, and so do `[[Draft]]` and, for a name of two
-words, `#buran_flight`, `[[Buran flight]]` and `[[buran-flight]]` (case
+words, `#well_3`, `[[Well 3]]` and `[[well-3]]` (case
 aside, a space and a hyphen are an underscore). A page is the item named
 so, or else the first whose text is its name; with neither, the page is
 virtual, made of the items that link to it. `find #draft` lists them, by
@@ -770,24 +770,24 @@ address's `/#anchor` are not tags.
 
 #### Links typed in text
 
-Write `[[Buran flight]]` in an item's text and,
+Write `[[Well 3]]` in an item's text and,
 at the pause, the item links to the page's item: the item named so, else
 the first whose text it is (ignoring case, with a space and a hyphen
 alike). While the text cursor is after an open
 `[[`, a dim line under the item lists the names that fit what you have
-typed (`[[ Energia · Energy launch · Tab completes`): the names that
+typed (`[[ The response · The tests · The wells · Tab completes`): the names that
 `name` gave, and the texts short enough to be names (3 to 60 characters, six
 words at most, not ending in `.`, `?` or `!`). Tab completes as far as
 they agree, and, when one fits, closes the link with `]]`. A link that names no item makes
 nothing: it links to a page of its own (§ 2.4, Labels). While the text
-cursor is in it, a dim line says `not yet items: Buran flight · adopt fix
+cursor is in it, a dim line says `not yet items: Well 3 · adopt fix
 makes them`, so that a typo is seen as it is typed, and `adopt fix` (or `make`, its old name) makes
 each at the foot of the top level and links it; one `undo` takes that back. If you make such an item yourself
 (by typing it, or with Leap and Enter), the link is made at the pause, and one `undo` takes the text and its
 links back together. A name given by `name` links at once; a name moved
 to another item takes its links with it. Take the brackets out, and the link goes. The reader reads
-the text without its brackets, so `The date of [[Buran-flight]] is
-1988.` is still a fact.
+the text without its brackets, so `The lead of [[Well-3]] is
+18.` is still a fact.
 
 #### Views and checks
 
@@ -835,7 +835,7 @@ above), so habits, journals and scripts keep working. None is listed by
 | `fact` | `fact FACT` | write the fact in an item, as a sentence or in Prolog between backticks. `fact` states it on the target |
 | `claim` | `claim FACT from SOURCE` | write `SOURCE says that …` in an item, or `` `claims("SOURCE", FACT).` ``. `claim` states it on the target |
 | `rule` | `rule HEAD :- BODY.` | write `If … then …` in an item, or the rule between backticks. A rule defines a predicate from others, usable wherever a goal is; it is refused if recursive, if a head variable is not bound by the body, or if the body calls what a definition may not |
-| `constraint` | `constraint NAME: false :- BODY.` | write the sentence in an item (`Nothing has more than 1 date.`), or `` `false :- BODY.` `` |
+| `constraint` | `constraint NAME: false :- BODY.` | write the sentence in an item (`Nothing has more than 1 lead.`), or `` `false :- BODY.` `` |
 | `derive` | `derive TEMPLATE where GOAL` | write the sentence with its blanks and, between backticks, the goal that fills them, in the item (§ 3.1) |
 | `query` | `query GOAL` | `` find `GOAL` `` |
 | `ace` | `ace SENTENCE` | shows what APE, the parser of controlled English, makes of SENTENCE: its paraphrase, or where it fails and APE's advice. Each entity of the current world is a word for it, as are the names of one-place facts (adjectives) and two-place facts (nouns) and labels of one word (§ 3.2). Typing in an item shows the same, at the cursor |
@@ -873,20 +873,20 @@ the statements it makes, and its text turns cyan. Nothing asks you to
 confirm, and nothing is written twice:
 
 ```
-The date of Buran-flight is 1988.
-Talk-notes says that the date of Buran-flight is 1989.
-The income is 2000.
-The rent is 1200.
-If the income is X and the rent is Y then the rest is X - Y.
+The lead of Well-3 is 18.
+Council says that the lead of Well-3 is 9.
+The fund is 2000.
+The repair is 1200.
+If the fund is X and the repair is Y then the rest is X - Y.
 It is false that the rest is smaller than 0.
 ```
 
 These are a fact, a claim from a source, two boxes, a rule and a
-constraint. A box is a value with a name, such as the income;
+constraint. A box is a value with a name, such as the fund;
 `Nothing has more than 1 value.` says that each box holds one, and
-`Nothing has more than 1 date.` the same of dates. With an item selected, the inspector shows, under `READ AS`,
+`Nothing has more than 1 lead.` the same of readings. With an item selected, the inspector shows, under `READ AS`,
 each statement its text was read as, in Prolog, as the memex runs it
-(`fact  date(buran_flight, 1988)`, `rule  rest(A):-box(income, B), …`),
+(`fact  lead(well_3, 18)`, `rule  rest(A):-box(fund, B), …`),
 and its tags (`tag  item_tag(12, money)`). A text read before the memex
 kept these forms shows none until its text changes. Change the text, and
 what it said is taken back and the new text read; undo takes back a
@@ -897,7 +897,7 @@ stops at …`). A text is read whole or not at all: ACE the notebook cannot
 state says `not read:` and why.
 
 Ask in English, too: `What is an animal?`, `Who swims?`, `What is the
-income?`, `Is Nemo an animal?`. After the pause, the answer is drawn
+fund?`, `Is Nemo an animal?`. After the pause, the answer is drawn
 under the question (`→ dory, nemo`, `→ yes`, or `→ none`) and changes
 as the facts do. `Which things are animals?` works too: ACE has no
 plural after "are", so the memex asks it as `Which things are an
@@ -914,9 +914,9 @@ in an item's text; the prose around it is read as any prose is. Each
 item below is one line of your outline:
 
 ```
-The flight's date: `date(buran_flight, 1988).`
-`label(buran_flight, "Buran's flight").`
-`claims("my notes, conference talk", date(buran_flight, 1989)).`
+The lab's reading: `lead(well_3, 18).`
+`label(well_3, "Well 3").`
+`claims("the council's statement", lead(well_3, 9)).`
 ```
 
 A fact is a Prolog term: an atom or a compound, with no variables.
@@ -930,7 +930,7 @@ Findings, and the marks of views, show terms as they are.
 their name:
 
 ```
-One date per event: `false :- date(E, D1), date(E, D2), D1 \= D2.`
+One reading per well: `false :- lead(W, A), lead(W, B), A \= B.`
 ```
 
 Before keeping it, the memex plants facts that should break it and checks
@@ -946,13 +946,13 @@ writes a number of years in words ("a year", "two years"). The text is
 filled from the goal's first solution only:
 
 ```
-The flight came {N:years} after Energia's first launch. `date(buran_flight, B), date(energia_launch, E), N is B - E`
+The council spoke {N:years} before the lab's test. `date(lab_test, T), date(council_statement, S), N is T - S`
 ```
 
 `derive timeline where date(E, Y)`, a form of the old command `derive`
 that a text with blanks cannot write, draws a timeline of the solutions, using
-labels where there are any: one line, such as `1987 Energia's first launch
-── 1988 Buran's flight`. Each solution must give exactly two values, an
+labels where there are any: one line, such as `2023 the council's statement
+── 2024 the lab's test`. Each solution must give exactly two values, an
 entity and then a whole-number year, in the order the goal first names
 them; any other is left out, so `date(E, Y), label(E, L)` draws nothing.
 
@@ -964,9 +964,9 @@ answer: type_error(evaluable, foo / 0))`.
 a rule, and then used like a fact:
 
 ```
-`spent(S) :- box(rent, R), box(food, F), S is R + F.`
+`spent(S) :- box(repair, R), box(survey, V), S is R + V.`
 Spent: {S} `spent(S)`
-Within income: `false :- spent(S), box(income, I), S > I.`
+Within the fund: `false :- spent(S), box(fund, F), S > F.`
 ```
 
 A rule may not be recursive, directly or through other rules (the
@@ -1016,8 +1016,8 @@ and changes nothing you believe.
 Tap Suppose (or hold it): it opens Command with `suppose ` typed, so
 `suppose` is the command and the key saves typing it. Type a statement
 in your own words, such as
-`the flight was in 1989`, and press Enter (or let go). The memex reads it against the facts it knows and offers each
-reading: `Do you mean: Suppose that the date of Buran's flight is 1989.`
+`the lead was 9`, and press Enter (or let go). The memex reads it against the facts it knows and offers each
+reading: `Do you mean: Suppose that the lead of Well 3 is 9.`
 Enter accepts; Tab shows the next reading; Esc cancels. A reading is a
 fact of the world with one whole number changed to a number you typed,
 ranked by how many of your words name its other parts; so a statement
@@ -1034,7 +1034,7 @@ command:
   your notebook's words first, then kinds of word (`a noun`, `a name`,
   `a verb`, ...), then words such as `the`, `of` and `is`. While you type
   a word, only the words it begins are shown (with the kinds of word), and
-  when one alone fits, Tab completes it (`Tab: buran_flight`);
+  when one alone fits, Tab completes it (`Tab: well_3`);
 - `not ACE:` when it cannot go on: the sentence with `<>` where parsing
   stopped, and up to three edits of one word that make it ACE or let it
   go on, your notebook's words first, such as `Tab: was → is` (ACE has
@@ -1063,19 +1063,19 @@ is believed already, it starts one with nothing changed, and says so.
 In the supposed world, each belief the supposition directly contradicts
 is set aside, in that world only: the supposition wins. A belief is
 directly contradicted when it and the supposition, and nothing else, break
-a constraint (two dates for one event; two values for one box). A
+a constraint (two readings for one well; two values for one box). A
 violation that rests on the supposition and two or more other beliefs is
 left in place, and the message names it ("left for you: 1 violation of
 …"): any of those beliefs could be given up, and which one is your
 choice. The two worlds are shown row for row: in the supposed world,
 first what it supposes, each fact as the notebook reads it ("supposed:
-date(buran_flight, 1989)"), beside blank rows; then the whole outline,
+lead(well_3, 9)"), beside blank rows; then the whole outline,
 set in by level, each item with its address, then each constraint and
 each view. In the supposed world a row
 whose facts are all set aside is struck through and says so, with its
 place ("(2.2 set aside here)"); a row that states more keeps its text and
-names the facts set aside ("(1.1 set aside here: date(buran_flight,
-1988))"); a row whose text differs is bold and underlined, with a dashed
+names the facts set aside ("(1.1 set aside here: lead(well_3,
+18))"); a row whose text differs is bold and underlined, with a dashed
 trail on the actual side. Each constraint gives both counts in both
 worlds, "0 violations, 1 disagreement", a count above zero in its
 colour, and in the supposed world a count that differs is bold and
@@ -1116,7 +1116,7 @@ constraint.
 
 A view is an item that draws something: a chart, a timeline, a grid, a
 flowchart, a tree. `show as chart` makes the item at the cursor a bar
-chart of the boxes (`The rent is 1200.` states `box(rent,
+chart of the boxes (`The repair is 1200.` states `box(repair,
 1200)`); `show as table` a table of them; `show as graph` the graph of
 your items and their links. Each writes the layers of a recipe below.
 
@@ -1186,17 +1186,17 @@ A bar chart with a limit:
 
 ```
 show bar(x(C), y(V)) where box(C, V)
-show refline(y(I)) where box(income, I)
+show refline(y(I)) where box(fund, I)
 ```
 
 A spreadsheet: boxes at places in a grid, one computed by a rule.
 
 ```
-`at(income, b, 1).`
-`at(rent, b, 2).`
+`at(fund, b, 1).`
+`at(repair, b, 2).`
 `at(left, b, 4).`
 `value(B, V) :- box(B, V).`
-`value(left, L) :- box(income, I), box(rent, R), L is I - R.`
+`value(left, L) :- box(fund, I), box(repair, R), L is I - R.`
 show cell(x(a), y(R), text(B)) where at(B, _, R)
 show cell(x(C), y(R), text(V)) where at(B, C, R), value(B, V)
 ```
@@ -1321,15 +1321,15 @@ hidden.
 **Import it again** after a co-author has revised it, under the same file
 name, and the memex compares the new version with what it imported before.
 If the revision has another name, say which document it revises by an
-item of it: `import document essay-v2.md as 2` compares it with the
+item of it: `import document story-v2.md as 2` compares it with the
 imports of the document item 2 came from, and records it as a version of
 that document, so a later import under either name finds the same
 history.
 It opens a supposed world with each change as one entry: changed text,
 added items, deleted items, and items moved under another heading (when a
 heading changes its level, for one). Each change takes the two rows of
-any offer: `change 52  changed 2.2.1: …`, then, dim, `from the revision
-of essay.md`; one dropped stays, dim, ending `(retracted)`. While the
+any offer: `change 60  changed 2.2.1: …`, then, dim, `from the revision
+of story.md`; one dropped stays, dim, ending `(retracted)`. While the
 changes fill the screen, the outline is not drawn, and keys that would
 edit it or move in it do nothing; the foot says how to leave.
 `dismiss change N` drops a change;
