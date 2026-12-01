@@ -5,9 +5,9 @@ your sources say, notices when they conflict, and lets you try "what if
 the other source is right?" side by side, without losing anything.
 
 You write notes as an outline. Short sentences in plain, controlled
-English, such as `The date of Buran-flight is 1988.` or
-`Talk-notes says that the date of Buran-flight is 1989.`, are read as
-facts and claims; a rule such as `Nothing has more than 1 date.` is
+English, such as `The lead of Well-3 is 18.` or
+`Council says that the lead of Well-3 is 9.`, are read as facts and
+claims; a rule such as `Nothing has more than 1 lead.` is
 checked whenever they change, and marks the items that break it.
 Everything else stays prose. Documents, Wikidata and analysis results
 come in as claims with their sources, until you adopt them. Every change

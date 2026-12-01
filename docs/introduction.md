@@ -16,14 +16,15 @@ is proven useful yet: answering that is what the prototype is for.
 
 ## Three uses
 
-**An essay with sources.** You write, in your outline, that Buran flew
-in 1988. A speaker said 1989; you write that too, as what the speaker
-says: `Talk-notes says that the date of Buran-flight is 1989.` You add
-one rule, `Nothing has more than 1 date.` The notebook now marks both
-items: the sources disagree. It does not decide for you. You can
-question the claim (who else says it, what would adopting it break), or
-suppose the speaker is right and see, side by side, what changes in
-your notes. The tutorial does exactly this, in its first part.
+**A story with sources.** You write, in your outline, that a lab found
+18 parts per billion of lead in a town's well. The council said 9; you
+write that too, as what the council says:
+`Council says that the lead of Well-3 is 9.` You add one rule,
+`Nothing has more than 1 lead.` The notebook now marks both items: the
+sources disagree. It does not decide for you. You can question the
+claim (who else says it, what would adopting it break), or suppose the
+council is right and see, side by side, what changes in your notes. The
+tutorial does exactly this, in its first part, in a town it invents.
 
 **A co-author's revision.** You import a draft, written in Word or
 Markdown. Your co-author sends a new version, and you import it again.
@@ -35,14 +36,14 @@ you whether a passage you quoted still appears in the document, and
 `check source` whether a paper you cite has been retracted or is not
 what you think it is.
 
-**A budget, or any small model.** "The income is 2000." "The rent is
-1200." "If the rent is X and the food is Y then the cost is X + Y." These
-are notes and a working model at once. A rule such as "It is false that
-the cost is greater than the income." is checked every time a number
-changes, and marks what breaks it. Ask "What is the rest?" and the
-answer, under the question, follows the numbers. Suppose the rent rises,
-and the old and the new budget are shown side by side; your real budget
-does not change.
+**A budget, or any small model.** "The fund is 2000." "The repair is
+1200." "If the repair is X and the survey is Y then the cost is X + Y."
+These are notes and a working model at once. A rule such as "It is
+false that the cost is greater than the fund." is checked every time a
+number changes, and marks what breaks it. Ask "What is the rest?" and
+the answer, under the question, follows the numbers. Suppose the repair
+costs more, and the old and the new budget are shown side by side; your
+real budget does not change.
 
 ## What makes it different
 
