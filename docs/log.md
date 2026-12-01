@@ -2324,6 +2324,16 @@ The tutorial test performs all 17 steps and passes. Broken on purpose
 twice, it failed both times: a quoted heading changed in the tutorial
 (`MATCHES OF “levels”`), and a sentence changed in the revised story.
 
+The guide followed in 55d7914: 62 lines, each quoted screen text taken
+from a run of a probe test (deleted after), and every sentence and
+backticked line it gives typed into a fresh notebook, where all were
+read. The guide's own test (crates/memex/tests/guide.rs) performs its
+rules in backticks; it now names the new boxes, and failed when the
+guide's constraint and rule were each broken on purpose. One quote of
+Buran stays in the guide, because the screen shows it: the hint for a
+name, "one thing by its name: John, buran_flight", a fixed string in
+crates/memex/src/ace.rs.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
