@@ -2289,6 +2289,41 @@ Tests: 1249 passed, 0 failed, 5 ignored; make test-window 0 failed.
 A correction: 3954850 gives Prolog predicates as 220 to 224; the
 measure gives 220 to 222.
 
+### The tutorial's example: lead in Kestrel Vale (1 December 2026)
+
+The author judged the Buran example of the tutorial not motivating for a
+newcomer, and asked for one that a scientist, an investigative
+journalist, an engineer and an author would each recognise. The author
+then asked for the tutorial to be rewritten with the water example: a
+lab's reading of lead in a well, a council's claim against it, a story
+about both, and a budget for the repair. The town, the council, the lab and every number
+are invented, and the tutorial says so.
+
+What changed with the example, besides the words:
+
+- Step 3 now teaches a limit as well as a rule between sources:
+  `It is false that the lead of Well-3 is greater than 15.` The lab's
+  reading breaks it, so a violation stands from part A to the end. The
+  counts the tutorial quotes in parts A and C include it.
+- Step 7's dismissed change is the editor's "has shown that the water is
+  safe" for the council's "said the water was safe": a reason to reject
+  a change that a reader can see.
+- Step 16's dates say the council's figure is a year older than the
+  lab's test. The timeline no longer shows that a claim is not drawn:
+  no claim in this story is a date. Nothing in the tutorial now shows
+  it.
+- Part C's boxes are a fund, a repair and a survey, in thousands.
+
+Measured: the tutorial has 5,397 words (wc -w), from 5,022; the growth
+is the limit in step 3, the paragraph that introduces the story, and
+the question that opens step 16 (counted by wc -w; the split among the
+three is not counted).
+
+Built in 4ca4665; the introduction and the README follow it in 915c7b4.
+The tutorial test performs all 17 steps and passes. Broken on purpose
+twice, it failed both times: a quoted heading changed in the tutorial
+(`MATCHES OF “levels”`), and a sentence changed in the revised story.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
