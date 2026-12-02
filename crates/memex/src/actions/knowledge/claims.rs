@@ -92,6 +92,7 @@ impl App {
         let mended = mended.ok_or("nothing to fix: the target's [[links]] each name an item, and it has no repair to adopt")?;
         let text: Vec<char> = mended.chars().collect();
         self.write_text(target, &text)?;
+        self.will_read(target, self.notebook.tip);
         Ok(format!("mended: “{mended}”"))
     }
 

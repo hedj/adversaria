@@ -177,6 +177,19 @@ fn an_item_not_read_offers_its_repair_and_adopt_fix_takes_it() {
 }
 
 #[test]
+fn a_mended_text_is_read() {
+    // Catches adopt fix writing the mend and leaving it unread until the
+    // next edit, so that its statements never come (found 2 December
+    // 2026, while Claude's rewrites were built on adopt fix).
+    let mut r = unread("reader-mend-read", "Nemo swim.");
+    r.command("adopt fix");
+    r.app.idle();
+    let facts = memex::store::facts(r.app.journal().entries(), r.app.notebook.tip).unwrap();
+    let shown: Vec<String> = facts.iter().map(|(_, f)| memex::reason::show(f)).collect();
+    assert!(shown.contains(&"swim(nemo)".to_string()), "{shown:?}");
+}
+
+#[test]
 fn the_right_click_offers_the_repair_too() {
     let mut r = unread("reader-item-menu", "The flight happen in 1989.");
     let at = r.find("The flight happen");
