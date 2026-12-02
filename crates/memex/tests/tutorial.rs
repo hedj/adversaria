@@ -247,19 +247,18 @@ fn a_fact_and_prose(t: &mut T) {
     t.typ("The wells");
     t.tap(Key::Enter);
     t.tap(Key::Tab);
-    t.typ("The lead of Well-3 is 18. The label of Well-3 is \"Well 3\".");
+    t.typ("The lead of Well-3 is 18 in 2024. The label of Well-3 is \"Well 3\".");
     t.tap(Key::Enter);
-    t.typ("The lab found 18 parts per billion in Well 3 in March.");
+    t.typ("The lab found 18 parts per billion in Well 3 in March 2024.");
     t.pause();
     t.look("fact and prose");
     t.shows("▼ 1. The wells");
-    t.read("The lead of Well-3 is 18.");
-    t.shows(
-        "prose: not ACE, it stops at The lab <> found 18 parts per billion in Well 3 in March.",
-    );
+    t.read("The lead of Well-3 is 18 in 2024.");
+    t.shows("prose: not ACE, it stops at The lab <> found 18 parts per billion in Well 3 in March 2024.");
     t.tap(Key::Up);
     t.shows("READ AS");
     t.shows("fact  lead(well_3, 18)");
+    t.shows("fact  holds_at(lead(well_3, 18), 2024)");
     t.shows("fact  label(well_3, \"Well 3\")");
     t.tap(Key::Down);
 }
@@ -428,16 +427,16 @@ fn a_revision_taken_in(t: &mut T) {
     t.command("import document docs/tutorial/revised/story.md");
     t.look("revision");
     t.shows("WORLD · REVISION OF STORY.MD");
-    t.shows("change 60  changed 2.2.1: “The council said the water was safe.” → “The council has shown that the water is safe.”");
+    t.shows("change 61  changed 2.2.1: “The council said the water was safe.” → “The council has shown that the water is safe.”");
     t.shows("   from the revision of story.md");
-    t.shows("change 61  added: “The council will test every well again in June.”");
-    t.right_click_on("change 60");
+    t.shows("change 62  added: “The council will test every well again in June.”");
+    t.right_click_on("change 61");
     t.shows("dismiss this change");
     t.key(Key::Escape);
-    t.command("dismiss change 60");
+    t.command("dismiss change 61");
     t.shows("nothing depends on it · Enter dismisses it · Esc keeps it");
     t.key(Key::Enter);
-    t.says("dismissed change 60");
+    t.says("dismissed change 61");
     t.command("adopt world");
     t.look("committed");
     assert_eq!(t.app.reason.world(), "actual");
@@ -545,32 +544,42 @@ fn a_what_if(t: &mut T) {
     t.shows("→ 300");
 }
 
-/// Steps 15 and 16: a chart of the boxes, and a sentence and a timeline
-/// computed from two dates.
+/// Steps 15 and 16: a chart of the boxes; then time: the council's figure
+/// given its year, a later reading, a sentence computed from the two
+/// readings, and the readings drawn over the years.
 fn part_d(t: &mut T) {
     let chart = a_chart_with_a_limit(t);
     loud_while_over_income(t, chart);
-    a_sentence_computed(t);
-    the_dates_as_a_timeline(t);
+    the_claim_given_its_time(t);
+    a_later_reading(t);
+    the_readings_over_time(t);
 }
 
-/// Step 16: a second date, a sentence computed from both, and a query.
-fn a_sentence_computed(t: &mut T) {
+/// Step 16: the council's figure given its year, in the past tense: the
+/// two readings are of different years, a change, not a disagreement.
+fn the_claim_given_its_time(t: &mut T) {
+    t.retype_end("lead of Well-3 is 9", "is 9.".len(), "was 9 in 2023.");
+    t.look("council timed");
+    t.lacks("disagreement between");
+    t.shows("1 constraint violation");
+}
+
+/// Step 16: a later reading, a sentence computed from two readings, and a
+/// query over the readings and their years.
+fn a_later_reading(t: &mut T) {
     t.hold(Quasi::LeapDown, "the lab found 18");
     t.tap(Key::Enter);
-    t.typ("The date of Lab-test is 2024. The label of Lab-test is \"the lab's test\".");
-    t.tap(Key::Enter);
-    t.typ("The date of Council-statement is 2023. The label of Council-statement is \"the council's statement\".");
+    t.typ("The lead of Well-3 is 12 in 2025.");
     t.pause();
-    t.read("The date of Lab-test is 2024.");
-    t.read("The date of Council-statement is 2023.");
+    t.read("The lead of Well-3 is 12 in 2025.");
+    t.lacks("disagreement between");
     t.tap(Key::Enter);
-    t.typ("The council spoke {N:years} before the lab's test. `date(lab_test, T), date(council_statement, S), N is T - S`");
+    t.typ("The lead of Well-3 fell by {D} from 2024 to 2025. `holds_at(lead(well_3, A), 2024), holds_at(lead(well_3, B), 2025), D is A - B`");
     t.pause();
     t.look("derived");
-    t.shows("The council spoke a year before the lab's test. [derived]");
-    t.command("find `date(E, Y)`");
-    t.says("2 answers: E = lab_test, Y = 2024 · E = council_statement, Y = 2023");
+    t.shows("The lead of Well-3 fell by 6 from 2024 to 2025. [derived]");
+    t.command("find `holds_at(lead(W, V), Y)`");
+    t.says("2 answers: W = well_3, V = 18, Y = 2024 · W = well_3, V = 12, Y = 2025");
 }
 
 /// Step 15: a chart of the boxes, with a limit: its item.
@@ -703,18 +712,19 @@ fn loud_columns(fig: &memex::view::Figure) -> Vec<usize> {
         .collect()
 }
 
-/// Step 16: the two dates as a timeline.
-fn the_dates_as_a_timeline(t: &mut T) {
+/// Step 16: the readings drawn over the years; the council's figure, a
+/// claim, is not drawn.
+fn the_readings_over_time(t: &mut T) {
     t.tap(Key::Enter);
-    t.typ("Timeline of the story");
-    t.command("show tick(x(Y), text(L)) where date(E, Y), label(E, L)");
-    t.look("timeline");
-    let tl = find(&t.app, "Timeline of the story");
-    let fig = view_of(t, tl).text().join("\n");
-    for label in ["the council's statement", "the lab's test"] {
-        in_tutorial(label);
-        assert!(fig.contains(label), "{fig}");
+    t.typ("Lead over time");
+    t.command("show line(x(Y), y(V)) where holds_at(lead(well_3, V), Y)");
+    t.look("line");
+    let item = find(&t.app, "Lead over time");
+    let fig = view_of(t, item).text().join("\n");
+    for drawn in ["18", "12", "2024", "2025"] {
+        assert!(fig.contains(drawn), "{drawn} not drawn: {fig}");
     }
+    assert!(!fig.contains("2023"), "a claim drawn: {fig}");
 }
 
 fn find(app: &App, text: &str) -> u64 {

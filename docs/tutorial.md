@@ -30,7 +30,7 @@ Left Ctrl for a command, with `?` to list and Esc to cancel; F3 to adopt
 and F4 to take back; Super to suppose. Left Ctrl with Z undoes, as Ctrl+Z
 does in any program (the right Ctrl key does not).
 Every command has one shape, a verb and then what it acts on:
-`adopt world`, `dismiss change 60`, `go link 1`, `show as chart`. Typed
+`adopt world`, `dismiss change 61`, `go link 1`, `show as chart`. Typed
 alone, a verb takes what you have selected, or the defaults the foot
 shows, and asks for what it lacks.
 
@@ -46,9 +46,10 @@ shows, and asks for what it lacks.
 - C. Boxes that compute: a small budget for the repair, written in
   sentences, that answers questions and checks itself every time a
   number changes.
-- D. Views, and leaving: the budget as a chart that shows what breaks a
-  rule, a sentence and a timeline computed from two dates, and why the
-  record is signed.
+- D. Time, views, and leaving: the budget as a chart that shows what
+  breaks a rule; the council's figure given its year, so that two
+  readings become a change, not a conflict; the readings drawn over the
+  years; and why the record is signed.
 
 The rest of the notebook, such as link types, labels as addresses and
 the view's marks, is listed where you need it: press `?` in Command, or
@@ -127,13 +128,13 @@ say, and compute from. Everything else is a note for you.*
 
 Type `The wells`, press Enter for a new item, and press Tab to put it
 under the first. Type the lab's reading of Well 3, in parts per
-billion:
+billion, with the year it was taken:
 
-`The lead of Well-3 is 18. The label of Well-3 is "Well 3".`
+`The lead of Well-3 is 18 in 2024. The label of Well-3 is "Well 3".`
 
 Press Enter and type an ordinary note:
 
-`The lab found 18 parts per billion in Well 3 in March.`
+`The lab found 18 parts per billion in Well 3 in March 2024.`
 
 Stop typing for a second. There is no Save: what you type is kept a
 second after you stop. The outline shows:
@@ -145,12 +146,14 @@ facts. It reads Attempto Controlled English (ACE), English with one
 meaning per sentence. `Well-3`, with a capital and a hyphen, is the name
 of one thing; its label is how the notebook will write it in words. The
 sentence leaves out the unit; you know that 18 is parts per billion.
+`in 2024` gives the reading its time: a reading of lead is true of a
+time, not for ever, and the notebook keeps the year beside it.
 
 The note stays in the usual colour. It is not ACE (ACE has only the
 present tense), so it stays prose, and a dim line at the cursor says
 where the reading stopped:
 
-    prose: not ACE, it stops at The lab <> found 18 parts per billion in Well 3 in March.
+    prose: not ACE, it stops at The lab <> found 18 parts per billion in Well 3 in March 2024.
 
 Nothing is wrong: most of a notebook is prose. Only short, plain
 sentences such as the first become facts.
@@ -161,6 +164,7 @@ follows the cursor. Here it shows, under `READ AS`, what the notebook
 read, in Prolog, the language it reasons in:
 
     fact  lead(well_3, 18)
+    fact  holds_at(lead(well_3, 18), 2024)
     fact  label(well_3, "Well 3")
 
 You need not read Prolog. It is there so you can see that the notebook
@@ -177,8 +181,9 @@ Press Enter and type what the council said, which you have not checked:
 `Council says that the lead of Well-3 is 9.`
 
 This is a claim: what a source, Council, says. It is kept apart from
-what you believe until you adopt it. Now say what must never happen,
-one well with two readings. Press Enter and type
+what you believe until you adopt it. It gives no year, so for all the
+notebook knows it is of the same time as the lab's. Now say what must
+never happen: one well with two readings at once. Press Enter and type
 
 `Nothing has more than 1 lead.`
 
@@ -376,16 +381,16 @@ changes in a world of their own, one entry each:
 
     WORLD · REVISION OF STORY.MD
 
-    change 60  changed 2.2.1: “The council said the water was safe.” → “The council has shown that the water is safe.”
+    change 61  changed 2.2.1: “The council said the water was safe.” → “The council has shown that the water is safe.”
        from the revision of story.md
-    change 61  added: “The council will test every well again in June.”
+    change 62  added: “The council will test every well again in June.”
        from the revision of story.md
 
 The council said the water was safe; it has shown nothing. Dismiss that
 change: right-click it, and the menu offers `dismiss this change`; or
-run, by its number, `dismiss change 60`. The foot of the screen says
+run, by its number, `dismiss change 61`. The foot of the screen says
 `nothing depends on it · Enter dismisses it · Esc keeps it`; press Enter,
-and it says `dismissed change 60` and what the change did. Then run
+and it says `dismissed change 61` and what the change did. Then run
 `adopt world` to keep the rest. The story keeps
 `The council said the water was safe.` and gains
 `The council will test every well again in June.` If your numbers
@@ -580,10 +585,11 @@ that to you.
 
 Run `dismiss world`; the actual budget still says `→ 300`.
 
-## D. Views, and leaving
+## D. Time, views, and leaving
 
 *Why: a chart drawn from your facts changes as they do, and shows what
-breaks a rule.*
+breaks a rule; and most of what you record is true of a time, not for
+ever.*
 
 ### 15. A chart of the boxes
 
@@ -607,45 +613,60 @@ the cost rule's violation rests on the fund, the repair and the survey,
 and so does every bar. Leap to `survey is 9` and make it `500.` to put
 it back.
 
-### 16. A sentence, a query and a timeline
+### 16. Time
 
-When did the council give its figure? Say its statement was in 2023,
-and the lab's test in 2024. Leap to `the lab found 18`, press Enter, and
-type the first date:
+*Why: two readings that disagree may both be right, if they were taken
+at different times. A notebook that knows the times tells a change from
+a conflict.*
 
-`The date of Lab-test is 2024. The label of Lab-test is "the lab's test".`
+The council's 9 comes from a statement of 2023, a year before the lab's
+test. Say so. Leap to `lead of Well-3 is 9`, press End, erase `is 9.`
+with Backspace, and type `was 9 in 2023.` The item now reads:
 
-Press Enter and type the second:
+    Council says that the lead of Well-3 was 9 in 2023.
 
-`The date of Council-statement is 2023. The label of Council-statement is "the council's statement".`
+A sentence in the past tense is read as the present at a past time, and
+`in 2023` gives that time. Stop for a second. The disagreement is gone:
+the top bar says `1 constraint violation` (the lab's 18, over the
+limit) and no longer `1 disagreement between sources`. A reading of
+2023 and one of 2024 are a change, not a conflict: the rule that a well
+has one reading holds at each time, not over all time. A reading with
+no time, as the council's was, may be of any time, so it still
+conflicts.
 
-Stop for a second; both turn cyan. Press Enter and type a sentence with
-a blank, `{N:years}`, and, between backticks, the Prolog that fills it
-(all one item):
+Now a later reading. Leap to `the lab found 18`, press Enter, and type
 
-`` The council spoke {N:years} before the lab's test. `date(lab_test, T), date(council_statement, S), N is T - S` ``
+`The lead of Well-3 is 12 in 2025.`
 
-The part in backticks is a query: it finds the two dates and their
-difference. Stop for a second. The item now shows text computed from
-the facts:
+It turns cyan, and nothing disagrees: 2024 and 2025 are apart. Press
+Enter and type a sentence with a blank, `{D}`, and, between backticks,
+the Prolog that fills it (all one item):
 
-    The council spoke a year before the lab's test. [derived]
+`` The lead of Well-3 fell by {D} from 2024 to 2025. `holds_at(lead(well_3, A), 2024), holds_at(lead(well_3, B), 2025), D is A - B` ``
 
-The council's 9 is older than the lab's 18: a question to put to the
-council. If a date changes, the sentence changes with it; in a
-supposition, each world shows its own. Prolog in backticks is how to
-say what controlled English cannot; a fact, a rule or a constraint can
-be written that way too. To run a query once, run `` find `date(E, Y)` ``.
-It finds every date the notebook believes, and says:
+The part in backticks is a query: `holds_at` is how the notebook keeps
+a fact's time, and the query finds the two readings by their years and
+their difference. Stop for a second. The item now shows text computed
+from the facts:
 
-    2 answers: E = lab_test, Y = 2024 · E = council_statement, Y = 2023
+    The lead of Well-3 fell by 6 from 2024 to 2025. [derived]
 
-Press Enter, type `Timeline of the story`, then run:
+If a reading changes, the sentence changes with it; in a supposition,
+each world shows its own. Prolog in backticks is how to say what
+controlled English cannot; a fact, a rule or a constraint can be written
+that way too. To run a query once, run `` find `holds_at(lead(W, V), Y)` ``.
+It finds every reading the notebook believes, with its year, and says:
 
-`show tick(x(Y), text(L)) where date(E, Y), label(E, L)`
+    2 answers: W = well_3, V = 18, Y = 2024 · W = well_3, V = 12, Y = 2025
 
-Each event is a tick on a line of years, labelled in words:
-`the council's statement` in 2023, then `the lab's test` in 2024.
+Last, draw them. Press Enter, type `Lead over time`, then run:
+
+`show line(x(Y), y(V)) where holds_at(lead(well_3, V), Y)`
+
+The readings are drawn as a line across the years, 18 in 2024 down to
+12 in 2025. The council's 9 of 2023 is not drawn: it is a claim, not a
+belief, and a view draws only what you believe. Adopt it (F3, on the
+council's item) and it would be.
 
 ### 17. Leave
 
