@@ -587,3 +587,18 @@ fn readings_at_different_times_are_a_change_not_a_disagreement() {
         same.lines_at(200, 30)
     );
 }
+
+#[test]
+fn a_sentence_in_the_past_is_read_at_a_past_time() {
+    // Catches the past tense left unread through the memex, or read as
+    // the present, with no time (docs/design.md § Time, The past tense).
+    let mut r = Room::new("time-past");
+    r.items(&["The lead of Well-3 was 18."]);
+    r.app.idle();
+    let held = facts(&r.app);
+    assert!(held.iter().any(|f| f == "lead(well_3, 18)"), "{held:?}");
+    assert!(
+        held.iter().any(|f| f == "holds_at(lead(well_3, 18), past)"),
+        "{held:?}"
+    );
+}

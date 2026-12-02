@@ -112,7 +112,7 @@ fn a_suggestion_and_a_mend_are_offers_too() {
     r.items(&[
         "Buran flight",
         "Notes on the buran flight launch",
-        "The flight was in 1989.",
+        "The flight happen in 1989.",
     ]);
     r.app.idle();
     r.app.evaluate().unwrap();
@@ -123,7 +123,7 @@ fn a_suggestion_and_a_mend_are_offers_too() {
         has("suggestion 1  link “Notes on the buran flight launch”"),
         "{shown:#?}"
     );
-    assert!(has("mend  3: “The flight is in 1989.”"), "{shown:#?}");
+    assert!(has("mend  3: “The flight happens in 1989.”"), "{shown:#?}");
 }
 
 #[test]

@@ -108,6 +108,47 @@ test(a_source_claims_the_time_with_the_fact) :-
     reads("Council says that the lead of Well-3 is 9 in 2023.",
           [claim("Council", lead(well_3, 9)), claim("Council", holds_at(lead(well_3, 9), 2023))]).
 
+test(a_past_verb_is_read_as_the_present_at_a_past_time) :-
+    % Catches the past not read, read with no time (as the present), its
+    % time put on a fact of another sentence, or an intransitive verb
+    % (with no participle in the lexicon) or a regular one left unread.
+    reads("The lead of Well-3 was 18.",
+          [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), past))]),
+    reads("Nemo swam.", [fact(swim(nemo)), fact(holds_at(swim(nemo), past))]),
+    reads("Lab-1 tested Well-3.",
+          [fact(test(lab_1, well_3)), fact(holds_at(test(lab_1, well_3), past))]),
+    reads("Nemo swims. Dory swam.",
+          [fact(swim(nemo)), fact(swim(dory)), fact(holds_at(swim(dory), past))]),
+    reads("Nemo arrived.", [fact(arrive(nemo)), fact(holds_at(arrive(nemo), past))]).
+
+test(a_past_verb_with_a_time_of_its_own_takes_that_time) :-
+    % Catches past put beside a time the text names, or a claim in the
+    % past read as the user's own.
+    reads("The lead of Well-3 was 18 in March.",
+          [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), march))]),
+    reads("Council said that the lead of Well-3 was 9.",
+          [claim("Council", lead(well_3, 9)), claim("Council", holds_at(lead(well_3, 9), past))]).
+
+test(a_past_the_reader_cannot_state_is_not_read) :-
+    % Catches a past read as the present where no time can be stated: a
+    % negation, a rule, a question, and the future.
+    ace_lexicon([], _),
+    forall(member(T, ["Nemo did not swim.", "Nemo will swim.", "Did Nemo swim?"]),
+           ( ace_read(T, R), assertion(R = not_ace(_)) )),
+    forall(member(T, ["If Nemo swam then Dory swims.", "What was the lead of Well-3?"]),
+           ( ace_read(T, R), assertion(R = unread(_, _, _)) )),
+    % A passive in the past: the "was" respelled is found as no verb.
+    ace_read("Well-3 was tested by Lab-1.", P),
+    assertion(P \= read(_, _, _)).
+
+test(each_irregular_past_is_of_a_verb_of_the_lexicon) :-
+    % Catches a misspelt lemma in the list of irregular pasts, which would
+    % never be found, and the singular not tried first.
+    findall(P-L, ( past:irregular(P, L), \+ past:verb(L) ), Missing),
+    assertion(Missing == []),
+    past:present_forms(swam, swim, Forms),
+    assertion(Forms == [swims, swim]).
+
 test(a_phrase_that_is_no_time_is_not_read) :-
     % Catches a place, or a number too short to be a year, read as a
     % time: the text says more than its facts would.

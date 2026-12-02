@@ -142,10 +142,10 @@ fn each_item_not_read_keeps_why_and_the_notebook_offers_each_mend() {
     // review found the first of two sentences silent once the second was
     // typed (finding 7).
     let mut r = Room::new("reader-each-unread");
-    r.items(&["The flight was in 1989.", "The rent was 1200."]);
+    r.items(&["The flight happen in 1989.", "Nemo swim."]);
     r.app.idle();
     r.command("go 1");
-    let first = "not read: did you mean “The flight is in 1989.”? adopt fix mends it";
+    let first = "not read: did you mean “The flight happens in 1989.”? adopt fix mends it";
     assert!(r.shows(first), "{:#?}", r.lines());
     assert!(
         r.shows("NOT READ · 1"),
@@ -165,18 +165,21 @@ fn each_item_not_read_keeps_why_and_the_notebook_offers_each_mend() {
 fn an_item_not_read_offers_its_repair_and_adopt_fix_takes_it() {
     // Catches "Do you mean …?" kept to the Command line, so an item that
     // does not read said why but not how to mend it.
-    let mut r = unread("reader-item-mend", "The flight was in 1989.");
-    let line = "not read: did you mean “The flight is in 1989.”? adopt fix mends it";
+    let mut r = unread("reader-item-mend", "The flight happen in 1989.");
+    let line = "not read: did you mean “The flight happens in 1989.”? adopt fix mends it";
     assert!(r.shows(line), "{:#?}", r.lines());
     r.command("adopt fix");
-    assert_eq!(r.app.session.message, "mended: “The flight is in 1989.”");
-    assert_eq!(r.text(r.app.cursor()), "The flight is in 1989.");
+    assert_eq!(
+        r.app.session.message,
+        "mended: “The flight happens in 1989.”"
+    );
+    assert_eq!(r.text(r.app.cursor()), "The flight happens in 1989.");
 }
 
 #[test]
 fn the_right_click_offers_the_repair_too() {
-    let mut r = unread("reader-item-menu", "The flight was in 1989.");
-    let at = r.find("The flight was");
+    let mut r = unread("reader-item-menu", "The flight happen in 1989.");
+    let at = r.find("The flight happen");
     let hits = r.hits();
     r.app.right_click(&hits, at, "flight", false);
     let offers = match &r.app.session.mode {
@@ -184,7 +187,7 @@ fn the_right_click_offers_the_repair_too() {
         _ => vec![],
     };
     assert!(
-        offers.contains(&"mend it to “The flight is in 1989.”".to_string()),
+        offers.contains(&"mend it to “The flight happens in 1989.”".to_string()),
         "{offers:#?}"
     );
 }

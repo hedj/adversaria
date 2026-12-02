@@ -906,7 +906,15 @@ such as `Nothing has more than 1 lead.`, then holds at each time: a
 reading of 2023 and one of 2024 are a change, not a conflict. Two
 readings conflict when their times may coincide: the same year, a year
 and a month (March of which year?), or a reading with no time at all.
-Write the guard yourself in Prolog as `coincide(F, G)`. Other phrases
+Write the guard yourself in Prolog as `coincide(F, G)`.
+
+A sentence in the simple past is read as the present at a past time:
+`The lead of Well-3 was 18.` is `lead(well_3, 18)` with
+`holds_at(lead(well_3, 18), past)`, and `Nemo swam.` is `swim(nemo)` at
+`past`; with a time of its own, `… was 18 in March.`, it takes that
+time. A past time may coincide with any other. A negation (`did not`),
+a passive (`was tested by`), a rule or a question in the past is not
+read, nor are the future and the perfect. Other phrases
 after `in` (`in Kestrel-Vale`) are not read; nor are "in March 2024" or
 a time at the start of a sentence, which are not ACE (docs/design.md,
 § Time).

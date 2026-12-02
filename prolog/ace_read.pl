@@ -47,6 +47,7 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 
 :- use_module(ace, [ace_drs/4]).
 :- use_module(calendar, [calendar_month/2]).
+:- use_module(past, [respelled_past/4]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
 :- use_module(library(lists)).
@@ -88,7 +89,8 @@ ace_read(Text, Words, Result) :-
 %   and "Which things are animals?" asks what "Which things are an
 %   animal?" does, as each thing asked of must be one. A statement is
 %   not tried again: "Nemo and Dory are an animal" would say they are one
-%   animal together.
+%   animal together. A text in the simple past is tried as the present,
+%   each verb respelled marked past (past.pl, docs/design.md § Time).
 parsed(Text, Paraphrase, Drs, Messages) :-
     ace_drs(Text, P0, D0, M0),
     (   var(P0),
@@ -96,8 +98,59 @@ parsed(Text, Paraphrase, Drs, Messages) :-
         ace_drs(Singular, P1, D1, M1),
         nonvar(P1)
     ->  Paraphrase = P1, Drs = D1, Messages = M1
+    ;   var(P0),
+        respelled_past(Text, M0, Present, Marks),
+        ace_drs(Present, P1, D1, M1),
+        nonvar(P1),
+        marked_past(D1, Marks, Marked)
+    ->  Paraphrase = P1, Drs = Marked, Messages = M1
     ;   Paraphrase = P0, Drs = D0, Messages = M0
     ).
+
+%   The DRS with a condition past(E) after each verb respelled from the
+%   past, Sentence-Lemma, unless the verb has a time phrase of its own; at
+%   any depth, so that a past where the reader reads no time (a rule, a
+%   question) leaves the text unread. A verb that says what a source says
+%   has no mark: the time of the saying is not stated (§ Time). Fails if a
+%   respelled verb is found nowhere, which would read the past as the
+%   present.
+marked_past(Drs, Marks, Marked) :-
+    exclude(saying, Marks, Kept),
+    mark_drs(Drs, Kept, Marked, [], Used),
+    forall(member(M, Kept), memberchk(M, Used)).
+
+saying(_-Verb) :- memberchk(Verb, [say, claim, state, believe, report]).
+
+mark_drs(drs(Refs, Conds0), Marks, drs(Refs, Conds), Used0, Used) :-
+    flatten(Conds0, Flat),
+    foldl(mark_condition(Marks, Flat), Flat, Parts, Used0, Used),
+    append(Parts, Conds).
+
+%   A condition with its sub-DRSs marked, and past(E) after it if it is a
+%   respelled verb with no time phrase of its own; with one, its time
+%   stands.
+mark_condition(Marks, Flat, C0, Parts, Used0, Used) :-
+    marked_parts(C0, Marks, C, Used0, Used1),
+    (   respelled_verb(C0, Marks, E, S, Verb)
+    ->  Used = [S-Verb|Used1],
+        (   member(T-_, Flat), time_condition(T, E0, _), E0 == E
+        ->  Parts = [C]
+        ;   Parts = [C, past(E)-S/0]
+        )
+    ;   Parts = [C], Used = Used1
+    ).
+
+respelled_verb(P-S/_, Marks, E, S, Verb) :-
+    functor(P, predicate, _), arg(1, P, E), arg(2, P, Verb),
+    memberchk(S-Verb, Marks).
+
+marked_parts(L:D, Marks, L:M, U0, U) :- !, mark_drs(D, Marks, M, U0, U).
+marked_parts(A => B, Marks, MA => MB, U0, U) :- !,
+    mark_drs(A, Marks, MA, U0, U1), mark_drs(B, Marks, MB, U1, U).
+marked_parts(-D, Marks, -M, U0, U) :- !, mark_drs(D, Marks, M, U0, U).
+marked_parts(question(D), Marks, question(M), U0, U) :- !, mark_drs(D, Marks, M, U0, U).
+marked_parts(C-P, Marks, M-P, U0, U) :- !, marked_parts(C, Marks, M, U0, U).
+marked_parts(C, _, C, U, U).
 
 %   A question with each plural noun after "are" made singular, if it
 %   has one.
@@ -416,6 +469,7 @@ time_condition(modifier_pp(E, in, named(Name)), E, Month) :-
 time_condition(modifier_pp(E, in, int(Y)), E, Y) :- between(1000, 9999, Y).
 time_condition(modifier_pp(E, on, expr(-, expr(-, int(Y), int(M)), int(D))), E, date(Y, M, D)) :-
     between(1000, 9999, Y), between(1, 12, M), between(1, 31, D).
+time_condition(past(E), E, past).
 
 %   An "is" between a value and another value or an expression, not a
 %   property: "is reusable" and "is greater than" are goals.
