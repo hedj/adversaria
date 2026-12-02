@@ -2382,6 +2382,34 @@ were 12 faults, run 13 times: the month against a day with the day
 first was run twice, first unseen, then caught by the test added for
 it.
 
+### The tutorial in time, and questions about time (2 December 2026)
+
+The author asked for the tutorial to use time phrases, and then to go
+on with time, as it is important to people.
+
+- a1ca908: a fact's time in words. The claim's inspector had restated a
+  claimed time through the generic frame, "the holds at of lead(well 3,
+  9) is 2023"; it now says "the lead of Well 3 is 9 in 2023".
+- 6e50be2: the tutorial in time. The lab's reading is of 2024; the
+  council's figure, with no year, still disagrees with it (steps 3 to
+  5 are as they were); step 16, "Time", gives the council's figure its
+  year in the past tense, and the disagreement goes: a change, not a
+  conflict. A reading of 2025 follows, a sentence computes the fall
+  ("fell by 6 from 2024 to 2025"), and a line chart draws the readings
+  across the years without the council's claimed 9 of 2023, which a
+  view does not draw. That last shows again what the water example had
+  lost from the Buran one: a view draws beliefs, not claims.
+- 88ad3fa: questions about time. "What was the lead of Well-3 in
+  2024?" → 18; "When is the lead of Well-3 12?" → 2025; "What is the
+  latest lead of Well-3?" → 12, by a goal of the reasoner's,
+  latest/1, which orders years and days and leaves a month with no year
+  and past unordered. The reasoner's own goals are now named once,
+  primitive/1, where five dispatchers named each. Its message counts
+  "8 times" broken on purpose: 7 faults, one run twice.
+
+Still not built, from § Time: the time of a claim's saying, when a
+state stops holding, rules over time, and "now", which is not ACE.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
