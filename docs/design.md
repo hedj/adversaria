@@ -140,6 +140,7 @@ The core is a store of items with permanent addresses, typed links and named tra
 | Import results from analysis tools as facts with provenance | the author's decision; the memex sits beside the scientist's analysis tools, not in their place |
 | A world is a branch of the undo tree; Suppose names one | the author's decision: undoing is a decision too, so one concept of alternative state serves both |
 | Reasoning over the worlds shown runs in a thread of its own, with engines of its own: a key is handled and drawn at once, within 0.1 s, and its findings follow, within 1 s, the limit for a query (L6); until they come the top bar says `reasoning…`, and the findings shown are of the place before. A command that needs findings at once still reasons in place. Reasoning is then to be made incremental, so that findings come sooner and scale further | the author's decision (1 December 2026), of both, in that order, after the timing test was made to press a key that changes a fact a rule reads (034a1d4) and failed: such a key took 176-263 ms, and reasoning after it 115-129 ms, against a limit it would have to fit in about 25 ms. It replaces the rule of 24 November 2026 that reasoning stays on the key's path (docs/log.md, Keys within 0.1 s) |
+| A fact may hold at a time, `holds_at(F, T)` beside F; a constraint that a thing has one value holds at each time; the reader reads time phrases and the simple past | the author's decision (2 December 2026): not every fact is eternal; some are about a point in time (§ Time) |
 | A supposition reads through to the world it was supposed in, as that world is now, and keeps its own changes; a branch sprouted from an entry keeps the past as it stood; an edit lands in the world it was made in; the journal stays at version 3, revised; facts that relate worlds come later | the author's decisions (30 November 2026) on § Many worlds, which keeps every requirement made of worlds before and adds five |
 | The model runs all the time and offers a pane of suggestions, adopted by a click and taken back by `retract` | the author's decision; adoption is a journal entry, so undo, worlds and dataflow apply unchanged |
 | The translator's model also suggests facts, rules and constraints for the user to accept | the author's decision; the main risk is that the user will not write facts and constraints, and Wikidata covers only the public world |
@@ -638,6 +639,46 @@ A measured value without its uncertainty is half a fact. The memex holds four ki
 5. **Imports carry it.** Results from Python, R or Julia bring their uncertainties and covariances, or their samples as a blob.
 
 Large Monte Carlo runs belong in the analysis tools, whose samples are then imported; the memex runs small models only.
+
+#### Time (decided 2 December 2026)
+
+The author's decision: not every fact holds for all time; some are about a point in time, and the notebook must say which. Until now every fact was timeless. So two readings of one well, taken a year apart, broke "Nothing has more than 1 lead" as if they were two values at once (the tutorial's own example: the council's 9 of 2023 against the lab's 18 of 2024).
+
+**What has a time.**
+
+| Kind | Example | Its time |
+| --- | --- | --- |
+| Timeless | `Every fish is an animal.`, a label | none |
+| A state | the lead of Well 3 is 18 | when it holds; often known only at a point, as a reading is |
+| An event | the lab tests Well 3 | when it happens |
+| A claim | Council says that the lead of Well 3 is 9 | two: when it was said, and when what it says holds |
+
+The record has a time of its own: when something was written. The journal and the sealer keep it, and it is not a fact's time, since a reading written today may be of last March. Databases with time keep the two apart, as valid time and transaction time (Snodgrass; recalled). Worlds are another axis again: a world is an alternative, and time runs inside each world.
+
+**How a time is stated.** A fact's time is a second fact beside it, `holds_at(F, T)`: `lead(well_3, 18)` with `holds_at(lead(well_3, 18), march)`. The fact is unchanged, so every query, rule, view and constraint that reads it still does; the time adds to it and never replaces it. The name is the Event Calculus's (Kowalski and Sergot 1986; recalled). A fact with no `holds_at` is timeless, as every fact was before. A claim's time is part of what is claimed: `claims("Council", holds_at(lead(well_3, 9), 2023))`.
+
+| Time | Written | Example |
+| --- | --- | --- |
+| A year | an integer of four digits | `2024` |
+| A month, of no year given | its name, in lower case | `march` |
+| A day | `date(Y, M, D)`, as views write dates | `date(2024, 3, 15)` |
+| Some time before the text was written | `past` | from the past tense, below |
+
+Two times are **apart** when they cannot overlap: two different years, two different months, two different days, a year and a day of another year, a month and a day in another month. Any other two times may coincide: a year and a month (March of which year?), and `past` with anything.
+
+**Constraints over time.** A constraint that a thing has one value ("Nothing has more than 1 lead") holds at each time, not over all time: two readings at times that are apart are a change, not a conflict. The reader writes it with a guard, `coincide(F, G)`, which holds when F and G may hold at one time: one of them has no time, or some time of F and some time of G are not apart. `coincide/2` is the reasoner's own (`prolog/dataflow.pl`). It reads the times that sources claim as well as those the user holds, which a negation in a constraint's body cannot, since a negation is proved from beliefs alone. A constraint written in Prolog may use it too. Every other constraint holds at each time without a guard: a reading above the limit breaks "It is false that the lead of Well-3 is greater than 15" whenever it was taken.
+
+A timed fact against a timeless one may coincide, and stays a conflict, as before. § Uncertainty's three-valued constraints would call it a possible violation; they are not built, so until they are it shows as a violation or a disagreement.
+
+**Reading time.** ACE already parses a time phrase on a verb: "The lead of Well-3 is 18 in March." gives `modifier_pp(A, in, named('March'))` on the state A (measured, APE 6.7). The reader reads three such phrases: a month (`in March`), a year (`in 2024`), and a day written as ISO 8601 (`on 2024-03-15`, which APE reads as the subtraction 2024 − 3 − 15; after `on`, the reader reads that shape as the day). A time phrase on a verb gives a `holds_at` for each fact that verb states. Any other phrase, such as `in Kestrel-Vale`, is still not read, and so neither is its text. "In March 2024" and a time phrase at the start of a sentence are not ACE (measured).
+
+**The past tense.** ACE has only the present tense (measured: APE refuses "tested", "will test", "has tested"). A sentence in the simple past is read as the same sentence in the present, with the time `past` on each fact its past verb states, unless the sentence names a time of its own: "The lead of Well-3 was 18 in March." is `lead(well_3, 18)` at `march`, and "Nemo swam." is `swim(nemo)` at `past`. The memex respells each past form APE stops at as the present, and asks APE again, as the reader already does for plurals in questions; APE itself is unchanged. The future, the perfect and the past progressive are not read.
+
+**Not built.** The time of a claim's saying ("Council says in 2023 that …" gives the time of what is said, not of the saying); when a state stops holding; rules over time (a rule combines facts whatever their times: a repair of 1200 in 2024 and a survey of 400 in 2025 give a cost of 1600, with no time); questions about time ("What is the lead of Well-3 in March?"); and imported documents, which are not read at all (§ Reading controlled English), so the past tense of their prose gives no claims until they are.
+
+**The journal.** Unchanged: a `holds_at` fact is a term in the existing `facts` bodies, and `coincide/2` is a predicate of the reasoner, as `fact_ref/3` is. A constraint read before this change keeps the body it was read as, without the guard, so it treats readings at different times as conflicting until its text is read again.
+
+**Order of work**, each step a commit with its tests: (1) this section; (2) `holds_at`, `coincide/2` and the reading of time phrases; (3) the past tense; (4) Claude's suggested rewrites of free English into this English (§ Claims and beliefs, item 2, and `docs/translator.md`).
 
 ### Sources and imports
 
