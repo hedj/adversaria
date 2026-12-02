@@ -1052,7 +1052,7 @@ suppositions.
 A word is judged only once it ends, with a space or an end mark. To see
 everything that may come next, not only the first twelve, type `?` (at
 the start, or after a space): the notebook's words, each kind of word
-with what it is (`a name — one thing by its name: John, buran_flight`),
+with what it is (`a name — one thing by its name: John, well_3`),
 and the words of ACE. A fact written as
 Prolog, such as `box(fuel, 80)`, is read exactly as you wrote it, even
 for something the memex has no facts about. The command `suppose

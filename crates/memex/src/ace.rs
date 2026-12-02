@@ -656,7 +656,7 @@ fn kind_line(n: &Next) -> Option<String> {
     let help = match k.as_str() {
         "noun" => "a thing of a kind: a flight, the date of ...",
         "unit" => "a unit after a number: 3 dollars",
-        "name" => "one thing by its name: John, buran_flight",
+        "name" => "one thing by its name: John, well_3",
         "verb" => "what something does, in the present: waits, owns",
         "participle" => "after is: is bought",
         "adjective" => "a quality: is green, a green park",
@@ -1117,10 +1117,7 @@ mod tests {
         let lines = listing(&next);
         assert_eq!(lines[0], "WHAT MAY COME NEXT · 14");
         assert_eq!(lines[1], "from your notebook: buran_flight");
-        assert_eq!(
-            lines[2],
-            "a name — one thing by its name: John, buran_flight"
-        );
+        assert_eq!(lines[2], "a name — one thing by its name: John, well_3");
         assert!(lines[3].starts_with("words of ACE: w0,") && lines[3].ends_with("w9"));
         assert_eq!(lines[4], "words of ACE: w10, w11");
         assert_eq!(
