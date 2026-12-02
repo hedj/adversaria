@@ -131,15 +131,39 @@ test(a_past_verb_with_a_time_of_its_own_takes_that_time) :-
 
 test(a_past_the_reader_cannot_state_is_not_read) :-
     % Catches a past read as the present where no time can be stated: a
-    % negation, a rule, a question, and the future.
+    % negation, a rule, a passive, and the future.
     ace_lexicon([], _),
     forall(member(T, ["Nemo did not swim.", "Nemo will swim.", "Did Nemo swim?"]),
            ( ace_read(T, R), assertion(R = not_ace(_)) )),
-    forall(member(T, ["If Nemo swam then Dory swims.", "What was the lead of Well-3?"]),
-           ( ace_read(T, R), assertion(R = unread(_, _, _)) )),
+    ace_read("If Nemo swam then Dory swims.", Rule),
+    assertion(Rule = unread(_, _, _)),
     % A passive in the past: the "was" respelled is found as no verb.
     ace_read("Well-3 was tested by Lab-1.", P),
     assertion(P \= read(_, _, _)).
+
+test(a_question_asks_of_a_time) :-
+    % Catches a question's time phrase not read or put on no goal, "when"
+    % not answered by the time, "the latest" not read, and a question in
+    % the past asked of no time or of the time past alone.
+    reads("What is the lead of Well-3 in 2024?",
+          [question(X, (lead(well_3, X), holds_at(lead(well_3, X), 2024)))]),
+    reads("When is the lead of Well-3 18?",
+          [question(T, (lead(well_3, 18), holds_at(lead(well_3, 18), T)))]),
+    reads("What is the latest lead of Well-3?",
+          [question(L, (lead(well_3, L), latest(lead(well_3, L))))]),
+    reads("Is the lead of Well-3 18 in 2024?",
+          [question(none, (lead(well_3, 18), holds_at(lead(well_3, 18), 2024)))]),
+    reads("What was the lead of Well-3?",
+          [question(P, (lead(well_3, P), holds_at(lead(well_3, P), Any)))]),
+    assertion(P \== Any),
+    assertion(Any = '$VAR'(_)).
+
+test(the_latest_is_asked_not_stated) :-
+    % Catches "the latest" read as a fact, latest(...) stored as if it
+    % were one.
+    ace_lexicon([], _),
+    ace_read("The latest lead of Well-3 is 12.", R),
+    assertion(R = unread(_, _, _)).
 
 test(each_irregular_past_is_of_a_verb_of_the_lexicon) :-
     % Catches a misspelt lemma in the list of irregular pasts, which would

@@ -69,7 +69,7 @@ eval(layer(Mark, Goal), V) :-
 %   the facts used, looking through rules to the facts under them.
 prove((A, B), P) :- !, prove(A, P1), prove(B, P2), append(P1, P2, P).
 prove(G, []) :- builtin(G), !, safe_call(G).
-prove(coincide(F, G), []) :- !, coincide(F, G).
+prove(G, []) :- primitive(G), !, call(G).
 prove(G, [S]) :- fact_ref(S, G, _).
 prove(G, [S]) :- outline_fact(G, S).
 prove(G, P) :- fact_ref(_, rule_def(_, G, B), _), prove(B, P).
@@ -85,13 +85,13 @@ prove(G, P) :- fact_ref(_, rule_def(_, G, B), _), prove(B, P).
 %   built-ins at each solution took about a third of the rule's time.
 compiled(G, d(G)) :- var(G), !.
 compiled((A, B), and(CA, CB)) :- !, compiled(A, CA), compiled(B, CB).
-compiled(coincide(F, G), t(F, G)) :- !.
+compiled(G, p(G)) :- primitive(G), !.
 compiled(G, C) :- builtin(G), !,
     (   catch(vet(G), _, fail) -> C = b(G) ; C = d(G) ).
 compiled(G, f(G)).
 
 proved(and(A, B), P) :- !, proved(A, P1), proved(B, P2), append(P1, P2, P).
-proved(t(F, G), []) :- !, coincide(F, G).
+proved(p(G), []) :- !, call(G).
 proved(b(G), []) :- !, control(G).
 proved(d(G), P) :- !, holds_all(G, P).
 proved(f(G), [Who]) :- holds(G, Who).
@@ -103,7 +103,7 @@ holds_all((A, B), P) :- !,
     holds_all(B, P2),
     append(P1, P2, P).
 holds_all(G, []) :- builtin(G), !, safe_call(G).
-holds_all(coincide(F, G), []) :- !, coincide(F, G).
+holds_all(G, []) :- primitive(G), !, call(G).
 holds_all(G, [Who]) :- holds(G, Who).
 %   Through a rule, a solution rests on the facts under it (and their
 %   sources), not on the rule: those are what the user would change.
@@ -119,10 +119,15 @@ holds(G, claim("Wikidata", S, G)) :- wd_import(S, _), wd_claim(G).
 
 beliefs((A, B)) :- !, beliefs(A), beliefs(B).
 beliefs(G) :- builtin(G), !, safe_call(G).
-beliefs(coincide(F, G)) :- !, coincide(F, G).
+beliefs(G) :- primitive(G), !, call(G).
 beliefs(G) :- fact_ref(_, G, _).
 beliefs(G) :- outline_fact(G, _).
 beliefs(G) :- fact_ref(_, rule_def(_, G, B), _), beliefs(B).
+
+%   The reasoner's own predicates that a body may call, as it calls a
+%   built-in: the times of facts (docs/design.md § Time). Each is called
+%   as it is, never planted as a fact.
+primitive(G) :- callable(G), functor(G, N, A), memberchk(N/A, [coincide/2, latest/1]).
 
 %!  coincide(+F, +G) is semidet.
 %   F and G may hold at one time (docs/design.md § Time): one of them has
@@ -151,6 +156,34 @@ times_apart(Y, date(Y2, _, _)) :- integer(Y), !, Y =\= Y2.
 times_apart(date(Y, _, _), Y2) :- integer(Y2), !, Y =\= Y2.
 times_apart(M, date(_, N, _)) :- calendar_month(M, K), !, K =\= N.
 times_apart(date(_, N, _), M) :- calendar_month(M, K), !, K =\= N.
+
+%!  latest(+F) is semidet.
+%   F holds at a time, and no fact of its slot (its name and each
+%   argument but its last: the lead of one well) holds at a time known to
+%   be later (docs/design.md § Time): "the latest lead of Well-3". Read
+%   from beliefs, as a question is answered. Years and days are ordered;
+%   a month with no year, and past, are not, so a reading of March and
+%   one of June are each the latest.
+latest(F) :-
+    slot(F, S),
+    beliefs(holds_at(F, T)),
+    \+ ( beliefs(holds_at(S, T2)), time_before(T, T2) ),
+    !.
+
+%   A fact with its last argument left open.
+slot(F, S) :-
+    compound(F),
+    F =.. [N|Args],
+    append(Init, [_], Args),
+    append(Init, [_], Open),
+    S =.. [N|Open].
+
+%   A time known to end before another begins: years, days, or a year and
+%   a day in another year.
+time_before(Y1, Y2) :- integer(Y1), integer(Y2), !, Y1 < Y2.
+time_before(date(Y1, M1, D1), date(Y2, M2, D2)) :- !, date(Y1, M1, D1) @< date(Y2, M2, D2).
+time_before(Y, date(Y2, _, _)) :- integer(Y), !, Y < Y2.
+time_before(date(Y, _, _), Y2) :- integer(Y2), !, Y < Y2.
 
 %   A fact the memex states of the outline, with the item it is of, read
 %   through its own predicate, so that a table that reads it depends on
@@ -225,7 +258,7 @@ vet(\+ A) :- !, vet(A).
 vet(findall(_, G, _)) :- !, vet(G).
 vet(findall(_, G, _, _)) :- !, vet(G).
 vet(forall(C, A)) :- !, vet(C), vet(A).
-vet(coincide(_, _)) :- !.
+vet(G) :- primitive(G), !.
 vet(G) :- builtin(G), !, functor(G, N, A), ( safe_builtin(N, A) -> true ; not_allowed(N/A) ).
 vet(G) :- callable(G), \+ own_predicate(G), !.
 vet(G) :- callable(G), !, functor(G, N, A), not_allowed(N/A).
@@ -382,7 +415,7 @@ range(L, H, Xs) :- ( L =< H -> numlist(L, H, Xs) ; Xs = [] ).
 literals((A, B), F, Bs) :- !,
     literals(A, F1, B1), literals(B, F2, B2),
     append(F1, F2, F), append(B1, B2, Bs).
-literals(coincide(_, _), [], []) :- !.
+literals(G, [], []) :- primitive(G), !.
 literals(G, [], [G]) :- builtin(G), !.
 literals(G, [G], []).
 
@@ -392,6 +425,7 @@ planted_holds(coincide(F, G), Fs) :- !,
     findall(T, member(holds_at(F, T), Fs), TF),
     findall(T, member(holds_at(G, T), Fs), TG),
     times_coincide(TF, TG).
+planted_holds(latest(_), _) :- !.
 planted_holds(G, Fs) :- builtin(G), !, planted_call(Fs, G).
 planted_holds(G, Fs) :- member(G, Fs).
 

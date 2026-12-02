@@ -602,3 +602,32 @@ fn a_sentence_in_the_past_is_read_at_a_past_time() {
         "{held:?}"
     );
 }
+
+#[test]
+fn questions_ask_of_time() {
+    // Catches a question about time unread, answered from a reading of
+    // another time, "when" answered with no time, or "the latest" taken by
+    // value, not by time (docs/design.md § Time).
+    let mut r = Room::new("time-questions");
+    r.items(&[
+        "The lead of Well-3 is 18 in 2024.",
+        "The lead of Well-3 is 12 in 2025.",
+        "What was the lead of Well-3 in 2024?",
+        "When is the lead of Well-3 12?",
+        "What is the latest lead of Well-3?",
+    ]);
+    r.app.idle();
+    r.app.evaluate().unwrap();
+    let lines = r.lines_at(120, 30);
+    let outline: Vec<&str> = lines
+        .iter()
+        .map(|l| l.split('│').next().unwrap_or_default())
+        .collect();
+    let under = |q: &str| {
+        let at = outline.iter().position(|l| l.contains(q)).expect(q);
+        outline[at + 1].trim().to_string()
+    };
+    assert_eq!(under("in 2024?"), "→ 18", "{lines:#?}");
+    assert_eq!(under("When is"), "→ 2025", "{lines:#?}");
+    assert_eq!(under("latest lead"), "→ 12", "{lines:#?}");
+}

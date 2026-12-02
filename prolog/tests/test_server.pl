@@ -202,6 +202,20 @@ test(the_guarded_constraint_is_allowed_and_fires_on_a_planted_violation) :-
     Result = fires(Planted),
     assertion(\+ memberchk(coincide(_, _), Planted)).
 
+%   Catches the latest reading taken by its value, not its time; a
+%   reading of another well counted against it; or a month, of no year,
+%   put before or after a year.
+test(the_latest_reading_is_the_one_no_other_follows) :-
+    Facts = [lead(w, 18), holds_at(lead(w, 18), 2024),
+             lead(w, 12), holds_at(lead(w, 12), 2025),
+             lead(v, 30), holds_at(lead(v, 30), 2026)],
+    constraint_over(918, [], true, Facts),
+    findall(V, user:latest(lead(w, V)), Latest),
+    assertion(Latest == [12]),
+    assertion(user:time_before(2024, date(2025, 1, 1))),
+    assertion(\+ user:time_before(march, 2025)),
+    assertion(\+ user:time_before(2025, march)).
+
 :- end_tests(time).
 
 %   server.pl's own main serves standard input; this file's runs the tests.

@@ -313,18 +313,44 @@ complex_statement(drs(_, If) => drs(_, Then), Statement) :-
     goals(If, Body),
     then_statement(Then, Body, Statement).
 complex_statement(question(drs(_, Conds)), question(Answer, Goal)) :-
-    partition(query_condition, Conds, Queries, Asked),
-    maplist(singular, Asked, Singular),
-    goals(Singular, Goals),
+    asked(Conds, Queries, Asked),
+    qualified_goals(Asked, Goals),
     conjunction(Goals, Goal),
     answer(Queries, Goal, Answer).
 complex_statement(-drs(_, Conds), constraint(Body)) :-
     goals(Conds, Goals),
     conjunction(Goals, Body).
 
+%   What a question asks: its queries, and the conditions it asks of,
+%   each in the singular, with its time asked for, if it asks one.
+asked(Conds, Queries, Singular) :-
+    partition(query_condition, Conds, Queries0, Asked0),
+    asked_times(Queries0, Queries, Asked0, Asked),
+    maplist(singular, Asked, Singular).
+
+%   A question's goals, each qualified by a time or by "the latest".
+qualified_goals(Conds, Goals) :-
+    partition(qualifier, Conds, Qualifiers, Rest),
+    found_goals(Rest, Qualifiers, Goals).
+
 %   A question asks what (who, which) one referent is, or, with none,
 %   whether its goals hold.
 query_condition(query(_, _)).
+
+%   Time in a question (docs/design.md § Time): "When is ...?" asks for
+%   the time of the state it asks of, so its answer is that time; a verb
+%   in the past with no time of its own asks of a fact at any time.
+asked_times([query(E, when)], [query(T, when)], Asked0, [asked_time(E, T)|Asked]) :- !,
+    maplist(any_time, Asked0, Asked).
+asked_times(Queries, Queries, Asked0, Asked) :-
+    maplist(any_time, Asked0, Asked).
+
+any_time(past(E), asked_time(E, _)) :- !.
+any_time(C, C).
+
+%   What a question's goals are qualified by: a time, or "the latest".
+qualifier(C) :- time_condition(C).
+qualifier(property(_, late, sup)).
 
 answer([], _, none).
 answer([query(X, _)], Goal, X) :-
@@ -442,7 +468,13 @@ found_goals(Conds, Times, Goals) :-
 
 paired_goal(Conds, C, C-G) :- goal(Conds, C, G).
 
-%   The holds_at of each goal a time phrase's verb states, if it states any.
+%   The holds_at of each goal a time phrase's verb states, if it states
+%   any; or, for "the latest N", latest/1 of each goal of the N.
+qualified(_, Pairs, property(C, late, sup), Latest) :- !,
+    include(holds_referent(C), Pairs, Stated),
+    Stated \== [],
+    pairs_values(Stated, Gs),
+    maplist(latest_goal, Gs, Latest).
 qualified(Conds, Pairs, Time, Timed) :-
     time_condition(Time, E, T),
     member(P, Conds), functor(P, predicate, _), arg(1, P, E0), E0 == E,
@@ -452,12 +484,21 @@ qualified(Conds, Pairs, Time, Timed) :-
     pairs_values(Stated, Gs),
     maplist(at_time(T), Gs, Timed).
 
-%   A goal the verb P states: its own, or one of the thing an "is" gives a
-%   value.
+%   A goal the verb P states: its own, or one of a thing an "is" relates:
+%   the thing it gives a value ("the lead of Well-3 is 18"), or, in a
+%   question, the thing asked for ("What is the lead of Well-3?").
 stated_by(P, C-_) :- C == P, !.
-stated_by(predicate(_, be, S, _), _-G) :- sub_term(X, G), X == S, !.
+stated_by(predicate(_, be, S, V), Pair) :-
+    (   holds_referent(S, Pair)
+    ->  true
+    ;   var(V), holds_referent(V, Pair)
+    ).
 
 at_time(T, G, holds_at(G, T)).
+
+holds_referent(R, _-G) :- sub_term(X, G), X == R, !.
+
+latest_goal(G, latest(G)).
 
 %   A time phrase, its verb's referent and the time it names: a month (in
 %   March), a year of four digits (in 2024), or a day as ISO 8601 writes
@@ -470,6 +511,7 @@ time_condition(modifier_pp(E, in, int(Y)), E, Y) :- between(1000, 9999, Y).
 time_condition(modifier_pp(E, on, expr(-, expr(-, int(Y), int(M)), int(D))), E, date(Y, M, D)) :-
     between(1000, 9999, Y), between(1, 12, M), between(1, 31, D).
 time_condition(past(E), E, past).
+time_condition(asked_time(E, T), E, T).
 
 %   An "is" between a value and another value or an expression, not a
 %   property: "is reusable" and "is greater than" are goals.

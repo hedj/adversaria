@@ -913,8 +913,16 @@ A sentence in the simple past is read as the present at a past time:
 `holds_at(lead(well_3, 18), past)`, and `Nemo swam.` is `swim(nemo)` at
 `past`; with a time of its own, `… was 18 in March.`, it takes that
 time. A past time may coincide with any other. A negation (`did not`),
-a passive (`was tested by`), a rule or a question in the past is not
-read, nor are the future and the perfect. Other phrases
+a passive (`was tested by`) or a rule in the past is not read, nor are
+the future and the perfect.
+
+Questions may ask of time: `What was the lead of Well-3 in 2024?`
+(`→ 18`), `When is the lead of Well-3 12?` (`→ 2025`, the time), and
+`What is the latest lead of Well-3?` (`→ 12`, the reading no later one
+follows). A question in the past with no time, `What was the lead of
+Well-3?`, asks of every reading with a time. Years and days are put in
+order; a month with no year is not, so readings of March and of June
+are each the latest. Other phrases
 after `in` (`in Kestrel-Vale`) are not read; nor are "in March 2024" or
 a time at the start of a sentence, which are not ACE (docs/design.md,
 § Time).
