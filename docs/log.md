@@ -2334,7 +2334,9 @@ Buran stays in the guide, because the screen shows it: the hint for a
 name, "one thing by its name: John, buran_flight", a fixed string in
 crates/memex/src/ace.rs. On 2 December 2026, at the author's request,
 that string became "John, well_3" (da1a5e8), and the guide's quote
-with it.
+with it. The same day the lines for a noun and a number followed ("a
+well, the lead of ...", "3, 2024, 2.5"; 5213b67); no test held those
+two lines before, and one does now.
 
 ## 4. Where it stands
 
