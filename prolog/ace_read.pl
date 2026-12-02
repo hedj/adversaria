@@ -27,8 +27,9 @@ from one mapping:
 | If C then it is false that S. | constraint((C, S)) |
 | It is false that S. | constraint(S) |
 | No fish is a bird. | constraint((fish(X), bird(X))) |
-| Nothing has more than 1 date. | constraint((date(E, A), date(E, B), A \== B)) |
-| Nothing has more than 1 value. | constraint((box(B, X), box(B, Y), X \== Y)) |
+| Nothing has more than 1 date. | constraint((date(E, A), date(E, B), A \== B, coincide(date(E, A), date(E, B)))) |
+| Nothing has more than 1 value. | constraint((box(B, X), box(B, Y), X \== Y, coincide(box(B, X), box(B, Y)))) |
+| The lead of Well-3 is 18 in March. | fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), march)) |
 | What is an animal? (Who swims? Which animals swim? Which things are animals?) | question(X, animal(X)) |
 | Is Nemo an animal? (Does Nemo swim?) | question(none, animal(nemo)) |
 
@@ -45,9 +46,11 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 :- module(ace_read, [ace_read/2, ace_read/3, ace_read_text/3]).
 
 :- use_module(ace, [ace_drs/4]).
+:- use_module(calendar, [calendar_month/2]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
 :- use_module(library(lists)).
+:- use_module(library(pairs), [pairs_values/2]).
 
 %!  ace_read(+Text:string, -Result) is det.
 %   Result is read(Paraphrase, Statements, Messages) when Text is ACE
@@ -204,6 +207,8 @@ ruled_goals(G, Names, RG) :-
     ->  RG = (RA, RB), ruled_goals(A, Names, RA), ruled_goals(B, Names, RB)
     ;   G = (\+ A)
     ->  RG = (\+ RA), ruled_goals(A, Names, RA)
+    ;   G = holds_at(F, T)
+    ->  RG = holds_at(RF, T), ruled_goals(F, Names, RF)
     ;   G = box(N, R), atom(N), Names = names(Rules, _), memberchk(N, Rules)
     ->  RG =.. [N, R]
     ;   compound(G), G =.. [N, R], Names = names(Rules, Boxes),
@@ -216,7 +221,8 @@ ruled_goals(G, Names, RG) :-
 %   speak of a thing with no name, or some of it is nothing the notebook
 %   states.
 why_unread(Drs, Why) :-
-    plain(Drs, drs(_, Conds)),
+    plain(Drs, drs(_, Conds0)),
+    exclude(time_condition, Conds0, Conds),
     (   \+ ( member(C, Conds), complex(C) ),
         goals(Conds, Goals),
         \+ ground(Goals)
@@ -279,7 +285,7 @@ singular(C, C).
 
 %   What follows from If's goals: a value (a rule), a comparison that
 %   must hold, or a state that must not.
-then_statement([-drs(_, Inner)], [], constraint((G1, G2, V1 \== V2))) :-
+then_statement([-drs(_, Inner)], [], constraint((G1, G2, V1 \== V2, coincide(G1, G2)))) :-
     more_than_one(Inner, N, A),
     !,
     owned(N, A, V1, G1),
@@ -332,7 +338,7 @@ more_than_one(Inner, N, A) :-
 simple_statements(Conds, Statements) :-
     partition(claim_condition(Conds), Conds, Claims, Rest),
     exclude(claimed_drs(Claims), Rest, Own),
-    goals(Own, Goals),
+    timed_goals(Own, Goals),
     maplist(fact_statement, Goals, Facts),
     maplist(claim_statements(Conds), Claims, Said),
     append([Facts|Said], Statements).
@@ -359,12 +365,57 @@ claim_of(Source, fact(F), claim(Source, F)).
 %   The goals of a list of conditions, every condition used. The goals
 %   are found while the referents are still variables, so an owner is
 %   found by its referent; then each "is" binds its two values.
-goals(Conds, Goals) :-
+goals(Conds, Goals) :- found_goals(Conds, [], Goals).
+
+%   The goals of a statement's conditions, as goals/2 finds them, and for
+%   each time phrase on a verb a holds_at for each goal the verb states
+%   (docs/design.md § Time): the goal it makes itself, or, for an "is"
+%   that gives a value, each goal of the thing that has it. A time phrase
+%   that qualifies no goal is not read.
+timed_goals(Conds, Goals) :-
+    partition(time_condition, Conds, Times, Rest),
+    found_goals(Rest, Times, Goals).
+
+%   The goals of conditions, with the holds_at of each time phrase, found
+%   before the "is" binds, so that a goal is found by its referent.
+found_goals(Conds, Times, Goals) :-
     partition(binding(Conds), Conds, Bindings, Others),
     used_all(Others),
-    convlist(goal(Conds), Others, Found),
+    convlist(paired_goal(Conds), Others, Pairs),
+    maplist(qualified(Conds, Pairs), Times, Timed),
     foldl(bind, Bindings, [], Arithmetic),
-    append(Found, Arithmetic, Goals).
+    pairs_values(Pairs, Found),
+    append([Found, Arithmetic|Timed], Goals).
+
+paired_goal(Conds, C, C-G) :- goal(Conds, C, G).
+
+%   The holds_at of each goal a time phrase's verb states, if it states any.
+qualified(Conds, Pairs, Time, Timed) :-
+    time_condition(Time, E, T),
+    member(P, Conds), functor(P, predicate, _), arg(1, P, E0), E0 == E,
+    !,
+    include(stated_by(P), Pairs, Stated),
+    Stated \== [],
+    pairs_values(Stated, Gs),
+    maplist(at_time(T), Gs, Timed).
+
+%   A goal the verb P states: its own, or one of the thing an "is" gives a
+%   value.
+stated_by(P, C-_) :- C == P, !.
+stated_by(predicate(_, be, S, _), _-G) :- sub_term(X, G), X == S, !.
+
+at_time(T, G, holds_at(G, T)).
+
+%   A time phrase, its verb's referent and the time it names: a month (in
+%   March), a year of four digits (in 2024), or a day as ISO 8601 writes
+%   it (on 2024-03-15), which APE reads as a subtraction.
+time_condition(C) :- time_condition(C, _, _).
+
+time_condition(modifier_pp(E, in, named(Name)), E, Month) :-
+    downcase_atom(Name, Month), calendar_month(Month, _).
+time_condition(modifier_pp(E, in, int(Y)), E, Y) :- between(1000, 9999, Y).
+time_condition(modifier_pp(E, on, expr(-, expr(-, int(Y), int(M)), int(D))), E, date(Y, M, D)) :-
+    between(1000, 9999, Y), between(1, 12, M), between(1, 31, D).
 
 %   An "is" between a value and another value or an expression, not a
 %   property: "is reusable" and "is greater than" are goals.

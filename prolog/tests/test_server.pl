@@ -105,14 +105,14 @@ test(an_error_too_long_to_send_is_sent_short) :-
 
 :- end_tests(server).
 
-:- begin_tests(constraints).
-
 %   A constraint of a body, by node id, over these facts, each a belief.
 constraint_over(Id, Vars, Body, Facts) :-
     fresh_server,
     retractall(user:node_def(Id, _)),
     forall(nth1(S, Facts, F), (assertz(user:F, R), assertz(user:fact_ref(S, F, R)))),
     assertz(user:node_def(Id, constraint(c, Vars, Body))).
+
+:- begin_tests(constraints).
 
 %   Catches a built-in vetted once for an evaluation (dataflow.pl,
 %   compiled/2) that is then called unvetted: a body kept without the
@@ -136,6 +136,73 @@ test(a_goal_bound_to_a_built_in_as_the_rule_runs_is_refused,
     user:node(903, _).
 
 :- end_tests(constraints).
+
+:- begin_tests(time).
+
+%   The guarded one-value constraint the reader writes for "Nothing has
+%   more than 1 lead" (docs/design.md § Time), over these facts.
+one_lead(Id, Facts, V) :-
+    Body = (lead(W, A), lead(W, B), A \== B, coincide(lead(W, A), lead(W, B))),
+    constraint_over(Id, [W, A, B], Body, Facts),
+    user:node(Id, V).
+
+%   Catches readings at different times taken for two values at once.
+test(readings_in_different_years_are_a_change, [V == []]) :-
+    one_lead(911, [lead(w, 18), holds_at(lead(w, 18), 2024),
+                   lead(w, 9), holds_at(lead(w, 9), 2023)], V).
+
+%   Catches the guard passing readings that may share a time: the same
+%   year, a year and a month (March of which year?), and a reading with
+%   no time at all.
+test(readings_that_may_share_a_time_conflict) :-
+    one_lead(912, [lead(w, 18), holds_at(lead(w, 18), 2024),
+                   lead(w, 9), holds_at(lead(w, 9), 2024)], V1),
+    assertion(V1 \== []),
+    one_lead(913, [lead(w, 18), holds_at(lead(w, 18), 2024),
+                   lead(w, 9), holds_at(lead(w, 9), march)], V2),
+    assertion(V2 \== []),
+    one_lead(914, [lead(w, 18), holds_at(lead(w, 18), 2024), lead(w, 9)], V3),
+    assertion(V3 \== []).
+
+%   Catches a month and a day, or two days, compared wrongly: a day in
+%   March and one in June are apart; March and a day in March are not.
+test(days_and_months_are_compared_by_month) :-
+    one_lead(915, [lead(w, 18), holds_at(lead(w, 18), date(2024, 3, 15)),
+                   lead(w, 9), holds_at(lead(w, 9), june)], V1),
+    assertion(V1 == []),
+    one_lead(916, [lead(w, 18), holds_at(lead(w, 18), date(2024, 3, 15)),
+                   lead(w, 9), holds_at(lead(w, 9), march)], V2),
+    assertion(V2 \== []).
+
+%   Catches two times compared in one order and not the other: the
+%   one-value constraint tries both orders, and so hides such a fault,
+%   but a constraint written with coincide/2 need not.
+test(times_are_apart_in_either_order) :-
+    forall(member(T1-T2, [2023-2024, march-june, date(2024, 3, 15)-date(2024, 3, 16),
+                          2023-date(2024, 3, 15), june-date(2024, 3, 15)]),
+           ( assertion(user:times_apart(T1, T2)), assertion(user:times_apart(T2, T1)) )),
+    forall(member(T1-T2, [2024-date(2024, 3, 15), march-date(2024, 3, 15), 2024-march,
+                          past-2024, past-march]),
+           ( assertion(\+ user:times_apart(T1, T2)), assertion(\+ user:times_apart(T2, T1)) )).
+
+%   Catches a time that a source claims left out of the guard, as it
+%   would be in a negation, which is proved from beliefs alone.
+test(a_claimed_time_counts, [V == []]) :-
+    one_lead(917, [lead(w, 18), holds_at(lead(w, 18), 2024),
+                   claims("Council", lead(w, 9)),
+                   claims("Council", holds_at(lead(w, 9), 2023))], V).
+
+%   Catches the guard refused as a call a definition may not make, or
+%   planted as a fact, so that the planted check proves nothing of it.
+test(the_guarded_constraint_is_allowed_and_fires_on_a_planted_violation) :-
+    Body = (lead(W, A), lead(W, B), A \== B, coincide(lead(W, A), lead(W, B))),
+    user:check_definition(Body),
+    user:plant_check([W, A, B], Body, Result),
+    assertion(Result = fires(_)),
+    Result = fires(Planted),
+    assertion(\+ memberchk(coincide(_, _), Planted)).
+
+:- end_tests(time).
 
 %   server.pl's own main serves standard input; this file's runs the tests.
 :- initialization((run_tests -> halt(0) ; halt(1)), main).

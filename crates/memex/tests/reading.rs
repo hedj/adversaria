@@ -543,3 +543,47 @@ fn an_item_deleted_before_the_pause_is_not_read() {
     r.app.idle();
     assert_eq!(r.entry_count(), before, "nothing to read: the item is gone");
 }
+
+/// Whether the screen, wide enough for the top bar, holds a text.
+fn on_screen(r: &Room, text: &str) -> bool {
+    r.lines_at(200, 30).iter().any(|l| l.contains(text))
+}
+
+#[test]
+fn readings_at_different_times_are_a_change_not_a_disagreement() {
+    // Catches a time phrase not read, its time not kept beside the fact,
+    // or the one-value rule read without the guard that lets a reading
+    // of 2023 and one of 2024 both stand (docs/design.md § Time); and the
+    // guard passing two readings of one year.
+    let mut apart = Room::new("time-apart");
+    apart.items(&[
+        "The lead of Well-3 is 18 in 2024.",
+        "Council says that the lead of Well-3 is 9 in 2023.",
+        "Nothing has more than 1 lead.",
+    ]);
+    apart.app.idle();
+    apart.app.evaluate().unwrap();
+    let held = facts(&apart.app);
+    assert!(
+        held.iter().any(|f| f == "holds_at(lead(well_3, 18), 2024)"),
+        "{held:?}"
+    );
+    assert!(
+        !on_screen(&apart, "disagreement"),
+        "{:#?}",
+        apart.lines_at(200, 30)
+    );
+    let mut same = Room::new("time-same");
+    same.items(&[
+        "The lead of Well-3 is 18 in 2024.",
+        "Council says that the lead of Well-3 is 9 in 2024.",
+        "Nothing has more than 1 lead.",
+    ]);
+    same.app.idle();
+    same.app.evaluate().unwrap();
+    assert!(
+        on_screen(&same, "1 disagreement between sources"),
+        "{:#?}",
+        same.lines_at(200, 30)
+    );
+}

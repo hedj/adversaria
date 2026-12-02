@@ -78,15 +78,44 @@ test(what_must_not_be_is_a_constraint) :-
     reads("It is false that the rent is greater than the income.",
           [constraint((box(rent, R), box(income, I), R > I))]),
     assertion(R-I == '$VAR'(0)-'$VAR'(1)),
-    reads("Nothing has more than 1 date.", [constraint((date(E, D1), date(E, D2), D1 \== D2))]),
+    reads("Nothing has more than 1 date.",
+          [constraint((date(E, D1), date(E, D2), D1 \== D2, coincide(date(E, D1), date(E, D2))))]),
     assertion(E-D1-D2 == '$VAR'(0)-'$VAR'(1)-'$VAR'(2)).
 
 test(a_box_holds_one_value) :-
     % Catches "value" read as a relation value(E, V), which no box is:
     % a box's value is the second place of box(Name, Value), so "Nothing
     % has more than 1 value" is the constraint that a box holds one.
-    reads("Nothing has more than 1 value.", [constraint((box(B, V1), box(B, V2), V1 \== V2))]),
+    reads("Nothing has more than 1 value.",
+          [constraint((box(B, V1), box(B, V2), V1 \== V2, coincide(box(B, V1), box(B, V2))))]),
     assertion(B-V1-V2 == '$VAR'(0)-'$VAR'(1)-'$VAR'(2)).
+
+test(a_time_phrase_gives_the_facts_of_its_verb_a_time) :-
+    % Catches a month, a year or a day not read as a time, the time put
+    % on the wrong fact, or on a fact of another sentence.
+    reads("The lead of Well-3 is 18 in March.",
+          [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), march))]),
+    reads("The lead of Well-3 is 18 in 2024.",
+          [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), 2024))]),
+    reads("The lead of Well-3 is 18 on 2024-03-15.",
+          [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), date(2024, 3, 15)))]),
+    reads("Nemo swims in June.", [fact(swim(nemo)), fact(holds_at(swim(nemo), june))]),
+    reads("The lead of Well-3 is 18 in March. The label of Well-3 is \"Well 3\".",
+          [fact(lead(well_3, 18)), fact(label(well_3, _)), fact(holds_at(lead(well_3, 18), march))]).
+
+test(a_source_claims_the_time_with_the_fact) :-
+    % Catches the time of what a source says taken as the user's own.
+    reads("Council says that the lead of Well-3 is 9 in 2023.",
+          [claim("Council", lead(well_3, 9)), claim("Council", holds_at(lead(well_3, 9), 2023))]).
+
+test(a_phrase_that_is_no_time_is_not_read) :-
+    % Catches a place, or a number too short to be a year, read as a
+    % time: the text says more than its facts would.
+    ace_lexicon([], _),
+    ace_read("The lead of Well-3 is 18 in Kestrel-Vale.", R1),
+    assertion(R1 = unread(_, unstated, _)),
+    ace_read("The lead of Well-3 is 18 in 12.", R2),
+    assertion(R2 = unread(_, unstated, _)).
 
 test(sentences_each_give_their_statements) :-
     % Catches a text of two sentences read as its first alone, or two

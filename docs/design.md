@@ -533,8 +533,9 @@ The reader (`prolog/ace_read.pl`) maps APE's logical form (its DRS) to the noteb
 | If the income is X and the rent is Y then the rest is X - Y. | the rule `rest(A) :- box(income, B), box(rent, C), A is B-C` |
 | If the rent is X and the food is Y and the income is Z then X + Y =< Z. | the constraint `false :- box(rent, A), box(food, B), box(income, C), \+ A+B =< C` |
 | It is false that the rent is greater than the income. | the constraint `false :- box(rent, A), box(income, B), A > B` |
-| Nothing has more than 1 date. | the constraint `false :- date(A, B), date(A, C), B \== C` |
-| Nothing has more than 1 value. | the constraint `false :- box(A, B), box(A, C), B \== C`: a box holds one value, since "the value of X" is the box `box(X, R)` |
+| Nothing has more than 1 date. | the constraint `false :- date(A, B), date(A, C), B \== C, coincide(date(A, B), date(A, C))`: one date at each time (§ Time) |
+| Nothing has more than 1 value. | the constraint `false :- box(A, B), box(A, C), B \== C, coincide(box(A, B), box(A, C))`: a box holds one value at each time, since "the value of X" is the box `box(X, R)` |
+| The lead of Well-3 is 18 in March. (in 2024, on 2024-03-15) | the facts `lead(well_3, 18)` and `holds_at(lead(well_3, 18), march)` (`2024`, `date(2024, 3, 15)`); a claim's time is claimed with it (§ Time) |
 | What is an animal? (Who swims? Which animals swim? What is the date of Buran-flight?) | a question: every answer, each by its label if it has one, sorted, or none: `findall(N, (animal(A), (label(A, L) -> N = L ; atomic(A) -> atom_string(A, N) ; N = A)), Ns), sort(Ns, S), (S == [] -> Answer = none ; atomic_list_concat(S, ', ', Answer))` |
 | Is Nemo an animal? (Does Nemo swim?) | a question of whether: `animal(nemo) -> Answer = yes ; Answer = no` |
 
@@ -677,6 +678,8 @@ A timed fact against a timeless one may coincide, and stays a conflict, as befor
 **Not built.** The time of a claim's saying ("Council says in 2023 that …" gives the time of what is said, not of the saying); when a state stops holding; rules over time (a rule combines facts whatever their times: a repair of 1200 in 2024 and a survey of 400 in 2025 give a cost of 1600, with no time); questions about time ("What is the lead of Well-3 in March?"); and imported documents, which are not read at all (§ Reading controlled English), so the past tense of their prose gives no claims until they are.
 
 **The journal.** Unchanged: a `holds_at` fact is a term in the existing `facts` bodies, and `coincide/2` is a predicate of the reasoner, as `fact_ref/3` is. A constraint read before this change keeps the body it was read as, without the guard, so it treats readings at different times as conflicting until its text is read again.
+
+As built (2 December 2026), step 2: `holds_at` facts, `coincide/2` and `times_apart/2` in `prolog/dataflow.pl` (the months in `prolog/calendar.pl`, which the reader shares); the reader's time phrases and its guarded one-value constraint (`prolog/ace_read.pl`); Suppose offers no reading that changes a time (`crates/memex/src/reason.rs`, `is_meta`). Tests: `prolog/tests/test_server.pl` (unit `time`), `prolog/tests/test_ace_read.pl`, and `crates/memex/tests/reading.rs` (`readings_at_different_times_are_a_change_not_a_disagreement`).
 
 **Order of work**, each step a commit with its tests: (1) this section; (2) `holds_at`, `coincide/2` and the reading of time phrases; (3) the past tense; (4) Claude's suggested rewrites of free English into this English (§ Claims and beliefs, item 2, and `docs/translator.md`).
 

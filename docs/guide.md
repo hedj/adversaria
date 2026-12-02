@@ -896,6 +896,21 @@ a dim line says where APE stopped (`prose: not ACE, it
 stops at …`). A text is read whole or not at all: ACE the notebook cannot
 state says `not read:` and why.
 
+**A fact can have a time.** End the sentence with a month, a year or a
+day: `The lead of Well-3 is 18 in March.`, `… in 2024.`, `… on
+2024-03-15.` It is read as the fact and its time beside it,
+`holds_at(lead(well_3, 18), march)`, so everything that reads the fact
+still does. A source's claim takes its time with it: `Council says that
+the lead of Well-3 is 9 in 2023.` A rule that a thing has one value,
+such as `Nothing has more than 1 lead.`, then holds at each time: a
+reading of 2023 and one of 2024 are a change, not a conflict. Two
+readings conflict when their times may coincide: the same year, a year
+and a month (March of which year?), or a reading with no time at all.
+Write the guard yourself in Prolog as `coincide(F, G)`. Other phrases
+after `in` (`in Kestrel-Vale`) are not read; nor are "in March 2024" or
+a time at the start of a sentence, which are not ACE (docs/design.md,
+§ Time).
+
 Ask in English, too: `What is an animal?`, `Who swims?`, `What is the
 fund?`, `Is Nemo an animal?`. After the pause, the answer is drawn
 under the question (`→ dory, nemo`, `→ yes`, or `→ none`) and changes

@@ -572,8 +572,11 @@ fn given_label(fact: &Term, e: &Term) -> Option<String> {
     }
 }
 
+/// A fact about another fact, or about a name: a claim, a node, a label, or
+/// a fact's time (docs/design.md § Time), which Suppose does not change.
 fn is_meta(f: &Term) -> bool {
-    matches!(f, Term::Compound(n, _) if n == "claims" || n == "node_def" || n == "label")
+    let meta = ["claims", "node_def", "label", "holds_at"];
+    matches!(f, Term::Compound(n, _) if meta.contains(&n.as_str()))
 }
 
 /// The readings of a supposition typed in English: facts of the world with
@@ -1185,6 +1188,22 @@ mod tests {
         let facts = vec![(2, date("launch", 1987)), (3, date("buran_flight", 1988))];
         let r = readings(&facts, "the buran flight or launch, 1990");
         assert_eq!(r, [date("buran_flight", 1990), date("launch", 1990)]);
+    }
+
+    #[test]
+    fn a_facts_time_gives_no_reading() {
+        // Catches holds_at read as a fact with a number to change: "the
+        // lead is 9" offered as the time 9 of the reading.
+        let lead = |v| {
+            Term::Compound(
+                "lead".into(),
+                vec![Term::Atom("well_3".into()), Term::Int(v)],
+            )
+        };
+        let at = Term::Compound("holds_at".into(), vec![lead(18), Term::Int(2024)]);
+        let facts = vec![(2, lead(18)), (3, at)];
+        assert_eq!(readings(&facts, "the lead is 9"), [lead(9)]);
+        assert!(!believed_already(&facts, "the lead in 2024"));
     }
 
     #[test]
