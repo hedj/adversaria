@@ -937,6 +937,17 @@ impl App {
     /// Write an item's new text: unchanged characters at the start and end
     /// keep their spans; the middle is added by this entry.
     pub(crate) fn write_text(&mut self, item: u64, new: &[char]) -> Result<(), String> {
+        self.write_text_adopting(item, new, None)
+    }
+
+    /// Write an item's text, marked, if it is one, as the suggestion it
+    /// adopts.
+    pub(crate) fn write_text_adopting(
+        &mut self,
+        item: u64,
+        new: &[char],
+        mark: Option<bodies::Mark>,
+    ) -> Result<(), String> {
         let outline = &self.notebook.outline;
         let old: Vec<char> = outline.text(item).chars().collect();
         let Some(change) = TextChange::between(&old, new) else {
@@ -944,7 +955,10 @@ impl App {
         };
         let spans = written_spans(&outline.spans_after(item, &change));
         let add = change.added;
-        let common = bodies::Common::default();
+        let common = match mark {
+            Some(mark) => bodies::Common::adopting(mark, vec![]),
+            None => bodies::Common::default(),
+        };
         let text = bodies::Text {
             item,
             add,

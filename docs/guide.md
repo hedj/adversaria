@@ -168,7 +168,7 @@ several are selected. The eighteen verbs:
 | `import` | a document, results, or a Wikidata subset | `export` |
 | `export` | the outline, or a section, to a file | `import` |
 | `edit` | the outline, or a section, in your own editor | |
-| `check` | a quotation, or a source | |
+| `check` | a quotation, a source, or English | |
 | `show` | an item, as a chart, a table or a graph | |
 
 Four more are listed: `transclude` and `fold`, until what replaces them
@@ -794,7 +794,7 @@ the text without its brackets, so `The lead of [[Well-3]] is
 | Command | Form | Does |
 | --- | --- | --- |
 | `show` | `show as chart`, `show as table`, `show as graph`, `show ADDRESS as chart`, `show MARK where GOAL` | makes the target, or the item ADDRESS names, a view of the world's facts (§ 3.3): a bar for each box (`box` fact), a table of them, or the graph of the items and their links. With a mark, it adds that layer: one mark for each solution of GOAL |
-| `check` | `check quote`, `check source` | checks the target's text against the document it came from, or its `doi` fact against Crossref |
+| `check` | `check quote`, `check source`, `check english` | checks the target's text against the document it came from, or its `doi` fact against Crossref; `check english` asks Claude to rewrite a text written in this session that did not read into English the notebook reads (§ 3.1) |
 | `verdict` | `verdict error`, `verdict rule`, `verdict misread`, `verdict known`, each with `entry N` or without | records what a finding marked under the target is worth: a real error; the rule is wrong; the text was misread; known already. `entry N` names the rule's entry; without it, the one rule with a finding under the target. It changes nothing shown; the journal keeps it, so the measures can tell findings that caught errors from those that did not. A right-click on a finding offers each |
 
 #### Claims and suggestions
@@ -918,6 +918,19 @@ read, nor are the future and the perfect. Other phrases
 after `in` (`in Kestrel-Vale`) are not read; nor are "in March 2024" or
 a time at the start of a sentence, which are not ACE (docs/design.md,
 § Time).
+
+**Claude can rewrite a note that does not read.** With the cursor on an
+item you wrote whose text did not read, run `check english`. The memex
+sends the item's text, and the names of the things and words the
+notebook uses, to Claude (Anthropic's model, `claude-opus-5-5` unless
+`ANTHROPIC_MODEL` names another) and goes on; the top bar says `asking
+Claude…` until it answers. Each rewrite Claude gives is read as typed
+text is, and the first that reads is offered as the item's mend, from
+`Claude, claude-opus-5-5`: `adopt fix` takes it, and the item's text
+becomes the rewrite. A rewrite that does not read is never offered. The
+key comes from `ANTHROPIC_API_KEY` in the environment the memex runs
+in; without one, Claude is not asked. The text leaves your machine only
+when you run the command (docs/design.md, § Claude's rewrites).
 
 Ask in English, too: `What is an animal?`, `Who swims?`, `What is the
 fund?`, `Is Nemo an animal?`. After the pause, the answer is drawn

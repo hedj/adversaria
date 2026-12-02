@@ -102,7 +102,10 @@ impl App {
     fn mend_open(&self, id: u64, mended: &str) -> Open {
         let what = self.about(id, &format!("“{mended}”"));
         let presents = Presentation::Item { pane: 0, id };
-        let source = "the memex's reading".into();
+        let source = match self.session.rewritten_by(id) {
+            Some(model) => format!("Claude, {model}"),
+            None => "the memex's reading".into(),
+        };
         Open {
             kind: "mend".into(),
             what,

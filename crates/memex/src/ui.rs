@@ -658,14 +658,16 @@ fn more_open(app: &App) -> Option<usize> {
     (more > 0).then_some(more)
 }
 
-/// The top bar's right: what reasoning found, if anything.
-/// The top bar's right: what reasoning found, if anything, and, while
+/// The top bar's right: what reasoning found, if anything; while
 /// reasoning is under way in the background, that what it shows is of the
-/// place before.
+/// place before; and while Claude is asked, that its answer is to come.
 fn top_right(app: &App) -> Line<'static> {
     let mut line = app.reason.eval[0].as_ref().map(status).unwrap_or_default();
     if app.reason.waiting {
         line.spans.insert(0, Span::styled("reasoning… ", dim()));
+    }
+    if app.session.asking().is_some() {
+        line.spans.insert(0, Span::styled("asking Claude… ", dim()));
     }
     line
 }

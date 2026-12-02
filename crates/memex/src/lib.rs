@@ -7,6 +7,7 @@ pub mod app;
 pub mod background;
 pub mod bullets;
 pub mod checks;
+pub mod claude;
 pub mod config;
 pub mod docs;
 pub mod documents;

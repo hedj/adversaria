@@ -37,6 +37,10 @@ pub fn run(dir: &Path, config: Config) -> Result<(), String> {
         .map_err(|e| format!("no window: {e}"))?;
     let proxy = event_loop.create_proxy();
     let reasoned = proxy.clone();
+    let answered = proxy.clone();
+    app.session.set_wake(std::sync::Arc::new(move || {
+        let _ = answered.send_event(Heard);
+    }));
     let wake = move || {
         let _ = proxy.send_event(Heard);
     };
@@ -546,6 +550,7 @@ impl Memex {
     /// journal moved, without waiting; tell the editors what changed, then
     /// ask for a frame that shows it.
     fn acted(&mut self) {
+        self.app.take_claude();
         self.app.reason_in_background(&mut self.background);
         if let Some(listener) = self.listener.as_mut() {
             listener.refresh(&self.app);

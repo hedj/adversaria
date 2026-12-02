@@ -9,6 +9,7 @@ pub(crate) use claims::adopts;
 mod definitions;
 mod layers;
 mod query;
+mod rewrites;
 mod sources;
 mod verdicts;
 pub(crate) use verdicts::{NO_RULE, VERDICTS};

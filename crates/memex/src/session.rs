@@ -358,6 +358,15 @@ struct Outside {
     /// The items whose text is written and waits to be read, each with the
     /// entry that wrote it.
     to_read: BTreeMap<u64, u64>,
+    /// Where Claude is asked for an item's English (crate::claude).
+    claude: crate::claude::Endpoint,
+    /// The question to Claude under way, if one is.
+    asking: Option<crate::claude::Asking>,
+    /// The items whose mend Claude wrote, each with the model.
+    rewritten: BTreeMap<u64, String>,
+    /// Called from another thread when Claude has answered, so that the
+    /// window takes the answer in.
+    wake: Option<crate::claude::Wake>,
 }
 
 impl Default for Outside {
@@ -368,6 +377,10 @@ impl Default for Outside {
             observed: None,
             prose: BTreeMap::new(),
             to_read: BTreeMap::new(),
+            claude: crate::claude::Endpoint::from_env(),
+            asking: None,
+            rewritten: BTreeMap::new(),
+            wake: None,
         }
     }
 }
@@ -415,12 +428,55 @@ impl Session {
     }
 
     /// Note why an item's text was not read, with its repair, if any; or,
-    /// with none, that it was read.
+    /// with none, that it was read. A rewrite of Claude's for its old text
+    /// goes with it.
     pub(crate) fn set_prose(&mut self, item: u64, hint: Option<(String, Option<String>)>) {
+        self.outside.rewritten.remove(&item);
         match hint {
             Some(hint) => self.outside.prose.insert(item, hint),
             None => self.outside.prose.remove(&item),
         };
+    }
+
+    /// Make Claude's rewrite an item's mend, in place of APE's repair.
+    pub(crate) fn set_rewrite(&mut self, item: u64, rewrite: String, model: String) {
+        if let Some((_, mended)) = self.outside.prose.get_mut(&item) {
+            *mended = Some(rewrite);
+            self.outside.rewritten.insert(item, model);
+        }
+    }
+
+    /// The model whose rewrite is an item's mend, if Claude wrote it.
+    pub fn rewritten_by(&self, item: u64) -> Option<&str> {
+        self.outside.rewritten.get(&item).map(String::as_str)
+    }
+
+    /// Where Claude is asked: the Messages API, unless a test points
+    /// elsewhere.
+    pub fn set_claude(&mut self, endpoint: crate::claude::Endpoint) {
+        self.outside.claude = endpoint;
+    }
+
+    pub(crate) fn claude(&self) -> &crate::claude::Endpoint {
+        &self.outside.claude
+    }
+
+    /// What the window calls when Claude has answered.
+    pub fn set_wake(&mut self, wake: crate::claude::Wake) {
+        self.outside.wake = Some(wake);
+    }
+
+    pub(crate) fn wake(&self) -> Option<crate::claude::Wake> {
+        self.outside.wake.clone()
+    }
+
+    /// The question to Claude under way, if one is.
+    pub fn asking(&self) -> Option<&crate::claude::Asking> {
+        self.outside.asking.as_ref()
+    }
+
+    pub(crate) fn set_asking(&mut self, asking: Option<crate::claude::Asking>) {
+        self.outside.asking = asking;
     }
 
     /// Let an item's text, written by the entry `of`, wait to be read.

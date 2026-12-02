@@ -918,6 +918,10 @@ const SHOWN: &[(&str, &str)] = &[
 const CHECKED: &[(&str, &str)] = &[
     ("quote", "the quotation, against the document it came from"),
     ("source", "the DOI the target states, at Crossref"),
+    (
+        "english",
+        "the target's text that did not read, rewritten by Claude",
+    ),
 ];
 
 /// Recognition on Tab: complete the first noun's word, or else the

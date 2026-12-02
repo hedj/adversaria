@@ -23,7 +23,7 @@ The translator runs locally, with no trust in any outside party, and every outpu
 | Arithmetic | additions and multiplications only | Exact integer specification is possible; no exp, softmax or square root in inference |
 | Checker | Prolog: APE and the memex's SWI-Prolog server | No outside party is needed to check an output |
 
-Outsourcing to untrusted servers was considered and rejected for this task. With one untrusted party, confidentiality needs homomorphic encryption, whose cost in traffic and computation is not estimated here. A local model of this size avoids the question.
+Outsourcing to untrusted servers was considered and rejected for this task. With one untrusted party, confidentiality needs homomorphic encryption, whose cost in traffic and computation is not estimated here. A local model of this size avoids the question. (The author's decision of 2 December 2026 adds Claude beside it, asked over the network only when the user asks, for one item at a time: docs/design.md, § Claude's rewrites.)
 
 ### Risks, tests and open questions
 

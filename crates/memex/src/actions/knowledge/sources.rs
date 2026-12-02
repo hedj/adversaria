@@ -106,7 +106,8 @@ impl App {
         let ruling = match words.first().copied() {
             Some("quote") => self.check_quote(target)?,
             Some("source") => self.check_source(target)?,
-            _ => return Err("check quote, or check source".into()),
+            Some("english") => return self.check_english(target),
+            _ => return Err("check quote, check source, or check english".into()),
         };
         Ok(format!("{} check: {ruling}", words[0]))
     }
