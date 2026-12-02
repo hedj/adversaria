@@ -737,9 +737,25 @@ pub fn restate(facts: &[(u64, Term)], t: &Term) -> String {
         return show(t);
     };
     match a.as_slice() {
+        [f, time] if n == "holds_at" => format!("{} {}", restate(facts, f), when(time)),
         [e, v] => attribute(facts, n, e, v),
         [e] => quality(facts, n, e),
         _ => show(t),
+    }
+}
+
+/// A fact's time in words (docs/design.md § Time): "in 2024", "in
+/// March", "on 2024-03-15", "in the past".
+fn when(time: &Term) -> String {
+    match time {
+        Term::Int(year) => format!("in {year}"),
+        Term::Atom(a) if a == "past" => "in the past".into(),
+        Term::Atom(month) => format!("in {}{}", month[..1].to_uppercase(), &month[1..]),
+        Term::Compound(d, ymd) if d == "date" && ymd.len() == 3 => {
+            let part = |i: usize| show(&ymd[i]);
+            format!("on {}-{:0>2}-{:0>2}", part(0), part(1), part(2))
+        }
+        _ => format!("at {}", show(time)),
     }
 }
 
@@ -1188,6 +1204,32 @@ mod tests {
         let facts = vec![(2, date("launch", 1987)), (3, date("buran_flight", 1988))];
         let r = readings(&facts, "the buran flight or launch, 1990");
         assert_eq!(r, [date("buran_flight", 1990), date("launch", 1990)]);
+    }
+
+    #[test]
+    fn a_facts_time_is_restated_after_the_fact() {
+        // Catches holds_at restated by the generic frame, "the holds at of
+        // lead(well 3, 9) is 2023", which no reader follows.
+        let lead = Term::Compound(
+            "lead".into(),
+            vec![Term::Atom("well_3".into()), Term::Int(9)],
+        );
+        let at = |t: Term| Term::Compound("holds_at".into(), vec![lead.clone(), t]);
+        let day = Term::Compound(
+            "date".into(),
+            vec![Term::Int(2024), Term::Int(3), Term::Int(5)],
+        );
+        let said = |t| restate(&[], &at(t));
+        assert_eq!(said(Term::Int(2023)), "the lead of well 3 is 9 in 2023");
+        assert_eq!(
+            said(Term::Atom("march".into())),
+            "the lead of well 3 is 9 in March"
+        );
+        assert_eq!(said(day), "the lead of well 3 is 9 on 2024-03-05");
+        assert_eq!(
+            said(Term::Atom("past".into())),
+            "the lead of well 3 is 9 in the past"
+        );
     }
 
     #[test]
