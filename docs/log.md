@@ -2338,6 +2338,50 @@ with it. The same day the lines for a noun and a number followed ("a
 well, the lead of ...", "3, 2024, 2.5"; 5213b67); no test held those
 two lines before, and one does now.
 
+### Time, the past tense, and Claude's rewrites (2 December 2026)
+
+The author asked whether the uncertainty over who writes the notebook's
+facts still held. It does: nobody has used the notebook yet. But the
+tutorial showed which way it leans: natural sentences do not read, an
+imported document gives the rules nothing to test, and stage A has no
+suggestions for a private subject. The author pointed to the
+translator, the design's answer, and then asked for four things: the
+notebook to know that facts may be about a time, its reader to read
+time phrases and the past tense, and Claude to suggest rewrites of free
+English into that English.
+
+- fb3b7ea, design.md § Time: a fact's time is a second fact beside it,
+  holds_at(F, T); a time is a year, a month, a day or past; a
+  one-value constraint holds at each time, through coincide/2.
+- ced61c8: holds_at, coincide/2 (it reads claimed times too, which a
+  negation in a body cannot, being proved from beliefs alone), and the
+  reader's time phrases: in March, in 2024, on 2024-03-15. A council's
+  9 of 2023 and a lab's 18 of 2024 no longer disagree; of one year, they
+  do.
+- 49e4359: the simple past, read as the present at the time past, by
+  respelling each past form APE stops at; APE unchanged. A negation, a
+  passive, a rule or a question in the past stays unread, never read
+  as the present. Measured, one run each: a past sentence reads in
+  18 ms (the present, 2 ms), six of them in 66 ms (160 ms before each
+  tried text was parsed once).
+- 5c1af82: the measure did not see prolog/calendar.pl and prolog/past.pl;
+  it does now (Prolog predicates 239 to 256, none of the new over 4).
+- d35ded7: adopt fix wrote a mended text and never read it; it reads it
+  now. Found while building on it; it had been so since mends were
+  offered.
+- 38d4a38: check english asks Claude (claude-opus-5-5, through the
+  Messages API, by curl) to rewrite an item that did not read; each
+  candidate is read before it is offered as the item's mend, recorded
+  as an offer, and adopted marked as a suggestion, so the measures
+  report counts it. Tested against a stub of the API on this machine.
+  Not tested against Anthropic itself: no key was used, and nothing
+  has been sent to Claude.
+
+A correction: ced61c8 says it was broken on purpose 13 times. There
+were 12 faults, run 13 times: the month against a day with the day
+first was run twice, first unseen, then caught by the test added for
+it.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
