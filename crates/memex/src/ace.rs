@@ -654,7 +654,7 @@ fn words_line(label: &str, next: &[Next], sort: fn(&Next) -> bool) -> Option<Str
 fn kind_line(n: &Next) -> Option<String> {
     let Next::Kind(k) = n else { return None };
     let help = match k.as_str() {
-        "noun" => "a thing of a kind: a flight, the date of ...",
+        "noun" => "a thing of a kind: a well, the lead of ...",
         "unit" => "a unit after a number: 3 dollars",
         "name" => "one thing by its name: John, well_3",
         "verb" => "what something does, in the present: waits, owns",
@@ -662,7 +662,7 @@ fn kind_line(n: &Next) -> Option<String> {
         "adjective" => "a quality: is green, a green park",
         "adverb" => "how something is done: quickly",
         "preposition" => "how two things relate: in, of, near",
-        "number" => "a number: 3, 1989, 2.5",
+        "number" => "a number: 3, 2024, 2.5",
         "variable" => "a thing named to be named again: X, Y1",
         _ => "",
     };
@@ -1118,6 +1118,14 @@ mod tests {
         assert_eq!(lines[0], "WHAT MAY COME NEXT · 14");
         assert_eq!(lines[1], "from your notebook: buran_flight");
         assert_eq!(lines[2], "a name — one thing by its name: John, well_3");
+        let kinds = [Next::Kind("noun".into()), Next::Kind("number".into())];
+        assert_eq!(
+            listing(&kinds)[1..],
+            [
+                "a noun — a thing of a kind: a well, the lead of ...",
+                "a number — a number: 3, 2024, 2.5"
+            ]
+        );
         assert!(lines[3].starts_with("words of ACE: w0,") && lines[3].ends_with("w9"));
         assert_eq!(lines[4], "words of ACE: w10, w11");
         assert_eq!(
