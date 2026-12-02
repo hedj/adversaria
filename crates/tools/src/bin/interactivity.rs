@@ -10,14 +10,16 @@ use tools::{followed, held};
 const LIMIT: usize = 4;
 
 /// The Prolog files measured.
-const PROLOG: [&str; 7] = [
+const PROLOG: [&str; 9] = [
     "prolog/protocol.pl",
     "prolog/server.pl",
     "prolog/dataflow.pl",
+    "prolog/calendar.pl",
     "prolog/ace.pl",
     "prolog/ace_server.pl",
     "prolog/ace_next.pl",
     "prolog/ace_read.pl",
+    "prolog/past.pl",
 ];
 
 /// The documents measured, where they are there.
