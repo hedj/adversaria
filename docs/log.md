@@ -2410,6 +2410,40 @@ on with time, as it is important to people.
 Still not built, from § Time: the time of a claim's saying, when a
 state stops holding, rules over time, and "now", which is not ACE.
 
+### Rules over time (3 December 2026)
+
+The author asked for rules over time next, as the last report
+recommended.
+
+- 2027ad3: the design, docs/design.md § Rules over time. A rule holds
+  at each time: its conclusion holds at a time its conditions share.
+  Every body the reasoner proves does the same. That makes true a
+  sentence of § Time that was false of a constraint with two
+  conditions: "It is false that the cost is greater than the fund"
+  compared a cost of 2024 with a fund of 2025.
+- 8616264: built. Each prover carries the times of its proof. A fact
+  holds at the times its own source states, a conjunction at the
+  narrowest time both parts share, and a concluded fact's holds_at is
+  proved, so "What is the cost in 2024?" is answered. A fact's times
+  are found by an index keyed by a hash of the fact: by a scan, 0.48 ms
+  a fact with 20,000 timed facts. Its message counts "18 times" broken
+  on purpose: 17 faults, one run twice. Three of them, the concluded
+  time in prove, proved and holds_all, no test caught until a test was
+  added for them. The trade-off: findings 158 ms before, 194 and 214 ms
+  after, on the timing test's heaviest step (one run each); Prolog
+  predicates over 4, 12 to 16, as each prover also holds the times.
+- a11a36e: beliefs/1 is a proof by prove/3. It was a fourth copy of one
+  interpreter, which 8616264 had to edit with the others. Over 4: 16 to
+  15, by the merge.
+
+Not changed: the reader still writes the guard coincide/2 into the
+one-value constraint, which the shared times now imply; and the
+tutorial, whose budget has no times.
+
+Still not built, from § Time: the time of a claim's saying, when a
+state stops holding, "now", a rule whose condition has a time phrase,
+and a negation at a time.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
