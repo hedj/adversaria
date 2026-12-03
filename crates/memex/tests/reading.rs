@@ -631,3 +631,42 @@ fn questions_ask_of_time() {
     assert_eq!(under("When is"), "→ 2025", "{lines:#?}");
     assert_eq!(under("latest lead"), "→ 12", "{lines:#?}");
 }
+
+#[test]
+fn a_rule_holds_at_each_time() {
+    // Catches a rule that combines facts whatever their times: a repair of
+    // 2024 and a survey of 2025 give no cost; given one year, the cost
+    // holds in it, and a question of that year finds it (docs/design.md
+    // § Rules over time).
+    let costing = |name: &str, survey: &str| {
+        let mut r = Room::new(name);
+        r.items(&[
+            "The repair is 1200 in 2024.",
+            survey,
+            "If the repair is X and the survey is Y then the cost is X + Y.",
+            "What is the cost?",
+            "What is the cost in 2024?",
+        ]);
+        r.app.idle();
+        r.app.evaluate().unwrap();
+        r
+    };
+    let apart = costing("rule-times-apart", "The survey is 400 in 2025.");
+    assert_eq!(answer(&apart, "What is the cost?"), "→ none");
+    assert_eq!(answer(&apart, "cost in 2024?"), "→ none");
+    let same = costing("rule-times-same", "The survey is 400 in 2024.");
+    assert_eq!(answer(&same, "What is the cost?"), "→ 1600");
+    assert_eq!(answer(&same, "cost in 2024?"), "→ 1600");
+}
+
+/// The answer drawn on the line under the item that holds a question.
+fn answer(r: &Room, question: &str) -> String {
+    let lines = r.lines_at(120, 30);
+    let outline: Vec<&str> = lines
+        .iter()
+        .map(|l| l.split('│').next().unwrap_or_default())
+        .collect();
+    let at = outline.iter().position(|l| l.contains(question));
+    let at = at.unwrap_or_else(|| panic!("{question}: {lines:#?}"));
+    outline[at + 1].trim().to_string()
+}

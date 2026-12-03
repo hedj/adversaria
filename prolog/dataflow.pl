@@ -25,7 +25,7 @@ journal seq in fact_ref/3; a claim is the fact claims(Source, P).
 
 :- use_module(calendar, [calendar_month/2]).
 
-:- dynamic([node_def/2, fact_ref/3], [incremental(true)]).
+:- dynamic([node_def/2, fact_ref/3, time_ref/4], [incremental(true)]).
 %   The outline's facts are no beliefs (outline_predicate/1). The server
 %   keeps their clauses in outline_ref/3, which is not incremental, and
 %   goals read them through their own predicates, which are. In
@@ -54,7 +54,7 @@ node_evals(Id, N) :- eval_key(Id, K), flag(K, N, N).
 
 eval(constraint(_Name, Vars, Body), V) :-
     compiled(Body, Compiled),
-    findall(Vars-Prov, proved(Compiled, Prov), V0),
+    findall(Vars-Prov, proved(Compiled, Prov, _), V0),
     sort(V0, V).
 eval(query(Vars, Goal), V) :-
     findall(Vars, beliefs(Goal), V0),
@@ -65,20 +65,29 @@ eval(layer(Mark, Goal), V) :-
     findall(Mark-Seqs, (prove(Goal, P), sort(P, Seqs)), V0),
     sort(V0, V).
 
+%   Each prover below also gives the times of its proof, W: each goal of
+%   a conjunction holds at a time the others share (times_shared/3), and a
+%   rule's conclusion at the times of its body, which holds_at/2 of the
+%   conclusion gives (docs/design.md § Rules over time).
+
 %   Prove a goal from beliefs, as beliefs/1 does, collecting the seqs of
 %   the facts used, looking through rules to the facts under them.
-prove((A, B), P) :- !, prove(A, P1), prove(B, P2), append(P1, P2, P).
-prove(G, []) :- builtin(G), !, safe_call(G).
-prove(G, []) :- primitive(G), !, call(G).
-prove(G, [S]) :- fact_ref(S, G, _).
-prove(G, [S]) :- outline_fact(G, S).
-prove(G, P) :- fact_ref(_, rule_def(_, G, B), _), prove(B, P).
+prove(G, P) :- prove(G, P, _).
+
+prove((A, B), P, W) :- !,
+    prove(A, P1, W1), prove(B, P2, W2), times_shared(W1, W2, W), append(P1, P2, P).
+prove(G, [], [[]]) :- builtin(G), !, safe_call(G).
+prove(G, [], [[]]) :- primitive(G), !, call(G).
+prove(G, [S], W) :- fact_ref(S, G, _), fact_times(G, belief, W).
+prove(G, [S], [[]]) :- outline_fact(G, S).
+prove(G, P, W) :- fact_ref(_, rule_def(_, G, B), _), prove(B, P, W).
+prove(holds_at(F, T), P, [[]]) :- fact_ref(_, rule_def(_, F, B), _), prove(B, P, W), time_in(W, T).
 
 %   A constraint's body, compiled once for an evaluation, not once for
 %   each solution: each built-in is found, and vetted (vet/1), before the
 %   first solution, b(G); a literal that is not a built-in is f(G). A
 %   built-in that cannot be vetted before it runs, as one that holds a
-%   variable goal, and a literal that is a variable, are left to holds_all/2
+%   variable goal, and a literal that is a variable, are left to holds_all/3
 %   at each solution, d(G), as before. A built-in's safety rests on its
 %   name and arity alone (safe_builtin/2), so binding its arguments cannot
 %   make it unsafe. With a rule over 10,000 dates, finding and vetting
@@ -90,24 +99,28 @@ compiled(G, C) :- builtin(G), !,
     (   catch(vet(G), _, fail) -> C = b(G) ; C = d(G) ).
 compiled(G, f(G)).
 
-proved(and(A, B), P) :- !, proved(A, P1), proved(B, P2), append(P1, P2, P).
-proved(p(G), []) :- !, call(G).
-proved(b(G), []) :- !, control(G).
-proved(d(G), P) :- !, holds_all(G, P).
-proved(f(G), [Who]) :- holds(G, Who).
-proved(f(G), P) :- fact_ref(_, rule_def(_, G, B), _), holds_all(B, P).
+proved(and(A, B), P, W) :- !,
+    proved(A, P1, W1), proved(B, P2, W2), times_shared(W1, W2, W), append(P1, P2, P).
+proved(p(G), [], [[]]) :- !, call(G).
+proved(b(G), [], [[]]) :- !, control(G).
+proved(d(G), P, W) :- !, holds_all(G, P, W).
+proved(f(G), [Who], W) :- holds(G, Who), source_times(Who, W).
+proved(f(G), P, W) :- fact_ref(_, rule_def(_, G, B), _), holds_all(B, P, W).
+proved(f(holds_at(F, T)), P, [[]]) :- concluded_at(F, T, P).
 
 %   A literal holds as a belief, or as some source's claim.
-holds_all((A, B), P) :- !,
-    holds_all(A, P1),
-    holds_all(B, P2),
-    append(P1, P2, P).
-holds_all(G, []) :- builtin(G), !, safe_call(G).
-holds_all(G, []) :- primitive(G), !, call(G).
-holds_all(G, [Who]) :- holds(G, Who).
+holds_all((A, B), P, W) :- !,
+    holds_all(A, P1, W1), holds_all(B, P2, W2), times_shared(W1, W2, W), append(P1, P2, P).
+holds_all(G, [], [[]]) :- builtin(G), !, safe_call(G).
+holds_all(G, [], [[]]) :- primitive(G), !, call(G).
+holds_all(G, [Who], W) :- holds(G, Who), source_times(Who, W).
 %   Through a rule, a solution rests on the facts under it (and their
 %   sources), not on the rule: those are what the user would change.
-holds_all(G, P) :- fact_ref(_, rule_def(_, G, B), _), holds_all(B, P).
+holds_all(G, P, W) :- fact_ref(_, rule_def(_, G, B), _), holds_all(B, P, W).
+holds_all(holds_at(F, T), P, [[]]) :- concluded_at(F, T, P).
+
+%   A rule concludes F at time T, from the facts P, as holds_all/3 proves.
+concluded_at(F, T, P) :- fact_ref(_, rule_def(_, F, B), _), holds_all(B, P, W), time_in(W, T).
 
 %   Provenance names the fact too: belief(Seq, Fact), claim(Source, Seq,
 %   Fact). A Wikidata claim is derived from the imported subset, through the
@@ -117,12 +130,20 @@ holds(G, belief(S, G)) :- outline_fact(G, S).
 holds(G, claim(Src, S, G)) :- fact_ref(S, claims(Src, G), _).
 holds(G, claim("Wikidata", S, G)) :- wd_import(S, _), wd_claim(G).
 
-beliefs((A, B)) :- !, beliefs(A), beliefs(B).
-beliefs(G) :- builtin(G), !, safe_call(G).
-beliefs(G) :- primitive(G), !, call(G).
-beliefs(G) :- fact_ref(_, G, _).
-beliefs(G) :- outline_fact(G, _).
-beliefs(G) :- fact_ref(_, rule_def(_, G, B), _), beliefs(B).
+%   The times a fact holds at, as its own source states them: a belief
+%   at the times the user holds, a claim at those its source claims.
+source_times(belief(_, G), W) :- fact_times(G, belief, W).
+source_times(claim(Src, _, G), W) :- fact_times(G, claim(Src), W).
+
+beliefs(G) :- beliefs(G, _).
+
+beliefs((A, B), W) :- !, beliefs(A, W1), beliefs(B, W2), times_shared(W1, W2, W).
+beliefs(G, [[]]) :- builtin(G), !, safe_call(G).
+beliefs(G, [[]]) :- primitive(G), !, call(G).
+beliefs(G, W) :- fact_ref(_, G, _), fact_times(G, belief, W).
+beliefs(G, [[]]) :- outline_fact(G, _).
+beliefs(G, W) :- fact_ref(_, rule_def(_, G, B), _), beliefs(B, W).
+beliefs(holds_at(F, T), [[]]) :- fact_ref(_, rule_def(_, F, B), _), beliefs(B, W), time_in(W, T).
 
 %   The reasoner's own predicates that a body may call, as it calls a
 %   built-in: the times of facts (docs/design.md § Time). Each is called
@@ -132,13 +153,16 @@ primitive(G) :- callable(G), functor(G, N, A), memberchk(N/A, [coincide/2, lates
 %!  coincide(+F, +G) is semidet.
 %   F and G may hold at one time (docs/design.md § Time): one of them has
 %   no time, or some time of F and some time of G are not apart. A time is
-%   a holds_at(Fact, Time) that the user holds or a source claims, so a
-%   claimed time counts, as a negation in a body, proved from beliefs
-%   alone, could not.
+%   one that the user holds or a source claims, so a claimed time counts,
+%   as a negation in a body, proved from beliefs alone, could not; or one
+%   at which a rule concludes the fact.
 coincide(F, G) :-
-    findall(T, holds(holds_at(F, T), _), TF),
-    findall(T, holds(holds_at(G, T), _), TG),
+    findall(T, time_of(F, T), TF),
+    findall(T, time_of(G, T), TG),
     times_coincide(TF, TG).
+
+time_of(F, T) :- stated_time(F, _, T).
+time_of(F, T) :- concluded_at(F, T, _).
 
 %   Two lists of times may share one: either is empty (a timeless fact),
 %   or some two of them are not apart.
@@ -184,6 +208,74 @@ time_before(Y1, Y2) :- integer(Y1), integer(Y2), !, Y1 < Y2.
 time_before(date(Y1, M1, D1), date(Y2, M2, D2)) :- !, date(Y1, M1, D1) @< date(Y2, M2, D2).
 time_before(Y, date(Y2, _, _)) :- integer(Y), !, Y < Y2.
 time_before(date(Y, _, _), Y2) :- integer(Y2), !, Y < Y2.
+
+		 /*******************************
+		 *        TIMES OF PROOFS       *
+		 *******************************/
+
+%   The times of a proof (docs/design.md § Rules over time): the ways its
+%   facts may hold at once, each a sorted list of times that hold
+%   together; [] holds at every time, so a proof of timeless facts has
+%   the times [[]].
+
+%!  times_shared(+W1, +W2, -W) is semidet.
+%   The times two proofs share: each way of one that meets a way of the
+%   other. Fails if none meets, as when all their times are apart.
+times_shared([[]], W, W) :- !.
+times_shared(W, [[]], W) :- !.
+times_shared(W1, W2, W) :-
+    findall(M, (member(M1, W1), member(M2, W2), meet(M1, M2, M)), W0),
+    sort(W0, W),
+    W \== [].
+
+%   Two ways meet in the narrowest times that lie within both: a day
+%   within its year and its month, any time within past. A year and a
+%   month (March of which year?) are kept as the two. They do not meet if
+%   any two of their times are apart.
+meet(M1, M2, M) :-
+    append(M1, M2, All),
+    \+ ( member(T1, All), member(T2, All), times_apart(T1, T2) ),
+    exclude(narrowed(All), All, M0),
+    sort(M0, M).
+
+%   A time that another time of the list lies within.
+narrowed(All, T) :- member(N, All), N \== T, within(N, T), !.
+
+within(date(Y, _, _), Y) :- integer(Y).
+within(date(_, K, _), Month) :- calendar_month(Month, K).
+within(T, past) :- T \== past.
+
+%   A time of times W: each time of each way.
+time_in(W, T) :- member(M, W), member(T, M).
+
+%   The times of fact F that Who states (belief, or claim(Source)), each
+%   a way of its own; [[]] if Who states none.
+fact_times(F, Who, W) :-
+    findall([T], stated_time(F, Who, T), W0),
+    (   W0 == [] -> W = [[]] ; sort(W0, W) ).
+
+stated_time(F, Who, T) :- term_hash(F, K), time_ref(K, F, T, Who).
+
+%!  index_time(+Fact) is det.
+%!  unindex_time(+Fact) is det.
+%   The server keeps each time the user holds or a source claims in
+%   time_ref(Key, Fact, Time, Who), by a hash of the fact, as it stores
+%   and erases the fact: found among every fact, a fact's times took
+%   0.5 ms each with 20,000 timed facts, since an index on an argument
+%   does not reach inside compounds of different functors (measured).
+index_time(Fact) :- ( time_entry(Fact, E) -> assertz(E) ; true ).
+
+unindex_time(Fact) :-
+    (   time_entry(Fact, E),
+        copy_term(E, Held),
+        clause(Held, true, Ref),
+        Held =@= E
+    ->  erase(Ref)
+    ;   true
+    ).
+
+time_entry(holds_at(F, T), time_ref(K, F, T, belief)) :- term_hash(F, K).
+time_entry(claims(Src, holds_at(F, T)), time_ref(K, F, T, claim(Src))) :- term_hash(F, K).
 
 %   A fact the memex states of the outline, with the item it is of, read
 %   through its own predicate, so that a table that reads it depends on

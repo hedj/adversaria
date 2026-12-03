@@ -37,7 +37,14 @@ fresh_server :-
     reset_atoms,
     forall(retract(query_engine(_, E)), engine_destroy(E)),
     forall(retract(fact_ref(_, _, Ref)), erase(Ref)),
-    forall(retract(outline_ref(_, _, Ref)), erase(Ref)).
+    forall(retract(outline_ref(_, _, Ref)), erase(Ref)),
+    retractall(time_ref(_, _, _, _)).
+
+%   A fresh server holding these facts, stored as the memex stores them,
+%   numbered from 1.
+holding(Facts) :-
+    fresh_server,
+    forall(nth1(S, Facts, F), store_fact(F, S)).
 
 send(W, Type-Req-Terms) :-
     terms_cells(Terms, Cells, _, _),
@@ -107,9 +114,8 @@ test(an_error_too_long_to_send_is_sent_short) :-
 
 %   A constraint of a body, by node id, over these facts, each a belief.
 constraint_over(Id, Vars, Body, Facts) :-
-    fresh_server,
+    holding(Facts),
     retractall(user:node_def(Id, _)),
-    forall(nth1(S, Facts, F), (assertz(user:F, R), assertz(user:fact_ref(S, F, R)))),
     assertz(user:node_def(Id, constraint(c, Vars, Body))).
 
 :- begin_tests(constraints).
@@ -217,6 +223,162 @@ test(the_latest_reading_is_the_one_no_other_follows) :-
     assertion(\+ user:time_before(2025, march)).
 
 :- end_tests(time).
+
+:- begin_tests(rules_over_time).
+
+%   The budget's cost rule, as the reader reads it (docs/design.md § Rules
+%   over time).
+cost_rule(rule_def(1, cost(C), (box(repair, R), box(survey, S), C is R + S))).
+
+%   A fresh server holding the cost rule, as fact 1, and these facts.
+costing(Facts) :-
+    cost_rule(Rule),
+    holding([Rule|Facts]).
+
+%   The times at which the cost is C, as a question asks them.
+cost_times(C, Ts) :-
+    findall(T, user:beliefs(holds_at(cost(C), T)), Ts0),
+    sort(Ts0, Ts).
+
+%   Catches a rule that combines facts whatever their times: a repair of
+%   2024 and a survey of 2025 share no time, so they give no cost.
+test(conditions_at_times_apart_conclude_nothing, [fail]) :-
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), 2025)]),
+    user:beliefs(cost(_)).
+
+%   Catches a conclusion given no time, or the wrong one: it holds at the
+%   narrowest time its conditions share, and at none if they have none.
+test(a_conclusion_holds_at_the_time_its_conditions_share) :-
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), date(2024, 3, 15))]),
+    cost_times(1600, T1),
+    assertion(T1 == [date(2024, 3, 15)]),
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024), box(survey, 400)]),
+    cost_times(1600, T2),
+    assertion(T2 == [2024]),
+    costing([box(repair, 1200), box(survey, 400)]),
+    assertion(user:beliefs(cost(1600))),
+    cost_times(_, T3),
+    assertion(T3 == []).
+
+%   Catches a time lost or kept wrongly where two meet: a year and a month
+%   (March of which year?) keep both; past gives way to any other time; a
+%   fact with two times meets each.
+test(times_meet) :-
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), march)]),
+    cost_times(1600, T1),
+    assertion(T1 == [2024, march]),
+    costing([box(repair, 1200), holds_at(box(repair, 1200), past),
+             box(survey, 400), holds_at(box(survey, 400), 2024)]),
+    cost_times(1600, T2),
+    assertion(T2 == [2024]),
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             holds_at(box(repair, 1200), 2025),
+             box(survey, 400), holds_at(box(survey, 400), 2025)]),
+    cost_times(1600, T3),
+    assertion(T3 == [2025]).
+
+%   Catches a fact's time read from another source: the council's time
+%   for the survey is the council's claim, not the user's survey's time.
+test(a_fact_holds_at_the_times_its_own_source_states) :-
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024), box(survey, 400),
+             claims("Council", holds_at(box(survey, 400), 2025))]),
+    cost_times(1600, Ts),
+    assertion(Ts == [2024]).
+
+%   Catches a constraint that compares a cost of one year with a fund of
+%   another, and one that no longer fires when they share a year.
+test(a_constraint_compares_facts_of_one_time) :-
+    cost_rule(Rule),
+    Body = (cost(C), box(fund, F), C > F),
+    Facts = [Rule, box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 900), box(fund, 2000)],
+    constraint_over(921, [C, F], Body, [holds_at(box(fund, 2000), 2025)|Facts]),
+    user:node(921, V1),
+    assertion(V1 == []),
+    constraint_over(922, [C, F], Body, [holds_at(box(fund, 2000), 2024)|Facts]),
+    user:node(922, V2),
+    assertion(V2 = [[2100, 2000]-_]).
+
+%   Catches a claim's time not read from its source, so that a survey the
+%   council claims for 2025 disagrees with a repair of 2024.
+test(a_claim_holds_at_the_times_its_source_claims) :-
+    cost_rule(Rule),
+    Body = (cost(C), box(fund, F), C > F),
+    Facts = [Rule, box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             claims("Council", box(survey, 900)), box(fund, 2000)],
+    constraint_over(923, [C, F], Body,
+                    [claims("Council", holds_at(box(survey, 900), 2025))|Facts]),
+    user:node(923, V1),
+    assertion(V1 == []),
+    constraint_over(924, [C, F], Body,
+                    [claims("Council", holds_at(box(survey, 900), 2024))|Facts]),
+    user:node(924, V2),
+    assertion(V2 = [[2100, 2000]-_]).
+
+%   Catches a view or a question that pairs facts of different times.
+test(a_view_pairs_facts_of_one_time, [fail]) :-
+    holding([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), 2025)]),
+    user:prove((box(repair, _), box(survey, _)), _).
+
+%   Catches latest/1 and coincide/2 blind to a concluded fact's times.
+test(a_concluded_fact_has_its_times_for_latest_and_coincide) :-
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(repair, 1100), holds_at(box(repair, 1100), 2025), box(survey, 400)]),
+    findall(C, user:latest(cost(C)), L),
+    assertion(L == [1500]),
+    assertion(\+ user:coincide(cost(1600), cost(1500))),
+    assertion(user:coincide(cost(1600), box(survey, 400))).
+
+%   Catches a concluded fact's time proved by one prover and not another:
+%   a view's, a constraint's, and a rule's body that a constraint uses.
+test(each_prover_proves_a_concluded_facts_time) :-
+    cost_rule(Rule),
+    Facts = [Rule, box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(repair, 1300), holds_at(box(repair, 1300), 2025), box(survey, 400)],
+    holding(Facts),
+    findall(C-T-P, user:prove(holds_at(cost(C), T), P), Viewed),
+    assertion(Viewed == [1600-2024-[2, 6], 1700-2025-[4, 6]]),
+    constraint_over(925, [C1], (holds_at(cost(C1), 2025), C1 > 1000), Facts),
+    user:node(925, V1),
+    assertion(V1 = [[1700]-_]),
+    Rise = rule_def(7, rise(D), (holds_at(cost(A), 2024), holds_at(cost(B), 2025), D is B - A)),
+    append(Facts, [Rise], Risen),
+    constraint_over(926, [D2], (rise(D2), D2 > 0), Risen),
+    user:node(926, V2),
+    assertion(V2 = [[100]-_]).
+
+%   Catches a time the user took back still found by its fact.
+test(a_time_taken_back_is_gone) :-
+    costing([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), 2025)]),
+    assertion(\+ user:beliefs(cost(_))),
+    user:erase_fact(holds_at(box(survey, 400), 2025), 5),
+    assertion(user:beliefs(cost(1600))).
+
+%   Catches a body that names the times taken for one that names the
+%   facts: the times alone compare two years; the facts must share one.
+test(naming_the_times_compares_them) :-
+    holding([lead(w, 18), holds_at(lead(w, 18), 2024),
+             lead(w, 12), holds_at(lead(w, 12), 2025)]),
+    findall(D, user:beliefs((holds_at(lead(w, A), 2024), holds_at(lead(w, B), 2025),
+                             D is A - B)), Ds),
+    assertion(Ds == [6]),
+    assertion(\+ user:beliefs((lead(w, A2), holds_at(lead(w, A2), 2024),
+                               lead(w, B2), holds_at(lead(w, B2), 2025)))).
+
+%   Catches a negation read at one time: it reads its goal at any time
+%   (docs/design.md § Rules over time), so a survey of 2025 counts
+%   against a repair of 2024.
+test(a_negation_reads_any_time, [fail]) :-
+    holding([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), 2025)]),
+    user:beliefs((box(repair, _), \+ box(survey, _))).
+
+:- end_tests(rules_over_time).
 
 %   server.pl's own main serves standard input; this file's runs the tests.
 :- initialization((run_tests -> halt(0) ; halt(1)), main).

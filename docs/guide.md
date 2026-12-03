@@ -927,6 +927,20 @@ after `in` (`in Kestrel-Vale`) are not read; nor are "in March 2024" or
 a time at the start of a sentence, which are not ACE (docs/design.md,
 § Time).
 
+A rule holds at each time. `If the repair is X and the survey is Y then
+the cost is X + Y.` gives a cost only at a time the repair and the
+survey share. A repair of 2024 and a survey of 2024 give a cost of 1600
+in 2024, so `What is the cost in 2024?` answers `→ 1600`. With the
+survey in 2025 there is no cost: `→ none`. A fact with no time holds at
+every time, and a day lies within its year and its month, so a repair
+of 2024 and a survey on 2024-03-15 give the cost on 2024-03-15. A
+constraint, a question and a chart read their facts in the same way:
+`It is false that the cost is greater than the fund.` compares a cost
+and a fund of one time. To compare two times, name the times
+themselves, in Prolog: `holds_at(lead(well_3, A), 2024),
+holds_at(lead(well_3, B), 2025)`. A negation reads its goal at any time
+(docs/design.md, § Rules over time).
+
 **Claude can rewrite a note that does not read.** With the cursor on an
 item you wrote whose text did not read, run `check english`. The memex
 sends the item's text, and the names of the things and words the

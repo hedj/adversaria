@@ -97,14 +97,15 @@ store_fact(Fact, Seq) :-
     declare(Fact),
     assertz(user:Fact, Ref),
     ref_of(Fact, Seq, Fact, Ref, Kept),
-    assertz(Kept).
+    assertz(Kept),
+    index_time(Fact).
 
 %   Erase a fact the memex stated, by its entry's number.
 erase_fact(Fact, Seq) :-
     fact_seq(Fact, Seq),
     ref_of(Fact, Seq, F, Ref, Kept),
     (   call(Kept), F =@= Fact
-    ->  erase(Ref), retract(Kept)
+    ->  erase(Ref), retract(Kept), unindex_time(Fact)
     ;   throw(protocol_error(no_such_fact(Seq)))
     ).
 
