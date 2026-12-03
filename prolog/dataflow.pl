@@ -70,8 +70,8 @@ eval(layer(Mark, Goal), V) :-
 %   rule's conclusion at the times of its body, which holds_at/2 of the
 %   conclusion gives (docs/design.md § Rules over time).
 
-%   Prove a goal from beliefs, as beliefs/1 does, collecting the seqs of
-%   the facts used, looking through rules to the facts under them.
+%   Prove a goal from beliefs, collecting the seqs of the facts used,
+%   looking through rules to the facts under them.
 prove(G, P) :- prove(G, P, _).
 
 prove((A, B), P, W) :- !,
@@ -135,15 +135,9 @@ holds(G, claim("Wikidata", S, G)) :- wd_import(S, _), wd_claim(G).
 source_times(belief(_, G), W) :- fact_times(G, belief, W).
 source_times(claim(Src, _, G), W) :- fact_times(G, claim(Src), W).
 
-beliefs(G) :- beliefs(G, _).
-
-beliefs((A, B), W) :- !, beliefs(A, W1), beliefs(B, W2), times_shared(W1, W2, W).
-beliefs(G, [[]]) :- builtin(G), !, safe_call(G).
-beliefs(G, [[]]) :- primitive(G), !, call(G).
-beliefs(G, W) :- fact_ref(_, G, _), fact_times(G, belief, W).
-beliefs(G, [[]]) :- outline_fact(G, _).
-beliefs(G, W) :- fact_ref(_, rule_def(_, G, B), _), beliefs(B, W).
-beliefs(holds_at(F, T), [[]]) :- fact_ref(_, rule_def(_, F, B), _), beliefs(B, W), time_in(W, T).
+%   A goal holds as the user's beliefs: a proof, as prove/3 proves it,
+%   whose seqs are not wanted.
+beliefs(G) :- prove(G, _, _).
 
 %   The reasoner's own predicates that a body may call, as it calls a
 %   built-in: the times of facts (docs/design.md § Time). Each is called

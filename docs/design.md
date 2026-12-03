@@ -703,11 +703,13 @@ The same holds for every body the reasoner proves: a constraint's, a question's,
 
 A `holds_at` fact has no time of its own, so a body that names times may compare them: the tutorial's `holds_at(lead(well_3, A), 2024), holds_at(lead(well_3, B), 2025)` compares two years. A body that also names the facts themselves, `lead(well_3, A), holds_at(lead(well_3, A), 2024), lead(well_3, B), holds_at(lead(well_3, B), 2025)`, asks for both readings at one time, and fails. To compare times, name the times alone.
 
-**How it is built.** Each of the reasoner's four provers (`beliefs`, `prove`, `holds_all` and `proved`, in `prolog/dataflow.pl`) carries the times of a proof beside it. A fact's times are found by a hash of the fact, in an index (`time_ref/4`) that the server keeps as it stores and erases each `holds_at` that the user holds or a source claims. Finding them among every fact took 0.5 ms a fact with 20,000 timed facts, as SWI-Prolog's index on an argument does not reach inside compounds of different functors; by the hash, 3 µs a fact (measured, one run each, SWI-Prolog 9.2.9, the Nix shell's; 9.0.4 gave 0.53 ms and 2 µs).
+**How it is built.** Each of the reasoner's three provers (`prove`, by which `beliefs` also proves, `holds_all` and `proved`, in `prolog/dataflow.pl`) carries the times of a proof beside it. A fact's times are found by a hash of the fact, in an index (`time_ref/4`) that the server keeps as it stores and erases each `holds_at` that the user holds or a source claims. Finding them among every fact took 0.5 ms a fact with 20,000 timed facts, as SWI-Prolog's index on an argument does not reach inside compounds of different functors; by the hash, 3 µs a fact (measured, one run each, SWI-Prolog 9.2.9, the Nix shell's; 9.0.4 gave 0.53 ms and 2 µs).
 
 The guard `coincide/2` that the reader writes for the one-value constraint is now implied: two readings at times that are apart share no time, so the proof fails. The guard differs only in that it reads every source's times of a fact, where a proof reads the fact's own source. It stays in this change.
 
 As built (3 December 2026): the provers' times, `times_shared/3`, `meet/3` and the index `time_ref/4` in `prolog/dataflow.pl`; `prolog/server.pl` keeps the index as it stores and erases each fact. Tests: `prolog/tests/test_server.pl` (unit `rules_over_time`, 12 tests, of which 11 failed before the change; the twelfth, that a negation reads its goal at any time, records a choice the code before made too) and `crates/memex/tests/reading.rs` (`a_rule_holds_at_each_time`).
+
+`beliefs/1` was a fourth copy of the same interpreter, which this change had to edit with the other three; it is now a proof by `prove/3` whose seqs are not wanted (a commit of its own, after the change).
 
 #### Claude's rewrites (decided 2 December 2026)
 
