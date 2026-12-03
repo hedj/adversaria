@@ -2444,6 +2444,10 @@ Still not built, from § Time: the time of a claim's saying, when a
 state stops holding, "now", a rule whose condition has a time phrase,
 and a negation at a time.
 
+A correction: 50b429d's message gives the Markdown sections after it as
+344 units. They are 345, as this entry's heading is one more; 29 are
+over 4, as before.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
