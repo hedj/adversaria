@@ -9,19 +9,6 @@ use tools::{followed, held};
 
 const LIMIT: usize = 4;
 
-/// The Prolog files measured.
-const PROLOG: [&str; 9] = [
-    "prolog/protocol.pl",
-    "prolog/server.pl",
-    "prolog/dataflow.pl",
-    "prolog/calendar.pl",
-    "prolog/ace.pl",
-    "prolog/ace_server.pl",
-    "prolog/ace_next.pl",
-    "prolog/ace_read.pl",
-    "prolog/past.pl",
-];
-
 /// The documents measured, where they are there.
 const DOCS: [&str; 9] = [
     "README.md",
@@ -152,10 +139,25 @@ fn split_off(units: Vec<Unit>, files: &[(String, String)]) -> (Vec<Unit>, Vec<Un
     units.into_iter().partition(|u| in_files(u, files))
 }
 
+/// The Prolog files measured: each in prolog/, so that a new one is
+/// counted; not its tests.
+fn prolog_files(root: &Path) -> Vec<String> {
+    let Ok(dir) = std::fs::read_dir(root.join("prolog")) else {
+        return vec![];
+    };
+    let mut files: Vec<String> = dir
+        .filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.extension().is_some_and(|x| x == "pl"))
+        .map(|p| p.display().to_string())
+        .collect();
+    files.sort();
+    files
+}
+
 /// The predicates of the Prolog files, from SWI-Prolog's cross-reference;
 /// none if it cannot be run.
 fn prolog_units(root: &Path) -> Vec<Unit> {
-    let files = PROLOG.map(|p| root.join(p).display().to_string());
+    let files = prolog_files(root);
     let xref = std::process::Command::new("swipl")
         .arg("-q")
         .args(["-g", "main", "-t", "halt"])
@@ -431,5 +433,34 @@ fn report_sections(sections: &[Unit]) {
                 u.forward, strict, u.file, u.name
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_prolog_file_is_measured_and_no_test_or_other_file() {
+        // Catches a Prolog file left out of the measure, as a fixed list
+        // left out prolog/now.pl, or its tests and other files counted.
+        let root = std::env::temp_dir().join(format!("measure-prolog-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("prolog/tests")).unwrap();
+        for f in [
+            "prolog/b.pl",
+            "prolog/a.pl",
+            "prolog/tests/t.pl",
+            "prolog/c.txt",
+        ] {
+            std::fs::write(root.join(f), "").unwrap();
+        }
+        let named: Vec<String> = ["prolog/a.pl", "prolog/b.pl"]
+            .iter()
+            .map(|f| root.join(f).display().to_string())
+            .collect();
+        assert_eq!(prolog_files(&root), named);
+        std::fs::remove_dir_all(&root).unwrap();
+        assert_eq!(prolog_files(&root), Vec::<String>::new());
     }
 }
