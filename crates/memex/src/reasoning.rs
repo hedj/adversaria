@@ -44,6 +44,10 @@ pub struct Reasoning {
     pub(crate) last_shown: Vec<Shown>,
     /// The parser of controlled English, started when first needed.
     ace: Option<Ace>,
+    /// The day a text is read on, as year, month and day: "now" and
+    /// "today" are that day (docs/design.md § More of time, Now). None
+    /// reads on the computer's local date; tests fix a day.
+    pub day: Option<(i64, i64, i64)>,
     /// Where the journal was when reasoning last ran: its tip and its
     /// length.
     pub(crate) at: Option<(u64, usize)>,

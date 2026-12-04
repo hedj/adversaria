@@ -171,6 +171,53 @@ test(a_past_the_reader_cannot_state_is_not_read) :-
     ace_read("Well-3 was tested by Lab-1.", P),
     assertion(P \= read(_, _, _)).
 
+%   Read on 4 December 2026.
+reads_on_the_day(Text, Statements) :-
+    ace_lexicon([], _),
+    ace_read(Text, words([], []), date(2026, 12, 4), read(_, Statements, _)).
+
+test(now_and_today_are_the_day_the_text_is_read) :-
+    % Catches "now" or "today" not read as the day, read as a span where
+    % no "from", "until", "before" or "after" names one, or read inside
+    % a string, in a name or with no day; a fact in the past not held
+    % before the day, or one with a time of its own given that span; a
+    % question's or a constraint's "now" not the time it asks or holds
+    % at; and today not the computer's date (docs/design.md § More of
+    % time, Now).
+    D = date(2026, 12, 4),
+    reads_on_the_day("The lead of Well-3 is 12 now.",
+                     [fact(lead(well_3, 12)), fact(holds_at(lead(well_3, 12), D))]),
+    reads_on_the_day("The lead of Well-3 is 12 today.",
+                     [fact(lead(well_3, 12)), fact(holds_at(lead(well_3, 12), D))]),
+    reads_on_the_day("The lead of Well-3 is 12 from now.",
+                     [fact(lead(well_3, 12)), fact(holds_at(lead(well_3, 12), span(D, open)))]),
+    reads_on_the_day("The lead of Well-3 was 18 until today.",
+                     [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), span(open, D)))]),
+    reads_on_the_day("The lead of Well-3 was 18 before now.",
+                     [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), span(open, D)))]),
+    reads_on_the_day("The lead of Well-3 is 12 after now.",
+                     [fact(lead(well_3, 12)),
+                      fact(holds_at(lead(well_3, 12), span(date(2026, 12, 5), open)))]),
+    reads_on_the_day("The lead of Well-3 was 18.",
+                     [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), span(open, D)))]),
+    reads_on_the_day("The lead of Well-3 was 18 in 2024.",
+                     [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), 2024))]),
+    reads_on_the_day("Council said that the lead of Well-3 was 9.",
+                     [claim("Council", lead(well_3, 9)),
+                      claim("Council", holds_at(lead(well_3, 9), span(open, D)))]),
+    reads_on_the_day("What is the lead of Well-3 now?",
+                     [question(X, (lead(well_3, X), during(D)))]),
+    reads_on_the_day("It is false that the lead of Well-3 is 18 now.",
+                     [constraint((lead(well_3, 18), during(D)))]),
+    reads_on_the_day("The label of Well-3 is \"now\".", [fact(label(well_3, "now"))]),
+    reads_on_the_day("The lead of Now-1 is 12.", [fact(lead(now_1, 12))]),
+    ace_read("The lead of Well-3 is 12 now.", NoDay),
+    assertion(NoDay = not_ace(_)),
+    ace_read("The lead of Well-3 is 12 now.", words([], []), today, read(_, Today, _)),
+    get_time(Stamp),
+    stamp_date_time(Stamp, date(Y, M, Dd, _, _, _, _, _, _), local),
+    assertion(Today == [fact(lead(well_3, 12)), fact(holds_at(lead(well_3, 12), date(Y, M, Dd)))]).
+
 test(a_question_asks_of_a_time) :-
     % Catches a question's time phrase not read or put on no goal, a time
     % it names asked as a time stated rather than the time it asks at

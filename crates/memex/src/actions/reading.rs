@@ -144,8 +144,9 @@ impl App {
     /// What the notebook reads in a text, with the current world's words.
     pub(crate) fn ace_read(&mut self, text: &str) -> Result<Reading, String> {
         let words = self.words()?;
+        let day = self.reason.day;
         let ace = self.reason.ace()?;
-        ace.read_with(&words, text).map_err(told)
+        ace.read_with(&words, day, text).map_err(told)
     }
 
     /// The current world's words for the parser, kept while the journal

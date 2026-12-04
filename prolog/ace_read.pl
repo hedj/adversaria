@@ -43,15 +43,17 @@ underscores (Buran-flight is buran_flight), as the notebook's names are;
 a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 */
 
-:- module(ace_read, [ace_read/2, ace_read/3, ace_read_text/3]).
+:- module(ace_read, [ace_read/2, ace_read/3, ace_read/4, ace_read_text/3, ace_read_text/4]).
 
 :- use_module(ace, [ace_drs/4]).
 :- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, times_apart/2]).
 :- use_module(past, [respelled_past/4]).
+:- use_module(now, [dated_text/3, reading_day/2]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 :- use_module(library(pairs), [pairs_values/2]).
+:- use_module(library(terms), [mapsubterms/3]).
 
 %!  ace_read(+Text:string, -Result) is det.
 %   Result is read(Paraphrase, Statements, Messages) when Text is ACE
@@ -70,8 +72,24 @@ ace_read(Text, Result) :-
 %   As ace_read/2, with the world's words: words(Rules, Boxes), Rules the
 %   names of its rules of one argument ("the N", for N one of them, is
 %   N(R), not box(N, R)) and Boxes the names of its boxes ("What is the
-%   N?", for N one of them, asks for box(N, R), not N(R)).
+%   N?", for N one of them, asks for box(N, R), not N(R)). It reads no
+%   day: "now" is not read, and the past is past.
 ace_read(Text, Words, Result) :-
+    ace_read(Text, Words, none, Result).
+
+%!  ace_read(+Text:string, +Words, +Day, -Result) is det.
+%   As ace_read/3, read on Day: date(Y, M, D), today (the computer's
+%   local date), or none. "Now" and "today" are that day, and a fact in
+%   the past holds before it, span(open, Day) (docs/design.md § More of
+%   time, Now).
+ace_read(Text, Words, Asked, Result) :-
+    reading_day(Asked, Day),
+    dated_text(Text, Day, Dated),
+    read_text(Dated, Words, Read),
+    dated_past(Day, Read, Result).
+
+%   What a text reads as, on no day.
+read_text(Text, Words, Result) :-
     parsed(Text, Paraphrase, Drs, Messages),
     (   var(Paraphrase)
     ->  Result = not_ace(Messages)
@@ -83,6 +101,20 @@ ace_read(Text, Words, Result) :-
     ;   why_unread(Drs, Why),
         Result = unread(Paraphrase, Why, Messages)
     ).
+
+%   A reading on Day, with each fact in the past held before it; with no
+%   day, or nothing read, as it is. The statements are mapped before they
+%   meet Result, as mapsubterms/3 copies a term it is given unchanged
+%   where its goal fails.
+dated_past(Day, read(P, Statements0, Ms), Result) :-
+    Day \== none,
+    !,
+    mapsubterms(before_day(Day), Statements0, Statements),
+    Result = read(P, Statements, Ms).
+dated_past(_, Result, Result).
+
+before_day(Day, G, holds_at(F, span(open, Day))) :-
+    nonvar(G), G = holds_at(F, T), T == past.
 
 %   What APE makes of a text. A question APE rejects is tried once more
 %   with each plural after "are" made singular: ACE has no plural there,
@@ -185,14 +217,17 @@ article(Word, "an") :- sub_string(Word, 0, 1, _, First), sub_string("aeiou", _, 
 article(_, "a").
 
 %!  ace_read_text(+Text:string, +Words, -Result) is det.
-%   As ace_read/3, with each statement as the text of the command the
+%!  ace_read_text(+Text:string, +Words, +Day, -Result) is det.
+%   As ace_read/3 and ace_read/4, with each statement as the text of the command the
 %   memex runs for it, its terms written as Prolog writes them (quoted,
 %   with the brackets their operators need): said(Kind, Text), Kind fact,
 %   claim(Source), rule ("Head :- Body"), constraint ("false :- Body") or
 %   question (a goal that binds Answer to the answer: the answers, sorted
 %   and joined by commas, or yes or no).
 ace_read_text(Text, Words, Result) :-
-    ace_read(Text, Words, Read),
+    ace_read_text(Text, Words, none, Result).
+ace_read_text(Text, Words, Day, Result) :-
+    ace_read(Text, Words, Day, Read),
     (   Read = read(P, Statements, Ms)
     ->  maplist(statement_text, Statements, Texts),
         Result = read(P, Texts, Ms)

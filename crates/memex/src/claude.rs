@@ -126,6 +126,8 @@ Well-3 is greater than 15.
 - When a state starts or stops, at the end of a sentence: from 2024, until \
 2025, from 2024 until 2025, after 2024-03-15, before 2025. Not \"to\" or \
 \"since\".
+- The day of writing, as a day is written: The lead of Well-3 is 12 now. \
+The lead of Well-3 was 18 until today.
 - The simple past: The lead of Well-3 was 18 in March.
 
 Do not write: units after numbers (write 18, not 18 parts per billion), the \

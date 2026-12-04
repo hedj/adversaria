@@ -298,15 +298,23 @@ impl Ace {
             .collect()
     }
 
-    /// What the notebook reads in a text, with this user lexicon
-    /// (ace_read_text/2).
-    pub fn read_with(&mut self, words: &Words, text: &str) -> Result<Reading, Error> {
+    /// What the notebook reads in a text, with this user lexicon, on a
+    /// day, or on the computer's local date (ace_read_text/4).
+    pub fn read_with(
+        &mut self,
+        words: &Words,
+        day: Option<(i64, i64, i64)>,
+        text: &str,
+    ) -> Result<Reading, Error> {
         self.set_lexicon(&words.lexicon)?;
         let names = |n: &[String]| make_list(n.iter().cloned().map(Term::Atom).collect());
         let words = call("words", vec![names(&words.rules), names(&words.boxes)]);
+        let day = day.map_or(Term::Atom("today".into()), |(y, m, d)| {
+            call("date", vec![Term::Int(y), Term::Int(m), Term::Int(d)])
+        });
         let goal = call(
             "ace_read_text",
-            vec![Term::Str(text.into()), words, Term::Var(0)],
+            vec![Term::Str(text.into()), words, day, Term::Var(0)],
         );
         reading_of(&self.only_answer(&goal)?)
     }

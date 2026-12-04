@@ -678,18 +678,51 @@ fn a_time_phrase_in_a_rule_is_the_time_it_holds_at() {
 }
 
 #[test]
+fn now_is_the_day_the_text_is_read_on() {
+    // Catches "now" not read through the memex, read on a day other than
+    // the one fixed, a fact in the past not held before that day, or a
+    // text read again on another day when the notebook is opened
+    // (docs/design.md § More of time, Now). The day fixed is not the day
+    // the tests run on, which the reader would otherwise take.
+    let mut r = Room::new("now");
+    r.app.reason.day = Some((2025, 6, 30));
+    r.items(&[
+        "The lead of Well-3 is 12 now.",
+        "The lead of Well-3 was 18.",
+        "What is the lead of Well-3 now?",
+        "What is the lead of Well-3 in 2024?",
+        "What is the lead of Well-3 in 2026?",
+    ]);
+    r.app.idle();
+    r.app.evaluate().unwrap();
+    assert_eq!(answer(&r, "Well-3 now?"), "→ 12");
+    assert_eq!(answer(&r, "in 2024?"), "→ 18");
+    assert_eq!(answer(&r, "in 2026?"), "→ none");
+    r.app.flush();
+    let again = support::replayed(&r.dir);
+    let read = facts(&again);
+    for f in [
+        "holds_at(lead(well_3, 12), date(2025, 6, 30))",
+        "holds_at(lead(well_3, 18), span(open, date(2025, 6, 30)))",
+    ] {
+        assert!(read.iter().any(|g| g == f), "{f}: {read:#?}");
+    }
+}
+
+#[test]
 fn a_sentence_in_the_past_is_read_at_a_past_time() {
     // Catches the past tense left unread through the memex, or read as
-    // the present, with no time (docs/design.md § Time, The past tense).
+    // the present, with no time, or at a time other than before the day
+    // it is read on (docs/design.md § Time, The past tense; § More of
+    // time, Now).
     let mut r = Room::new("time-past");
+    r.app.reason.day = Some((2025, 6, 30));
     r.items(&["The lead of Well-3 was 18."]);
     r.app.idle();
     let held = facts(&r.app);
     assert!(held.iter().any(|f| f == "lead(well_3, 18)"), "{held:?}");
-    assert!(
-        held.iter().any(|f| f == "holds_at(lead(well_3, 18), past)"),
-        "{held:?}"
-    );
+    let before = "holds_at(lead(well_3, 18), span(open, date(2025, 6, 30)))";
+    assert!(held.iter().any(|f| f == before), "{held:?}");
 }
 
 #[test]
