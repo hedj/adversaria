@@ -79,7 +79,7 @@ test(what_must_not_be_is_a_constraint) :-
           [constraint((box(rent, R), box(income, I), R > I))]),
     assertion(R-I == '$VAR'(0)-'$VAR'(1)),
     reads("Nothing has more than 1 date.",
-          [constraint((date(E, D1), date(E, D2), D1 \== D2, coincide(date(E, D1), date(E, D2))))]),
+          [constraint((date(E, D1), date(E, D2), D1 \== D2))]),
     assertion(E-D1-D2 == '$VAR'(0)-'$VAR'(1)-'$VAR'(2)).
 
 test(a_box_holds_one_value) :-
@@ -87,7 +87,7 @@ test(a_box_holds_one_value) :-
     % a box's value is the second place of box(Name, Value), so "Nothing
     % has more than 1 value" is the constraint that a box holds one.
     reads("Nothing has more than 1 value.",
-          [constraint((box(B, V1), box(B, V2), V1 \== V2, coincide(box(B, V1), box(B, V2))))]),
+          [constraint((box(B, V1), box(B, V2), V1 \== V2))]),
     assertion(B-V1-V2 == '$VAR'(0)-'$VAR'(1)-'$VAR'(2)).
 
 test(a_time_phrase_gives_the_facts_of_its_verb_a_time) :-

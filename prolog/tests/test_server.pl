@@ -145,11 +145,22 @@ test(a_goal_bound_to_a_built_in_as_the_rule_runs_is_refused,
 
 :- begin_tests(time).
 
-%   The guarded one-value constraint the reader writes for "Nothing has
-%   more than 1 lead" (docs/design.md § Time), over these facts.
+%   The one-value constraint the reader writes for "Nothing has more than
+%   1 lead" (docs/design.md § Time), and the same with the guard that the
+%   reader wrote before 4 December 2026, which a journal keeps.
+lead_body(now, [W, A, B], (lead(W, A), lead(W, B), A \== B)).
+lead_body(guarded, [W, A, B], (lead(W, A), lead(W, B), A \== B, coincide(lead(W, A), lead(W, B)))).
+
+%   The view of the constraint over these facts, which the guard leaves
+%   as it is.
 one_lead(Id, Facts, V) :-
-    Body = (lead(W, A), lead(W, B), A \== B, coincide(lead(W, A), lead(W, B))),
-    constraint_over(Id, [W, A, B], Body, Facts),
+    lead_view(now, Id, Facts, V),
+    lead_view(guarded, Id, Facts, VG),
+    assertion(VG == V).
+
+lead_view(Form, Id, Facts, V) :-
+    lead_body(Form, Vars, Body),
+    constraint_over(Id, Vars, Body, Facts),
     user:node(Id, V).
 
 %   Catches readings at different times taken for two values at once.
@@ -198,10 +209,22 @@ test(a_claimed_time_counts, [V == []]) :-
                    claims("Council", lead(w, 9)),
                    claims("Council", holds_at(lead(w, 9), 2023))], V).
 
+%   Catches a reading given the times that another source states of it:
+%   a reading with no time of its own holds at every time, so it
+%   conflicts with one of 2023, whatever time the council gives it. The
+%   guard read every source's times, and so passed it.
+test(a_reading_has_the_times_of_its_own_source) :-
+    Facts = [lead(w, 18), lead(w, 9), holds_at(lead(w, 9), 2023),
+             claims("Council", holds_at(lead(w, 18), 2024))],
+    lead_view(now, 918, Facts, V),
+    assertion(V \== []),
+    lead_view(guarded, 918, Facts, VG),
+    assertion(VG == []).
+
 %   Catches the guard refused as a call a definition may not make, or
 %   planted as a fact, so that the planted check proves nothing of it.
 test(the_guarded_constraint_is_allowed_and_fires_on_a_planted_violation) :-
-    Body = (lead(W, A), lead(W, B), A \== B, coincide(lead(W, A), lead(W, B))),
+    lead_body(guarded, [W, A, B], Body),
     user:check_definition(Body),
     user:plant_check([W, A, B], Body, Result),
     assertion(Result = fires(_)),

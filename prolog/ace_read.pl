@@ -27,8 +27,8 @@ from one mapping:
 | If C then it is false that S. | constraint((C, S)) |
 | It is false that S. | constraint(S) |
 | No fish is a bird. | constraint((fish(X), bird(X))) |
-| Nothing has more than 1 date. | constraint((date(E, A), date(E, B), A \== B, coincide(date(E, A), date(E, B)))) |
-| Nothing has more than 1 value. | constraint((box(B, X), box(B, Y), X \== Y, coincide(box(B, X), box(B, Y)))) |
+| Nothing has more than 1 date. | constraint((date(E, A), date(E, B), A \== B)) |
+| Nothing has more than 1 value. | constraint((box(B, X), box(B, Y), X \== Y)) |
 | The lead of Well-3 is 18 in March. | fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), march)) |
 | What is an animal? (Who swims? Which animals swim? Which things are animals?) | question(X, animal(X)) |
 | Is Nemo an animal? (Does Nemo swim?) | question(none, animal(nemo)) |
@@ -364,7 +364,7 @@ singular(C, C).
 
 %   What follows from If's goals: a value (a rule), a comparison that
 %   must hold, or a state that must not.
-then_statement([-drs(_, Inner)], [], constraint((G1, G2, V1 \== V2, coincide(G1, G2)))) :-
+then_statement([-drs(_, Inner)], [], constraint((G1, G2, V1 \== V2))) :-
     more_than_one(Inner, N, A),
     !,
     owned(N, A, V1, G1),

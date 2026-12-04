@@ -906,7 +906,8 @@ such as `Nothing has more than 1 lead.`, then holds at each time: a
 reading of 2023 and one of 2024 are a change, not a conflict. Two
 readings conflict when their times may coincide: the same year, a year
 and a month (March of which year?), or a reading with no time at all.
-Write the guard yourself in Prolog as `coincide(F, G)`.
+A reading takes its times from its own source: a reading you wrote with
+no time holds at every time, whatever year the council gives it.
 
 A sentence in the simple past is read as the present at a past time:
 `The lead of Well-3 was 18.` is `lead(well_3, 18)` with

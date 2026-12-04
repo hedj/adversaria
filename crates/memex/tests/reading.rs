@@ -552,9 +552,9 @@ fn on_screen(r: &Room, text: &str) -> bool {
 #[test]
 fn readings_at_different_times_are_a_change_not_a_disagreement() {
     // Catches a time phrase not read, its time not kept beside the fact,
-    // or the one-value rule read without the guard that lets a reading
-    // of 2023 and one of 2024 both stand (docs/design.md § Time); and the
-    // guard passing two readings of one year.
+    // or the one-value rule comparing a reading of 2023 with one of 2024,
+    // which share no time (docs/design.md § Rules over time); and two
+    // readings of one year passed.
     let mut apart = Room::new("time-apart");
     apart.items(&[
         "The lead of Well-3 is 18 in 2024.",
@@ -585,6 +585,27 @@ fn readings_at_different_times_are_a_change_not_a_disagreement() {
         on_screen(&same, "1 disagreement between sources"),
         "{:#?}",
         same.lines_at(200, 30)
+    );
+}
+
+#[test]
+fn a_reading_has_the_times_of_its_own_source() {
+    // Catches the one-value rule read with a guard that takes a reading's
+    // times from every source: the user's reading of 18 has no time, so
+    // it holds in 2023 too, whatever year the council gives it.
+    let mut r = Room::new("time-own-source");
+    r.items(&[
+        "The lead of Well-3 is 18.",
+        "The lead of Well-3 is 9 in 2023.",
+        "Council says that the lead of Well-3 is 18 in 2024.",
+        "Nothing has more than 1 lead.",
+    ]);
+    r.app.idle();
+    r.app.evaluate().unwrap();
+    assert!(
+        on_screen(&r, "1 constraint violation"),
+        "{:#?}",
+        r.lines_at(200, 30)
     );
 }
 
