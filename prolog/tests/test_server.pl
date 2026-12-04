@@ -432,13 +432,73 @@ test(naming_the_times_compares_them) :-
     assertion(\+ user:beliefs((lead(w, A2), holds_at(lead(w, A2), 2024),
                                lead(w, B2), holds_at(lead(w, B2), 2025)))).
 
-%   Catches a negation read at one time: it reads its goal at any time
-%   (docs/design.md § Rules over time), so a survey of 2025 counts
-%   against a repair of 2024.
-test(a_negation_reads_any_time, [fail]) :-
+%   Catches a negation read at any time, or at a time other than the
+%   goals before it leave (docs/design.md § More of time): no survey is
+%   known in 2024, the time of the repair, so the negation holds then,
+%   and the body holds in 2024; a survey of 2024 blocks it; a negation
+%   first in a body is read at every time; and a time named before it
+%   is the time it is read at.
+test(a_negation_reads_at_the_times_before_it) :-
     holding([box(repair, 1200), holds_at(box(repair, 1200), 2024),
              box(survey, 400), holds_at(box(survey, 400), 2025)]),
-    user:beliefs((box(repair, _), \+ box(survey, _))).
+    findall(W, user:prove((box(repair, _), \+ box(survey, _)), _, W), Ws),
+    assertion(Ws == [[[2024]]]),
+    assertion(\+ user:beliefs((\+ box(survey, _), box(repair, _)))),
+    holding([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), 2024)]),
+    assertion(\+ user:beliefs((box(repair, _), \+ box(survey, _)))),
+    holding([box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             holds_at(box(repair, 1200), 2025),
+             box(survey, 400), holds_at(box(survey, 400), 2025)]),
+    findall(W, user:prove((box(repair, _), \+ box(survey, _)), _, W), Ws2),
+    assertion(Ws2 == [[[2024]]]),
+    holding([box(repair, 1200), box(survey, 400), holds_at(box(survey, 400), 2025)]),
+    assertion(\+ user:beliefs((box(repair, _), \+ box(survey, _)))),
+    findall(W, user:prove((box(repair, _), during(2024), \+ box(survey, _)), _, W), Ws3),
+    assertion(Ws3 == [[[2024]]]),
+    catch(user:beliefs((box(repair, _), \+ fact_ref(_, _, _))), E, true),
+    assertion(subsumes_term(error(permission_error(call, not_allowed, fact_ref/3), _), E)).
+
+%   Catches a negation in a constraint or a rule's body read at any time,
+%   as each of the other two provers proves it.
+test(each_prover_reads_a_negation_at_the_times_before_it) :-
+    Facts = [box(repair, 1200), holds_at(box(repair, 1200), 2024),
+             box(survey, 400), holds_at(box(survey, 400), 2025)],
+    constraint_over(927, [R], (box(repair, R), \+ box(survey, _)), Facts),
+    user:node(927, V),
+    assertion(V = [[1200]-_]),
+    Rules = [rule_def(1, unsurveyed(R2), (box(repair, R2), \+ box(survey, _))),
+             rule_def(2, flagged(X), (unsurveyed(X), X > 1000))],
+    append(Rules, Facts, Held),
+    constraint_over(928, [Y], flagged(Y), Held),
+    user:node(928, V2),
+    assertion(V2 = [[1200]-_]).
+
+%   Catches during(T) not holding at T alone in each prover: a rule, a
+%   constraint and a question each read the time named.
+test(a_body_holds_at_the_time_it_names) :-
+    Facts = [lead(w, 18), holds_at(lead(w, 18), 2024),
+             lead(w, 12), holds_at(lead(w, 12), 2025), lead(v, 20),
+             checked(v), holds_at(checked(v), 2025)],
+    Rule = rule_def(1, unsafe(W), (lead(W, L), L > 15, during(2024))),
+    holding([Rule|Facts]),
+    findall(W1-T, user:beliefs(holds_at(unsafe(W1), T)), Unsafe),
+    msort(Unsafe, U),
+    assertion(U == [v-2024, w-2024]),
+    findall(A, user:beliefs((lead(w, A), during(2025))), Asked),
+    assertion(Asked == [12]),
+    findall(A2, user:beliefs((lead(w, A2), during(span(2024, open)))), Asked2),
+    msort(Asked2, Both),
+    assertion(Both == [12, 18]),
+    constraint_over(929, [W2], (lead(W2, 18), during(2025)), Facts),
+    user:node(929, V1),
+    assertion(V1 == []),
+    constraint_over(930, [W3], (lead(W3, 18), during(2024)), Facts),
+    user:node(930, V2),
+    assertion(V2 = [[w]-_]),
+    constraint_over(931, [W4], (unsafe(W4), checked(W4)), [Rule|Facts]),
+    user:node(931, V3),
+    assertion(V3 == []).
 
 %   Catches spans that meet in the wrong time: the overlap of their runs
 %   of days, written as the narrowest time, and kept beside a month.

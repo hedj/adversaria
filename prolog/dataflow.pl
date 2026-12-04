@@ -23,7 +23,7 @@ A fact is a belief or a claim: the server records every fact with its
 journal seq in fact_ref/3; a claim is the fact claims(Source, P).
 */
 
-:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2]).
+:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2, times_apart/2]).
 
 :- dynamic([node_def/2, fact_ref/3, time_ref/4], [incremental(true)]).
 %   The outline's facts are no beliefs (outline_predicate/1). The server
@@ -74,8 +74,8 @@ eval(layer(Mark, Goal), V) :-
 %   looking through rules to the facts under them.
 prove(G, P) :- prove(G, P, _).
 
-prove((A, B), P, W) :- !,
-    prove(A, P1, W1), prove(B, P2, W2), times_shared(W1, W2, W), append(P1, P2, P).
+prove((A, B), P, W) :- !, prove_after([[]], (A, B), P, W).
+prove(during(T), [], [[T]]) :- !, ground(T).
 prove(G, [], [[]]) :- builtin(G), !, safe_call(G).
 prove(G, [], [[]]) :- primitive(G), !, call(G).
 prove(G, [S], W) :- fact_ref(S, G, _), fact_times(G, belief, W).
@@ -99,8 +99,8 @@ compiled(G, C) :- builtin(G), !,
     (   catch(vet(G), _, fail) -> C = b(G) ; C = d(G) ).
 compiled(G, f(G)).
 
-proved(and(A, B), P, W) :- !,
-    proved(A, P1, W1), proved(B, P2, W2), times_shared(W1, W2, W), append(P1, P2, P).
+proved(and(A, B), P, W) :- !, proved_after([[]], and(A, B), P, W).
+proved(p(during(T)), [], [[T]]) :- !, ground(T).
 proved(p(G), [], [[]]) :- !, call(G).
 proved(b(G), [], [[]]) :- !, control(G).
 proved(d(G), P, W) :- !, holds_all(G, P, W).
@@ -109,8 +109,8 @@ proved(f(G), P, W) :- fact_ref(_, rule_def(_, G, B), _), holds_all(B, P, W).
 proved(f(holds_at(F, T)), P, [[]]) :- concluded_at(F, T, P).
 
 %   A literal holds as a belief, or as some source's claim.
-holds_all((A, B), P, W) :- !,
-    holds_all(A, P1, W1), holds_all(B, P2, W2), times_shared(W1, W2, W), append(P1, P2, P).
+holds_all((A, B), P, W) :- !, holds_all_after([[]], (A, B), P, W).
+holds_all(during(T), [], [[T]]) :- !, ground(T).
 holds_all(G, [], [[]]) :- builtin(G), !, safe_call(G).
 holds_all(G, [], [[]]) :- primitive(G), !, call(G).
 holds_all(G, [Who], W) :- holds(G, Who), source_times(Who, W).
@@ -118,6 +118,31 @@ holds_all(G, [Who], W) :- holds(G, Who), source_times(Who, W).
 %   sources), not on the rule: those are what the user would change.
 holds_all(G, P, W) :- fact_ref(_, rule_def(_, G, B), _), holds_all(B, P, W).
 holds_all(holds_at(F, T), P, [[]]) :- concluded_at(F, T, P).
+
+%   Each goal of a conjunction is proved at the times that the goals
+%   before it leave, W0, as each prover proves it; a negation holds at
+%   those of them at which its goal has no proof (docs/design.md § More
+%   of time). A negation first in a body is read at every time.
+prove_after(W0, (A, B), P, W) :- !,
+    prove_after(W0, A, P1, W1), prove_after(W1, B, P2, W), append(P1, P2, P).
+prove_after(W0, \+ G, [], W) :- !, vet(\+ G), unproved_at(G, W0, W).
+prove_after(W0, G, P, W) :- prove(G, P, WG), times_shared(W0, WG, W).
+
+proved_after(W0, and(A, B), P, W) :- !,
+    proved_after(W0, A, P1, W1), proved_after(W1, B, P2, W), append(P1, P2, P).
+proved_after(W0, b(\+ G), [], W) :- !, unproved_at(G, W0, W).
+proved_after(W0, C, P, W) :- proved(C, P, WC), times_shared(W0, WC, W).
+
+holds_all_after(W0, (A, B), P, W) :- !,
+    holds_all_after(W0, A, P1, W1), holds_all_after(W1, B, P2, W), append(P1, P2, P).
+holds_all_after(W0, \+ G, [], W) :- !, vet(\+ G), unproved_at(G, W0, W).
+holds_all_after(W0, G, P, W) :- holds_all(G, P, WG), times_shared(W0, WG, W).
+
+%   The ways of W0 at which G has no proof, from beliefs, as a negation
+%   is proved; fails if there are none.
+unproved_at(G, W0, W) :-
+    findall(M, ( member(M, W0), \+ ( prove(G, _, WG), times_shared([M], WG, _) ) ), W),
+    W \== [].
 
 %   A rule concludes F at time T, from the facts P, as holds_all/3 proves.
 concluded_at(F, T, P) :- fact_ref(_, rule_def(_, F, B), _), holds_all(B, P, W), time_in(W, T).
@@ -140,9 +165,10 @@ source_times(claim(Src, _, G), W) :- fact_times(G, claim(Src), W).
 beliefs(G) :- prove(G, _, _).
 
 %   The reasoner's own predicates that a body may call, as it calls a
-%   built-in: the times of facts (docs/design.md § Time). Each is called
-%   as it is, never planted as a fact.
-primitive(G) :- callable(G), functor(G, N, A), memberchk(N/A, [coincide/2, latest/1]).
+%   built-in: the times of facts (docs/design.md § Time), and during(T),
+%   which holds at T alone (§ More of time) and which each prover proves
+%   itself. Each is called as it is, never planted as a fact.
+primitive(G) :- callable(G), functor(G, N, A), memberchk(N/A, [coincide/2, latest/1, during/1]).
 
 %!  coincide(+F, +G) is semidet.
 %   F and G may hold at one time (docs/design.md § Time): one of them has
@@ -163,15 +189,6 @@ time_of(F, T) :- concluded_at(F, T, _).
 times_coincide([], _) :- !.
 times_coincide(_, []) :- !.
 times_coincide(TF, TG) :- member(T1, TF), member(T2, TG), \+ times_apart(T1, T2), !.
-
-%   Two times that cannot overlap: years, days or spans whose runs of
-%   days do not overlap (docs/design.md § More of time), months that
-%   differ, a month and a day in another. Any other two may coincide: a
-%   year and a month, a span and a month, and past with anything.
-times_apart(T1, T2) :- time_run(T1, S1, E1), time_run(T2, S2, E2), !, ( E1 =< S2 ; E2 =< S1 ).
-times_apart(M1, M2) :- calendar_month(M1, _), calendar_month(M2, _), !, M1 \== M2.
-times_apart(M, date(_, N, _)) :- calendar_month(M, K), !, K =\= N.
-times_apart(date(_, N, _), M) :- calendar_month(M, K), !, K =\= N.
 
 %!  latest(+F) is semidet.
 %   F holds at a time, and no fact of its slot (its name and each
@@ -529,6 +546,7 @@ planted_holds(coincide(F, G), Fs) :- !,
     findall(T, member(holds_at(G, T), Fs), TG),
     times_coincide(TF, TG).
 planted_holds(latest(_), _) :- !.
+planted_holds(during(_), _) :- !.
 planted_holds(G, Fs) :- builtin(G), !, planted_call(Fs, G).
 planted_holds(G, Fs) :- member(G, Fs).
 

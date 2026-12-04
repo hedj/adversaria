@@ -172,21 +172,47 @@ test(a_past_the_reader_cannot_state_is_not_read) :-
     assertion(P \= read(_, _, _)).
 
 test(a_question_asks_of_a_time) :-
-    % Catches a question's time phrase not read or put on no goal, "when"
-    % not answered by the time, "the latest" not read, and a question in
-    % the past asked of no time or of the time past alone.
+    % Catches a question's time phrase not read or put on no goal, a time
+    % it names asked as a time stated rather than the time it asks at
+    % (docs/design.md § More of time), "when" not answered by the time,
+    % "the latest" not read, and a question in the past asked of no time
+    % or of the time past alone.
     reads("What is the lead of Well-3 in 2024?",
-          [question(X, (lead(well_3, X), holds_at(lead(well_3, X), 2024)))]),
+          [question(X, (lead(well_3, X), during(2024)))]),
+    reads("What is the lead of Well-3 until 2025?",
+          [question(Y, (lead(well_3, Y), during(span(open, 2025))))]),
     reads("When is the lead of Well-3 18?",
           [question(T, (lead(well_3, 18), holds_at(lead(well_3, 18), T)))]),
     reads("What is the latest lead of Well-3?",
           [question(L, (lead(well_3, L), latest(lead(well_3, L))))]),
     reads("Is the lead of Well-3 18 in 2024?",
-          [question(none, (lead(well_3, 18), holds_at(lead(well_3, 18), 2024)))]),
+          [question(none, (lead(well_3, 18), during(2024)))]),
     reads("What was the lead of Well-3?",
           [question(P, (lead(well_3, P), holds_at(lead(well_3, P), Any)))]),
     assertion(P \== Any),
     assertion(Any = '$VAR'(_)).
+
+test(a_time_phrase_in_a_rule_or_a_constraint_is_the_time_it_holds_at) :-
+    % Catches a time phrase in a condition, a conclusion or a negation not
+    % read, read as a time stated (holds_at), or named twice; a past in a
+    % rule read; and a body whose times are apart read, though it could
+    % never hold (docs/design.md § More of time).
+    reads("If the lead of a well is greater than 15 in 2024 then the well is unsafe.",
+          [rule(unsafe(W), (well(W), lead(W, L), L > 15, during(2024)))]),
+    reads("If the lead of a well is greater than 15 then the well is unsafe in 2024.",
+          [rule(unsafe(W2), (well(W2), lead(W2, L2), L2 > 15, during(2024)))]),
+    reads("If the lead of a well is greater than 15 in 2024 then the well is unsafe in 2024.",
+          [rule(unsafe(W3), (well(W3), lead(W3, L3), L3 > 15, during(2024)))]),
+    reads("If the repair is X in 2024 then X + 400 =< 2000.",
+          [constraint((box(repair, X), during(2024), \+ X + 400 =< 2000))]),
+    reads("It is false that the lead of Well-3 is 18 in 2024.",
+          [constraint((lead(well_3, 18), during(2024)))]),
+    reads("If the lead of a well is greater than 15 from 2024 then the well is unsafe.",
+          [rule(unsafe(W4), (well(W4), lead(W4, L4), L4 > 15, during(span(2024, open))))]),
+    assertion(W-L == '$VAR'(0)-'$VAR'(1)),
+    forall(member(Text, ["If the lead of a well was greater than 15 then the well is unsafe.",
+                         "If the repair is X in 2024 and the survey is Y in 2025 then the cost is X + Y."]),
+           ( ace_lexicon([], _), ace_read(Text, R), assertion(R = unread(_, _, _)) )).
 
 test(the_latest_is_asked_not_stated) :-
     % Catches "the latest" read as a fact, latest(...) stored as if it

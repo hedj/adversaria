@@ -46,7 +46,7 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 :- module(ace_read, [ace_read/2, ace_read/3, ace_read_text/3]).
 
 :- use_module(ace, [ace_drs/4]).
-:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3]).
+:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, times_apart/2]).
 :- use_module(past, [respelled_past/4]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
@@ -262,6 +262,8 @@ ruled_goals(G, Names, RG) :-
     ->  RG = (\+ RA), ruled_goals(A, Names, RA)
     ;   G = holds_at(F, T)
     ->  RG = holds_at(RF, T), ruled_goals(F, Names, RF)
+    ;   G = during(_)
+    ->  RG = G
     ;   G = box(N, R), atom(N), Names = names(Rules, _), memberchk(N, Rules)
     ->  RG =.. [N, R]
     ;   compound(G), G =.. [N, R], Names = names(Rules, Boxes),
@@ -317,11 +319,11 @@ complex_statement(drs(_, If) => drs(_, Then), Statement) :-
 complex_statement(question(drs(_, Conds)), question(Answer, Goal)) :-
     asked(Conds, Queries, Asked),
     qualified_goals(Asked, Goals),
-    conjunction(Goals, Goal),
+    body(Goals, Goal),
     answer(Queries, Goal, Answer).
 complex_statement(-drs(_, Conds), constraint(Body)) :-
     goals(Conds, Goals),
-    conjunction(Goals, Body).
+    body(Goals, Body).
 
 %   What a question asks: its queries, and the conditions it asks of,
 %   each in the singular, with its time asked for, if it asks one.
@@ -330,10 +332,15 @@ asked(Conds, Queries, Singular) :-
     asked_times(Queries0, Queries, Asked0, Asked),
     maplist(singular, Asked, Singular).
 
-%   A question's goals, each qualified by a time or by "the latest".
+%   A question's goals, each qualified by a time or by "the latest": a
+%   time it names is the time it asks at (docs/design.md § More of time).
 qualified_goals(Conds, Goals) :-
-    partition(qualifier, Conds, Qualifiers, Rest),
+    partition(qualifier, Conds, Qualifiers0, Rest),
+    maplist(asked_at, Qualifiers0, Qualifiers),
     found_goals(Rest, Qualifiers, Goals).
+
+asked_at(C, during_pp(E, T)) :- body_time(C), !, time_condition(C, E, T).
+asked_at(C, C).
 
 %   A question asks what (who, which) one referent is, or, with none,
 %   whether its goals hold.
@@ -375,23 +382,27 @@ then_statement([-drs(_, Conds)], If, constraint(Body)) :-
     !,
     goals(Conds, Not),
     append(If, Not, Goals),
-    conjunction(Goals, Body).
+    body(Goals, Body).
 then_statement([formula(L, Op, R)], If, constraint(Body)) :-
     !,
     comparison(Op, L, R, Must),
     append(If, [\+ Must], Goals),
-    conjunction(Goals, Body).
+    body(Goals, Body).
 then_statement(Then, If, rule(Head, Body)) :-
     goals(Then, [Head|Rest]),
     \+ comparison_goal(Head),
-    maplist(arithmetic, Rest),
+    exclude(during_goal, Rest, Sums),
+    maplist(arithmetic, Sums),
     append(If, Rest, Goals),
-    conjunction(Goals, Body),
+    body(Goals, Body),
     bound_by(Body, Head).
 
-%   What a rule concludes is one goal and the sums that give its value:
-%   "Every fish has a fin" concludes a fin and having it, and is not read.
+%   What a rule concludes is one goal, the sums that give its value, and
+%   its time: "Every fish has a fin" concludes a fin and having it, and is
+%   not read.
 arithmetic(_ is _).
+
+during_goal(during(_)).
 
 %   Every variable of the head is one the body binds: the rule speaks only
 %   of what its condition names.
@@ -445,8 +456,19 @@ claim_of(Source, fact(F), claim(Source, F)).
 
 %   The goals of a list of conditions, every condition used. The goals
 %   are found while the referents are still variables, so an owner is
-%   found by its referent; then each "is" binds its two values.
-goals(Conds, Goals) :- found_goals(Conds, [], Goals).
+%   found by its referent; then each "is" binds its two values. A time
+%   phrase on a verb that states a goal is the goal during(T), which holds
+%   at T alone (docs/design.md § More of time); a past is not read here.
+goals(Conds, Goals) :-
+    partition(body_time, Conds, Times, Rest),
+    maplist(during_phrase, Times, Durings),
+    found_goals(Rest, Durings, Goals).
+
+%   A time phrase that a body reads as the time it holds at: one that
+%   names a time, not a past or a time asked for.
+body_time(C) :- time_condition(C, _, T), T \== past, C \= asked_time(_, _).
+
+during_phrase(C, during_pp(E, T)) :- time_condition(C, E, T).
 
 %   The goals of a statement's conditions, as goals/2 finds them, and for
 %   each time phrase on a verb a holds_at for each goal the verb states
@@ -471,20 +493,27 @@ found_goals(Conds, Times, Goals) :-
 paired_goal(Conds, C, C-G) :- goal(Conds, C, G).
 
 %   The holds_at of each goal a time phrase's verb states, if it states
-%   any; or, for "the latest N", latest/1 of each goal of the N.
+%   any; in a body, the one goal during(T); or, for "the latest N",
+%   latest/1 of each goal of the N.
 qualified(_, Pairs, property(C, late, sup), Latest) :- !,
     include(holds_referent(C), Pairs, Stated),
     Stated \== [],
     pairs_values(Stated, Gs),
     maplist(latest_goal, Gs, Latest).
+qualified(Conds, Pairs, during_pp(E, T), [during(T)]) :- !,
+    stated_goals(Conds, Pairs, E, _).
 qualified(Conds, Pairs, Time, Timed) :-
     time_condition(Time, E, T),
+    stated_goals(Conds, Pairs, E, Gs),
+    maplist(at_time(T), Gs, Timed).
+
+%   The goals that the verb with referent E states; fails if none.
+stated_goals(Conds, Pairs, E, Gs) :-
     member(P, Conds), functor(P, predicate, _), arg(1, P, E0), E0 == E,
     !,
     include(stated_by(P), Pairs, Stated),
     Stated \== [],
-    pairs_values(Stated, Gs),
-    maplist(at_time(T), Gs, Timed).
+    pairs_values(Stated, Gs).
 
 %   A goal the verb P states: its own, or one of a thing an "is" relates:
 %   the thing it gives a value ("the lead of Well-3 is 18"), or, in a
@@ -677,6 +706,19 @@ comparison(Op, L, R, G) :-
     G =.. [P, X, Y].
 
 comparison_goal(G) :- compound(G), functor(G, F, 2), memberchk(F, [<, >, =<, >=, =:=, \==]).
+
+%   A body's goals as a conjunction, each time it is read at named once.
+%   Fails if two of its times are apart, as such a body could never hold
+%   (docs/design.md § More of time).
+body(Goals0, Body) :-
+    each_time_once(Goals0, Goals),
+    \+ ( member(during(T1), Goals), member(during(T2), Goals), times_apart(T1, T2) ),
+    conjunction(Goals, Body).
+
+each_time_once([], []).
+each_time_once([G|Gs], [G|Rest]) :-
+    (   G = during(_) -> exclude(==(G), Gs, Others) ; Others = Gs ),
+    each_time_once(Others, Rest).
 
 conjunction([G], G) :- !.
 conjunction([G|Gs], (G, C)) :- conjunction(Gs, C).

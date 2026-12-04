@@ -4,10 +4,11 @@
 The reader reads a month's name as a time, and the reasoner compares a
 month with a day (docs/design.md § Time); both take the months from here.
 Both also take from here the run of days that a year, a day or a span
-covers (§ More of time), by which times are ordered and compared.
+covers (§ More of time), by which times are ordered and compared, and
+which two times are apart.
 */
 
-:- module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2]).
+:- module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2, times_apart/2]).
 
 %!  calendar_month(?Month:atom, ?Number:integer) is nondet.
 %   A month's name in lower case, and its number, January 1.
@@ -29,6 +30,16 @@ span_start(T, S) :- time_run(T, S, _).
 
 span_end(open, 1000000000) :- !.
 span_end(T, E) :- time_run(T, E, _).
+
+%!  times_apart(+T1, +T2) is semidet.
+%   Two times that cannot overlap: years, days or spans whose runs of
+%   days do not overlap (docs/design.md § More of time), months that
+%   differ, a month and a day in another. Any other two may coincide: a
+%   year and a month, a span and a month, and past with anything.
+times_apart(T1, T2) :- time_run(T1, S1, E1), time_run(T2, S2, E2), !, ( E1 =< S2 ; E2 =< S1 ).
+times_apart(M1, M2) :- calendar_month(M1, _), calendar_month(M2, _), !, M1 \== M2.
+times_apart(M, date(_, N, _)) :- calendar_month(M, K), !, K =\= N.
+times_apart(date(_, N, _), M) :- calendar_month(M, K), !, K =\= N.
 
 %!  time_ends(+T, -From, -Until) is semidet.
 %   The span that a year, a day or a span is: it starts with From and

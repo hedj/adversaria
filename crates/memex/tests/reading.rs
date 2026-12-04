@@ -647,6 +647,37 @@ fn a_reading_holds_within_its_span() {
 }
 
 #[test]
+fn a_time_phrase_in_a_rule_is_the_time_it_holds_at() {
+    // Catches a time phrase in a rule's condition or a question not read
+    // through the memex, or read as a time the facts must state: the cost
+    // holds only in 2024, so a survey of 2025 gives none, and facts of no
+    // time give a cost in 2024 alone (docs/design.md § More of time).
+    let rule = "If the repair is X and the survey is Y in 2024 then the cost is X + Y.";
+    let mut later = Room::new("rule-time-later");
+    later.items(&[
+        "The repair is 1200.",
+        "The survey is 400 in 2025.",
+        rule,
+        "What is the cost?",
+    ]);
+    later.app.idle();
+    later.app.evaluate().unwrap();
+    assert_eq!(answer(&later, "What is the cost?"), "→ none");
+    let mut same = Room::new("rule-time-timeless");
+    same.items(&[
+        "The repair is 1200.",
+        "The survey is 400.",
+        rule,
+        "What is the cost in 2024?",
+        "What is the cost in 2025?",
+    ]);
+    same.app.idle();
+    same.app.evaluate().unwrap();
+    assert_eq!(answer(&same, "What is the cost in 2024?"), "→ 1600");
+    assert_eq!(answer(&same, "What is the cost in 2025?"), "→ none");
+}
+
+#[test]
 fn a_sentence_in_the_past_is_read_at_a_past_time() {
     // Catches the past tense left unread through the memex, or read as
     // the present, with no time (docs/design.md § Time, The past tense).
