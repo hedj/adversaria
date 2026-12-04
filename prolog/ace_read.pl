@@ -46,7 +46,7 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 :- module(ace_read, [ace_read/2, ace_read/3, ace_read_text/3]).
 
 :- use_module(ace, [ace_drs/4]).
-:- use_module(calendar, [calendar_month/2]).
+:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3]).
 :- use_module(past, [respelled_past/4]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
@@ -133,7 +133,7 @@ mark_condition(Marks, Flat, C0, Parts, Used0, Used) :-
     marked_parts(C0, Marks, C, Used0, Used1),
     (   respelled_verb(C0, Marks, E, S, Verb)
     ->  Used = [S-Verb|Used1],
-        (   member(T-_, Flat), time_condition(T, E0, _), E0 == E
+        (   member(T-_, Flat), own_time(T, E0), E0 == E
         ->  Parts = [C]
         ;   Parts = [C, past(E)-S/0]
         )
@@ -283,11 +283,13 @@ why_unread(Drs, Why) :-
     ;   Why = unstated
     ).
 
-%   A DRS without APE's places (Condition-Sentence/Token) and with its
-%   groups of conditions made one list.
-plain(drs(Refs, Conds), drs(Refs, Plain)) :-
+%   A DRS without APE's places (Condition-Sentence/Token), with its
+%   groups of conditions made one list, and the phrases that start and
+%   stop a verb's time joined as one span.
+plain(drs(Refs, Conds), drs(Refs, Joined)) :-
     flatten(Conds, Flat),
-    maplist(plain_condition, Flat, Plain).
+    maplist(plain_condition, Flat, Plain),
+    spans_joined(Plain, Joined).
 
 plain_condition(C-_, P) :- !, plain_condition(C, P).
 plain_condition(A => B, PA => PB) :- !, plain(A, PA), plain(B, PB).
@@ -508,10 +510,60 @@ time_condition(C) :- time_condition(C, _, _).
 time_condition(modifier_pp(E, in, named(Name)), E, Month) :-
     downcase_atom(Name, Month), calendar_month(Month, _).
 time_condition(modifier_pp(E, in, int(Y)), E, Y) :- between(1000, 9999, Y).
-time_condition(modifier_pp(E, on, expr(-, expr(-, int(Y), int(M)), int(D))), E, date(Y, M, D)) :-
-    between(1000, 9999, Y), between(1, 12, M), between(1, 31, D).
+time_condition(modifier_pp(E, on, Day), E, date(Y, M, D)) :- time_point(Day, date(Y, M, D)).
+time_condition(span_pp(E, Span), E, Span).
 time_condition(past(E), E, past).
 time_condition(asked_time(E, T), E, T).
+
+%   A verb's own time: a time phrase, or one that starts or stops it.
+own_time(C, E) :- time_condition(C, E, _), !.
+own_time(modifier_pp(E, P, V), E) :- span_phrase(modifier_pp(E, P, V)).
+
+%   The conditions with each verb's phrases that start and stop its time
+%   (docs/design.md § More of time) made one span_pp(E, span(From,
+%   Until)): "from" and "after" start it, "until" and "before" stop it.
+%   A verb with two starts or two stops, or whose span is empty, keeps
+%   its phrases, which are then not read.
+spans_joined(Conds, Joined) :-
+    partition(span_phrase, Conds, Phrases, Rest),
+    verb_spans(Phrases, Spans),
+    append(Rest, Spans, Joined).
+
+span_phrase(modifier_pp(_, P, V)) :-
+    memberchk(P, [from, after, until, before]),
+    time_point(V, _).
+
+verb_spans([], []).
+verb_spans([modifier_pp(E, P, V)|Phrases], Spans) :-
+    partition(of_verb(E), Phrases, Same, Others),
+    verb_span([modifier_pp(E, P, V)|Same], E, Span),
+    verb_spans(Others, Rest),
+    append(Span, Rest, Spans).
+
+of_verb(E, modifier_pp(E0, _, _)) :- E0 == E.
+
+verb_span(Phrases, E, [span_pp(E, span(From, Until))]) :-
+    include(starts, Phrases, Starts), include(stops, Phrases, Stops),
+    one_end(Starts, From), one_end(Stops, Until),
+    time_run(span(From, Until), S, End), S < End,
+    !.
+verb_span(Phrases, _, Phrases).
+
+starts(modifier_pp(_, P, _)) :- memberchk(P, [from, after]).
+stops(modifier_pp(_, P, _)) :- memberchk(P, [until, before]).
+
+one_end([], open).
+one_end([modifier_pp(_, P, V)], End) :- time_point(V, T), span_end(P, T, End).
+
+%   Where a phrase puts its end: "after" a time at the time's end.
+span_end(after, T, End) :- !, time_ends(T, _, End).
+span_end(_, T, T).
+
+%   A year of four digits, or a day as ISO 8601 writes it, which APE
+%   reads as a subtraction.
+time_point(int(Y), Y) :- between(1000, 9999, Y).
+time_point(expr(-, expr(-, int(Y), int(M)), int(D)), date(Y, M, D)) :-
+    between(1000, 9999, Y), between(1, 12, M), between(1, 31, D).
 
 %   An "is" between a value and another value or an expression, not a
 %   property: "is reusable" and "is greater than" are goals.

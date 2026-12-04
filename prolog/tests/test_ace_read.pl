@@ -108,6 +108,36 @@ test(a_source_claims_the_time_with_the_fact) :-
     reads("Council says that the lead of Well-3 is 9 in 2023.",
           [claim("Council", lead(well_3, 9)), claim("Council", holds_at(lead(well_3, 9), 2023))]).
 
+test(phrases_that_start_and_stop_a_time_give_a_span) :-
+    % Catches a start or a stop not read, read at the wrong end, "after"
+    % not moved to the end of its time (the last day of a year too), the
+    % two phrases of one verb kept as two times, or a past verb given past
+    % as well as its span.
+    Lead = lead(well_3, 18),
+    forall(member(Text-Span,
+                  ["The lead of Well-3 is 18 from 2024 until 2025."-span(2024, 2025),
+                   "The lead of Well-3 is 18 from 2024."-span(2024, open),
+                   "The lead of Well-3 is 18 until 2025."-span(open, 2025),
+                   "The lead of Well-3 is 18 before 2025."-span(open, 2025),
+                   "The lead of Well-3 is 18 after 2024."-span(2025, open),
+                   "The lead of Well-3 is 18 after 2024-03-15."-span(date(2024, 3, 16), open),
+                   "The lead of Well-3 is 18 after 2024-12-31."-span(date(2025, 1, 1), open),
+                   "The lead of Well-3 was 18 until 2025."-span(open, 2025)]),
+           reads(Text, [fact(Lead), fact(holds_at(Lead, Span))])),
+    reads("Council says that the lead of Well-3 is 9 until 2025.",
+          [claim("Council", lead(well_3, 9)),
+           claim("Council", holds_at(lead(well_3, 9), span(open, 2025)))]).
+
+test(a_span_that_cannot_be_ordered_or_holds_no_day_is_not_read) :-
+    % Catches a span read with a month of no year, which has no order;
+    % one that stops before it starts; or "to", which may or may not
+    % include its year, read as one or the other.
+    forall(member(Text, ["The lead of Well-3 is 18 from March.",
+                         "The lead of Well-3 is 18 from 2025 until 2024.",
+                         "The lead of Well-3 is 18 from 2024 until 2024.",
+                         "The lead of Well-3 is 18 from 2024 to 2025."]),
+           ( ace_lexicon([], _), ace_read(Text, R), assertion(R = unread(_, _, _)) )).
+
 test(a_past_verb_is_read_as_the_present_at_a_past_time) :-
     % Catches the past not read, read with no time (as the present), its
     % time put on a fact of another sentence, or an intransitive verb

@@ -245,6 +245,45 @@ test(the_latest_reading_is_the_one_no_other_follows) :-
     assertion(\+ user:time_before(march, 2025)),
     assertion(\+ user:time_before(2025, march)).
 
+%   Catches a span compared as a point, its stop taken to include the
+%   time it stops at, or an open end that closes: a reading holds within
+%   its span and nowhere else (docs/design.md § More of time).
+test(a_reading_holds_within_its_span_only) :-
+    Lead = lead(w, 18), Other = lead(w, 9),
+    forall(member(S-T-Conflict,
+                  [span(2024, 2025)-span(2025, open)-no,
+                   span(open, 2025)-date(2024, 12, 31)-yes,
+                   span(open, 2025)-1900-yes,
+                   span(2024, open)-2023-no,
+                   span(2024, open)-2030-yes,
+                   span(2024, open)-march-yes,
+                   span(2024, 2026)-span(2025, 2027)-yes]),
+           ( lead_view(now, 919, [Lead, holds_at(Lead, S), Other, holds_at(Other, T)], V),
+             ( Conflict == yes -> assertion(V \== []) ; assertion(V == []) ) )).
+
+%   Catches spans compared in one order and not the other, or by their
+%   start or end alone.
+test(spans_are_apart_in_either_order) :-
+    forall(member(T1-T2, [span(2024, 2025)-2025, span(open, 2025)-span(2025, open),
+                          span(2024, 2025)-date(2025, 1, 1), span(date(2024, 3, 16), open)-date(2024, 3, 15)]),
+           ( assertion(user:times_apart(T1, T2)), assertion(user:times_apart(T2, T1)) )),
+    forall(member(T1-T2, [span(open, 2025)-date(2024, 12, 31), span(2024, open)-march,
+                          span(2024, 2026)-span(2025, 2027), span(open, open)-2024]),
+           ( assertion(\+ user:times_apart(T1, T2)), assertion(\+ user:times_apart(T2, T1)) )).
+
+%   Catches spans left out of "the latest", or one put after another it
+%   overlaps. Each reading is asked of, as a question asks of each
+%   answer.
+test(the_latest_orders_spans) :-
+    holding([lead(w, 18), holds_at(lead(w, 18), span(2024, 2025)),
+             lead(w, 12), holds_at(lead(w, 12), span(2025, open))]),
+    findall(V, ( member(V, [12, 18]), user:latest(lead(w, V)) ), L1),
+    assertion(L1 == [12]),
+    holding([lead(w, 18), holds_at(lead(w, 18), span(2024, open)),
+             lead(w, 12), holds_at(lead(w, 12), 2025)]),
+    findall(V, ( member(V, [12, 18]), user:latest(lead(w, V)) ), L2),
+    assertion(L2 == [12, 18]).
+
 :- end_tests(time).
 
 :- begin_tests(rules_over_time).
@@ -400,6 +439,23 @@ test(a_negation_reads_any_time, [fail]) :-
     holding([box(repair, 1200), holds_at(box(repair, 1200), 2024),
              box(survey, 400), holds_at(box(survey, 400), 2025)]),
     user:beliefs((box(repair, _), \+ box(survey, _))).
+
+%   Catches spans that meet in the wrong time: the overlap of their runs
+%   of days, written as the narrowest time, and kept beside a month.
+test(spans_meet_in_their_overlap) :-
+    forall(member(R-S-Ts,
+                  [span(2023, 2026)-2025-[2025],
+                   span(2024, 2026)-span(2025, 2027)-[2025],
+                   span(date(2024, 6, 1), open)-2024-[span(date(2024, 6, 1), 2025)],
+                   span(2024, open)-date(2025, 3, 1)-[date(2025, 3, 1)],
+                   span(2024, 2025)-2024-[2024],
+                   span(date(2024, 1, 1), open)-2024-[2024],
+                   2024-span(date(2024, 1, 1), open)-[2024],
+                   span(2024, 2026)-march-[march, span(2024, 2026)]]),
+           ( costing([box(repair, 1200), holds_at(box(repair, 1200), R),
+                      box(survey, 400), holds_at(box(survey, 400), S)]),
+             cost_times(1600, Times),
+             assertion(Times == Ts) )).
 
 :- end_tests(rules_over_time).
 

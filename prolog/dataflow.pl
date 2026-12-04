@@ -23,7 +23,7 @@ A fact is a belief or a claim: the server records every fact with its
 journal seq in fact_ref/3; a claim is the fact claims(Source, P).
 */
 
-:- use_module(calendar, [calendar_month/2]).
+:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2]).
 
 :- dynamic([node_def/2, fact_ref/3, time_ref/4], [incremental(true)]).
 %   The outline's facts are no beliefs (outline_predicate/1). The server
@@ -164,14 +164,12 @@ times_coincide([], _) :- !.
 times_coincide(_, []) :- !.
 times_coincide(TF, TG) :- member(T1, TF), member(T2, TG), \+ times_apart(T1, T2), !.
 
-%   Two times that cannot overlap: years, months or days that differ, a
-%   year and a day of another, a month and a day in another. Any other
-%   two may coincide: a year and a month, and past with anything.
-times_apart(Y1, Y2) :- integer(Y1), integer(Y2), !, Y1 =\= Y2.
+%   Two times that cannot overlap: years, days or spans whose runs of
+%   days do not overlap (docs/design.md § More of time), months that
+%   differ, a month and a day in another. Any other two may coincide: a
+%   year and a month, a span and a month, and past with anything.
+times_apart(T1, T2) :- time_run(T1, S1, E1), time_run(T2, S2, E2), !, ( E1 =< S2 ; E2 =< S1 ).
 times_apart(M1, M2) :- calendar_month(M1, _), calendar_month(M2, _), !, M1 \== M2.
-times_apart(date(Y1, M1, D1), date(Y2, M2, D2)) :- !, date(Y1, M1, D1) \== date(Y2, M2, D2).
-times_apart(Y, date(Y2, _, _)) :- integer(Y), !, Y =\= Y2.
-times_apart(date(Y, _, _), Y2) :- integer(Y2), !, Y =\= Y2.
 times_apart(M, date(_, N, _)) :- calendar_month(M, K), !, K =\= N.
 times_apart(date(_, N, _), M) :- calendar_month(M, K), !, K =\= N.
 
@@ -181,7 +179,7 @@ times_apart(date(_, N, _), M) :- calendar_month(M, K), !, K =\= N.
 %   be later (docs/design.md § Time): "the latest lead of Well-3". Read
 %   from beliefs, as a question is answered. Years and days are ordered;
 %   a month with no year, and past, are not, so a reading of March and
-%   one of June are each the latest.
+%   one of June are each the latest. Spans are ordered as years are.
 latest(F) :-
     slot(F, S),
     beliefs(holds_at(F, T)),
@@ -196,12 +194,9 @@ slot(F, S) :-
     append(Init, [_], Open),
     S =.. [N|Open].
 
-%   A time known to end before another begins: years, days, or a year and
-%   a day in another year.
-time_before(Y1, Y2) :- integer(Y1), integer(Y2), !, Y1 < Y2.
-time_before(date(Y1, M1, D1), date(Y2, M2, D2)) :- !, date(Y1, M1, D1) @< date(Y2, M2, D2).
-time_before(Y, date(Y2, _, _)) :- integer(Y), !, Y < Y2.
-time_before(date(Y, _, _), Y2) :- integer(Y2), !, Y < Y2.
+%   A time known to end before another begins: a year, a day or a span
+%   whose run of days ends before the other's starts.
+time_before(T1, T2) :- time_run(T1, _, E1), time_run(T2, S2, _), E1 =< S2.
 
 		 /*******************************
 		 *        TIMES OF PROOFS       *
@@ -222,20 +217,42 @@ times_shared(W1, W2, W) :-
     sort(W0, W),
     W \== [].
 
-%   Two ways meet in the narrowest times that lie within both: a day
-%   within its year and its month, any time within past. A year and a
-%   month (March of which year?) are kept as the two. They do not meet if
-%   any two of their times are apart.
+%   Two ways meet in the narrowest times that lie within both: the years,
+%   days and spans in the overlap of their runs of days, a day within its
+%   month, any time within past. A year and a month (March of which
+%   year?) are kept as the two. They do not meet if any two of their
+%   times are apart.
 meet(M1, M2, M) :-
     append(M1, M2, All),
     \+ ( member(T1, All), member(T2, All), times_apart(T1, T2) ),
-    exclude(narrowed(All), All, M0),
+    partition(has_run, All, Runs, Others),
+    overlap(Runs, Overlap),
+    append(Overlap, Others, Times),
+    exclude(narrowed(Times), Times, M0),
     sort(M0, M).
+
+has_run(T) :- time_run(T, _, _).
+
+%   The overlap of times with runs of days, none apart: no time, or one.
+overlap([], []).
+overlap([T0|Ts], [T]) :- foldl(overlap_of, Ts, T0, T).
+
+%   The overlap of two times whose runs overlap: one of them if its run is
+%   the overlap, else the span from the later start until the earlier end.
+overlap_of(A, B, T) :-
+    time_run(A, Sa, Ea), time_run(B, Sb, Eb),
+    S is max(Sa, Sb), E is min(Ea, Eb),
+    (   include([X]>>time_run(X, S, E), [A, B], Same), Same \== []
+    ->  min_member(T, Same)
+    ;   time_ends(A, Fa, Ua), time_ends(B, Fb, Ub),
+        ( Sa >= Sb -> From = Fa ; From = Fb ),
+        ( Ea =< Eb -> Until = Ua ; Until = Ub ),
+        normal_time(span(From, Until), T)
+    ).
 
 %   A time that another time of the list lies within.
 narrowed(All, T) :- member(N, All), N \== T, within(N, T), !.
 
-within(date(Y, _, _), Y) :- integer(Y).
 within(date(_, K, _), Month) :- calendar_month(Month, K).
 within(T, past) :- T \== past.
 

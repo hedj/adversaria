@@ -610,6 +610,43 @@ fn a_reading_has_the_times_of_its_own_source() {
 }
 
 #[test]
+fn a_reading_holds_within_its_span() {
+    // Catches "until" or "from" not read through the memex, or a span
+    // compared as a point: 18 until 2025 and 12 from 2025 never hold at
+    // once; 18 until 2026 overlaps 12 from 2025 (docs/design.md § More
+    // of time).
+    let mut apart = Room::new("span-apart");
+    apart.items(&[
+        "The lead of Well-3 is 18 until 2025.",
+        "The lead of Well-3 is 12 from 2025.",
+        "Nothing has more than 1 lead.",
+    ]);
+    apart.app.idle();
+    apart.app.evaluate().unwrap();
+    let held = facts(&apart.app);
+    let span = "holds_at(lead(well_3, 18), span(open, 2025))";
+    assert!(held.iter().any(|f| f == span), "{held:?}");
+    assert!(
+        !on_screen(&apart, "constraint violation"),
+        "{:#?}",
+        apart.lines_at(200, 30)
+    );
+    let mut over = Room::new("span-over");
+    over.items(&[
+        "The lead of Well-3 is 18 until 2026.",
+        "The lead of Well-3 is 12 from 2025.",
+        "Nothing has more than 1 lead.",
+    ]);
+    over.app.idle();
+    over.app.evaluate().unwrap();
+    assert!(
+        on_screen(&over, "1 constraint violation"),
+        "{:#?}",
+        over.lines_at(200, 30)
+    );
+}
+
+#[test]
 fn a_sentence_in_the_past_is_read_at_a_past_time() {
     // Catches the past tense left unread through the memex, or read as
     // the present, with no time (docs/design.md § Time, The past tense).
