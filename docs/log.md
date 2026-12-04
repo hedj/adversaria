@@ -2448,6 +2448,33 @@ A correction: 50b429d's message gives the Markdown sections after it as
 344 units. They are 345, as this entry's heading is one more; 29 are
 over 4, as before.
 
+### The reader without the coincide guard (4 December 2026)
+
+The author asked for the guard to go, as the last entry left it.
+
+- 5706759: the reader writes "Nothing has more than 1 lead." without
+  coincide/2. The guard and the proof's times differ in one case,
+  which this changes. A reading with no time of its own now conflicts
+  with a reading of 2023 even when another source gives it a time of
+  2024: it holds at every time, as § Rules over time says. The guard
+  read every source's times, and so passed it. coincide/2 stays in the
+  reasoner, since the journal keeps the constraints read with the guard
+  from 2 to 4 December. The unit time runs each case with and without
+  the guard, and a test through the memex fails on the old reader. The
+  trade-off: design.md § Time rises from 4 to 5. It now cites § Rules
+  over time for why every constraint holds at each time, a dependency
+  that is real.
+
+A correction: design.md § Time said that a constraint read before 2
+December, without the guard, treats readings at different times as
+conflicting until its text is read again. That has been false since
+8616264, which gives every body the times of its proof. 5706759 corrects
+it.
+
+Asked for next, all five of the time features not built: the time of a
+claim's saying, when a state stops holding, "now", a rule whose
+condition has a time phrase, and a negation at a time.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
