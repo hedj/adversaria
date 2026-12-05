@@ -338,7 +338,8 @@ plain_condition(C, C).
 %   The statements a DRS's top level makes: its implications and
 %   negations each a rule or a constraint, and the rest facts and claims.
 statements(Conditions, Statements) :-
-    partition(complex, Conditions, Complex, Simple),
+    partition(complex, Conditions, Complex0, Simple0),
+    foldl(folded, Complex0, Complex, Simple0, Simple),
     maplist(complex_statement, Complex, Made),
     simple_statements(Simple, Stated),
     append(Made, Stated, Statements),
@@ -347,6 +348,45 @@ statements(Conditions, Statements) :-
 complex(_ => _).
 complex(-_).
 complex(question(_)).
+
+%   A negation of a thing named outside it, as APE reads "The lead of
+%   Well-3 is not 18" ("There is a lead X1 of Well-3. It is false that
+%   the lead X1 is 18."), is read as "It is false that the lead of Well-3
+%   is 18" is: the nouns it uses are moved into it. Not where a verb uses
+%   them too ("Nemo has a ball and the ball is not red"), as the
+%   constraint would then drop what the verb says.
+folded(-drs(Refs, Conds), -drs(Refs, Both), Simple0, Simple) :-
+    include(noun_condition, Simple0, Nouns),
+    term_variables(Conds, Vs),
+    nouns_of(Vs, Nouns, Of),
+    Of \== [],
+    exclude(among(Of), Simple0, Simple),
+    term_variables(Of, Used),
+    \+ ( member(C, Simple), shares_referent(Used, C) ),
+    !,
+    append(Of, Conds, Both).
+folded(C, C, Simple, Simple).
+
+noun_condition(object(_, _, _, _, _, _)).
+noun_condition(relation(_, of, _)).
+
+%   The nouns that share a referent with Vs, or with a noun so found.
+nouns_of(Vs, Nouns, Of) :-
+    partition(shares_referent(Vs), Nouns, Near, Far),
+    (   Near == []
+    ->  Of = []
+    ;   term_variables(Near, More),
+        append(Vs, More, Vs1),
+        nouns_of(Vs1, Far, Of1),
+        append(Near, Of1, Of)
+    ).
+
+shares_referent(Vs, C) :-
+    term_variables(C, CVs),
+    member(V, CVs), member(W, Vs), V == W,
+    !.
+
+among(Cs, C) :- member(X, Cs), X == C, !.
 
 complex_statement(drs(_, If) => drs(_, Then), Statement) :-
     goals(If, Body),

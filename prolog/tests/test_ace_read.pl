@@ -82,6 +82,25 @@ test(what_must_not_be_is_a_constraint) :-
           [constraint((date(E, D1), date(E, D2), D1 \== D2))]),
     assertion(E-D1-D2 == '$VAR'(0)-'$VAR'(1)-'$VAR'(2)).
 
+test(a_negation_of_what_a_noun_names_is_read_as_it_is_false_that) :-
+    % Catches "not" of a noun's thing left unread, the nouns it uses left
+    % outside it or only those next to it moved in, its time lost, or
+    % its nouns moved in where a verb outside uses them too: "The owner
+    % of Well-3 swims" then reads as Nemo swimming.
+    reads("The lead of Well-3 is not 18.", [constraint(lead(well_3, 18))]),
+    reads("The lead of Well-3 was not 18 in 2024.",
+          [constraint((lead(well_3, 18), during(2024)))]),
+    reads("The repair is not greater than 1200.", [constraint((box(repair, R), R > 1200))]),
+    reads("The lead of the well of Farm-2 is not 18.",
+          [constraint((lead(W, 18), well(farm_2, W)))]),
+    reads("The owner of Well-3 does not swim.", [constraint((owner(well_3, O), swim(O)))]),
+    reads("The lead of Well-3 is not 18. Nemo swims.",
+          [constraint(lead(well_3, 18)), fact(swim(nemo))]),
+    assertion(R-W-O == '$VAR'(0)-'$VAR'(0)-'$VAR'(0)),
+    ace_lexicon([], _),
+    ace_read("The owner of Well-3 swims and the owner of Well-3 is not Nemo.", Shared),
+    assertion(Shared = unread(_, _, _)).
+
 test(a_box_holds_one_value) :-
     % Catches "value" read as a relation value(E, V), which no box is:
     % a box's value is the second place of box(Name, Value), so "Nothing
