@@ -219,6 +219,17 @@ test(a_past_the_reader_cannot_state_is_not_read) :-
     ace_read("Well-3 was tested by Lab-1.", P),
     assertion(P \= read(_, _, _)).
 
+test(a_past_that_names_no_date_is_undated) :-
+    % Catches a past with no date, where the notebook reads no time, said
+    % to be unstated, which does not tell the writer to add the date; or a
+    % text that a date would not make read said to be undated.
+    ace_lexicon([], _),
+    forall(member(T, ["The lead of Well-3 was not 18.", "Lab-1 did not test Well-3.",
+                      "If Nemo swam then Dory swims."]),
+           ( ace_read(T, R), assertion(R = unread(_, undated, _)) )),
+    forall(member(T2, ["Council said that Nemo did not swim.", "Every fish has a fin."]),
+           ( ace_read(T2, R2), assertion(R2 = unread(_, unstated, _)) )).
+
 test(did_not_is_the_past_of_does_not) :-
     % Catches "did not" left not ACE, the verb of another "did not" in
     % the sentence marked past in its place, or "did" with no "not"

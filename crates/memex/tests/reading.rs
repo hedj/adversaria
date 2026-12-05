@@ -178,6 +178,26 @@ fn a_text_with_a_part_the_notebook_cannot_state_says_so() {
 }
 
 #[test]
+fn a_negation_in_the_past_with_no_date_says_it_names_none() {
+    // Catches "The lead of Well-3 was not 18." told as a text the notebook
+    // has no statement for, which does not say what to add. It is about
+    // one reading, and is not read without that reading's date (the
+    // author's decision, 5 December 2026).
+    let mut r = Room::new("read-undated");
+    r.items(&["The lead of Well-3 was not 18."]);
+    r.app.idle();
+    let item = r.app.cursor();
+    let hint = r
+        .app
+        .session
+        .prose_hint(item)
+        .unwrap_or_default()
+        .to_string();
+    let expected = "not read: it is in the past and names no date; say when, as in \"in 2024\" or \"on 2024-03-15\"";
+    assert_eq!(hint, expected);
+}
+
+#[test]
 fn a_kind_and_a_rule_on_it_are_read_and_kept() {
     // Catches "Nemo is a fish" read as a box, or a rule over a kind that
     // the memex's own checks refuse.

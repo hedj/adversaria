@@ -342,6 +342,9 @@ fn name_part(text: &str) -> String {
 /// Why a text was not read, in words.
 fn hint_of(reading: &Reading) -> String {
     match reading {
+        Reading::Unread(_, Unread::Undated) => {
+            "not read: it is in the past and names no date; say when, as in \"in 2024\" or \"on 2024-03-15\"".into()
+        }
         Reading::Unread(paraphrase, Unread::Unnamed) => format!(
             "not read: ACE takes this as \"{paraphrase}\", which is about something with no name; write \"every\" to mean all of them, or give it a name"
         ),

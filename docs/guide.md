@@ -915,9 +915,10 @@ A sentence in the simple past is read as the present at a past time:
 `past`; with a time of its own, `… was 18 in March.`, it takes that
 time. A past time may coincide with any other. A negation in the past
 is read only with a time of its own: `Lab-1 did not test Well-3 in
-2024.` is read, and `Lab-1 did not test Well-3.` is not. A passive (`was
-tested by`) or a rule in the past is not read, nor are the future and
-the perfect.
+2024.` is read, and `Lab-1 did not test Well-3.` is not, since it is
+about one test, and the memex says that it names no date. So is a rule
+in the past. A passive (`was tested by`) is not read, nor are the future
+and the perfect.
 
 Questions may ask of time: `What was the lead of Well-3 in 2024?`
 (`→ 18`), `When is the lead of Well-3 12?` (`→ 2025`, the time), and

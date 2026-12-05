@@ -141,6 +141,21 @@ fn rewrites_that_do_not_read_are_not_offered() {
 }
 
 #[test]
+fn a_rewrite_in_the_past_with_no_date_is_refused_for_that() {
+    // Catches a rewrite that names no date refused for another reason,
+    // which would not say what it left out.
+    let (url, _got) = stub("200 OK", answer(&["The lead of Well-3 was not 18."]));
+    let mut r = noted("claude-undated", &url, Some("test-key"));
+    r.command("check english");
+    r.app.wait_for_claude();
+    let said = &r.app.session.message;
+    assert!(
+        said.ends_with("“The lead of Well-3 was not 18.” is in the past and names no date"),
+        "{said}"
+    );
+}
+
+#[test]
 fn a_refusal_or_an_error_is_said_and_offers_nothing() {
     // Catches a refusal or an API error read as an empty answer, or not
     // said.

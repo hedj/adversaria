@@ -74,6 +74,9 @@ pub enum Reading {
 /// Why a text of ACE is not read.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Unread {
+    /// It is in the past where the notebook reads no time, and names no
+    /// date ("The lead of Well-3 was not 18."); in the present it reads.
+    Undated,
     /// It states something of a thing with no name ("A fish is an
     /// animal": one fish, unnamed).
     Unnamed,
@@ -432,9 +435,10 @@ fn reading_of(t: &Term) -> Result<Reading, Error> {
     Ok(Reading::NotAce(messages(&a[0])?))
 }
 
-/// Why a text is not read: unnamed or unstated.
+/// Why a text is not read: undated, unnamed or unstated.
 fn why_of(t: &Term) -> Result<Unread, Error> {
     match t {
+        Term::Atom(w) if w == "undated" => Ok(Unread::Undated),
         Term::Atom(w) if w == "unnamed" => Ok(Unread::Unnamed),
         Term::Atom(w) if w == "unstated" => Ok(Unread::Unstated),
         _ => Err(bad("reason", t)),
@@ -909,6 +913,10 @@ mod tests {
         assert_eq!(
             reading_of(&unread("unstated")).unwrap(),
             flight(Unread::Unstated)
+        );
+        assert_eq!(
+            reading_of(&unread("undated")).unwrap(),
+            flight(Unread::Undated)
         );
         assert!(reading_of(&unread("odd")).is_err());
         assert!(reading_of(&read_term(vec![said_term(atom("odd"), "x")])).is_err());

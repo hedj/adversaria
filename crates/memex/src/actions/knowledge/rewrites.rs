@@ -107,6 +107,9 @@ impl App {
     fn reads_whole(&mut self, text: &str) -> Result<(), String> {
         match self.ace_read(text)? {
             crate::ace::Reading::Read(..) => Ok(()),
+            crate::ace::Reading::Unread(_, crate::ace::Unread::Undated) => {
+                Err(format!("“{text}” is in the past and names no date"))
+            }
             crate::ace::Reading::Unread(_, crate::ace::Unread::Unnamed) => {
                 Err(format!("“{text}” speaks of a thing with no name"))
             }

@@ -58,9 +58,11 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 %!  ace_read(+Text:string, -Result) is det.
 %   Result is read(Paraphrase, Statements, Messages) when Text is ACE
 %   and reads whole as statements; unread(Paraphrase, Why, Messages) when
-%   it is ACE but is not read, Why being unnamed (it states something of
-%   a thing with no name: "A fish is an animal" is one fish, unnamed) or
-%   unstated (some of it is nothing the notebook states); and
+%   it is ACE but is not read, Why being undated (it is in the past where
+%   the notebook reads no time, and names no date: "The lead of Well-3 was
+%   not 18"), unnamed (it states something of a thing with no name: "A
+%   fish is an animal" is one fish, unnamed) or unstated (some of it is
+%   nothing the notebook states); and
 %   not_ace(Messages) when it is not ACE. Statements are fact(F),
 %   claim(Source, F), rule(Head, Body) and constraint(Body), their
 %   variables numbered ('$VAR'(0), ...): the query protocol sends no
@@ -307,18 +309,45 @@ ruled_goals(G, Names, RG) :-
     ;   RG = G
     ).
 
-%   Why a text of ACE is not read: its top level's goals are all known but
-%   speak of a thing with no name, or some of it is nothing the notebook
-%   states.
+%   Why a text of ACE is not read: it is in the past and names no date,
+%   its top level's goals are all known but speak of a thing with no
+%   name, or some of it is nothing the notebook states.
 why_unread(Drs, Why) :-
     plain(Drs, drs(_, Conds0)),
     exclude(time_condition, Conds0, Conds),
-    (   \+ ( member(C, Conds), complex(C) ),
+    (   undated(Conds0)
+    ->  Why = undated
+    ;   \+ ( member(C, Conds), complex(C) ),
         goals(Conds, Goals),
         \+ ground(Goals)
     ->  Why = unnamed
     ;   Why = unstated
     ).
+
+%   Conditions with a past that names no time where the reader reads
+%   none, as in a negation or a rule, that read in the present. "The lead
+%   of Well-3 was not 18." is about one reading, so it is not read unless
+%   it names that reading's date (the author's decision, 5 December 2026).
+undated(Conds) :-
+    sub_term(P, Conds), nonvar(P), P = past(_),
+    !,
+    present(Conds, Present),
+    statements(Present, _).
+
+%   Conditions with each past mark taken out, at any depth.
+present(Conds0, Conds) :-
+    exclude(past_mark, Conds0, Conds1),
+    maplist(present_part, Conds1, Conds).
+
+past_mark(past(_)).
+
+present_part(A => B, PA => PB) :- !, present_drs(A, PA), present_drs(B, PB).
+present_part(-D, -P) :- !, present_drs(D, P).
+present_part(L:D, L:P) :- !, present_drs(D, P).
+present_part(question(D), question(P)) :- !, present_drs(D, P).
+present_part(C, C).
+
+present_drs(drs(Refs, Conds0), drs(Refs, Conds)) :- present(Conds0, Conds).
 
 %   A DRS without APE's places (Condition-Sentence/Token), with its
 %   groups of conditions made one list, and the phrases that start and
