@@ -193,13 +193,31 @@ test(a_past_the_reader_cannot_state_is_not_read) :-
     % Catches a past read as the present where no time can be stated: a
     % negation, a rule, a passive, and the future.
     ace_lexicon([], _),
-    forall(member(T, ["Nemo did not swim.", "Nemo will swim.", "Did Nemo swim?"]),
+    forall(member(T, ["Nemo will swim.", "Did Nemo swim?"]),
            ( ace_read(T, R), assertion(R = not_ace(_)) )),
+    ace_read("Nemo did not swim.", Negated),
+    assertion(Negated = unread(_, _, _)),
     ace_read("If Nemo swam then Dory swims.", Rule),
     assertion(Rule = unread(_, _, _)),
     % A passive in the past: the "was" respelled is found as no verb.
     ace_read("Well-3 was tested by Lab-1.", P),
     assertion(P \= read(_, _, _)).
+
+test(did_not_is_the_past_of_does_not) :-
+    % Catches "did not" left not ACE, the verb of another "did not" in
+    % the sentence marked past in its place, or "did" with no "not"
+    % respelled.
+    reads("Nemo did not swim in 2024.", [constraint((swim(nemo), during(2024)))]),
+    reads("The owner of Well-3 did not test Well-4 in 2024.",
+          [constraint((owner(well_3, O), test(O, well_4), during(2024)))]),
+    assertion(O == '$VAR'(0)),
+    reads("Nemo did not swim in 2024 and Dory did not sink in 2025.",
+          [constraint((swim(nemo), during(2024))), constraint((sink(dory), during(2025)))]),
+    ace_lexicon([], _),
+    ace_read("Nemo did not swim and Dory did not sink in 2024.", Half),
+    assertion(Half = unread(_, _, _)),
+    ace_read("Nemo did swim in 2024.", Did),
+    assertion(Did = not_ace(_)).
 
 %   Read on 4 December 2026.
 reads_on_the_day(Text, Statements) :-

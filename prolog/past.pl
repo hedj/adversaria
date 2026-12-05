@@ -42,9 +42,24 @@ respell(Text, stopped(S-T, Word), N, Marks0, Respelled, Marks) :-
     respelled_word(Text, S, Word, Form, Next),
     state(Next, State),
     further(State, S-T),
+    marked_verb(Word, Lemma, Text, S, Verb),
     !,
     N1 is N - 1,
-    respell(Next, State, N1, [S-Lemma|Marks0], Respelled, Marks).
+    respell(Next, State, N1, [S-Verb|Marks0], Respelled, Marks).
+
+%   The verb a respelled past form marks: its own, or, for "did", the
+%   verb after "did not": "did not swim" is "does not swim" in the past.
+marked_verb(did, _, Text, S, Verb) :- !,
+    sentences(Text, Sentences),
+    nth1(S, Sentences, Sentence),
+    split_string(Sentence, " ", ".,?!;:", Tokens),
+    append(_, ["did", "not", Word|_], Tokens),
+    !,
+    atom_string(Infinitive, Word),
+    infinitive(Infinitive, Verb).
+marked_verb(_, Verb, _, _, Verb).
+
+infinitive(I, L) :- ( iv_infpl(I, L) ; tv_infpl(I, L) ; dv_infpl(I, L, _) ), !.
 
 %   What APE makes of a text: read, or stopped(Sentence-Token, Word) at
 %   the word where it stops.
@@ -111,11 +126,13 @@ spaces(Cs, [], Cs).
 
 %!  present_forms(+Past:atom, -Lemma:atom, -Forms:list) is semidet.
 %   The verb a past form is the past of, and its present forms, the
-%   singular first: was is [is], were [are], had [has, have]. "Did" is
-%   none: "did not swim" respelled "does not swim" would say that Nemo
-%   never swims, with no time.
+%   singular first: was is [is], were [are], had [has, have], did [does,
+%   do]. "Did not swim" with no time of its own is not read, as no
+%   negation in the past is (docs/design.md § Reading controlled
+%   English, Not), so it does not say that Nemo never swims.
 present_forms(was, be, [is]) :- !.
 present_forms(were, be, [are]) :- !.
+present_forms(did, do, [does, do]) :- !.
 present_forms(Past, Lemma, Forms) :-
     past_of(Past, Lemma),
     findall(F, present(Lemma, F), Fs),
