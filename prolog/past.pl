@@ -27,8 +27,10 @@ doubled consonant and -ed) of a verb of the lexicon.
 %!  respelled_past(+Text:string, +Messages, -Respelled:string, -Marks:list) is semidet.
 %   Text, not ACE, with Messages APE gave for it, with its past forms
 %   respelled as the present until APE reads it; Marks the verbs
-%   respelled, each Sentence-Lemma. Fails if APE still does not read it,
-%   or no past form was respelled. Each text tried is parsed once.
+%   respelled, each Sentence/Token-Lemma, the token as APE numbers it in
+%   its sentence, which the DRS gives each condition. Fails if APE still
+%   does not read it, or no past form was respelled. Each text tried is
+%   parsed once.
 respelled_past(Text, Messages, Respelled, Marks) :-
     stopped(Messages, State),
     respell(Text, State, 10, [], Respelled, Marks),
@@ -42,14 +44,16 @@ respell(Text, stopped(S-T, Word), N, Marks0, Respelled, Marks) :-
     respelled_word(Text, S, Word, Form, Next),
     state(Next, State),
     further(State, S-T),
-    marked_verb(Word, Lemma, Text, S, Verb),
+    marked_verb(Word, Lemma, Text, S-T, Mark),
     !,
     N1 is N - 1,
-    respell(Next, State, N1, [S-Verb|Marks0], Respelled, Marks).
+    respell(Next, State, N1, [Mark|Marks0], Respelled, Marks).
 
-%   The verb a respelled past form marks: its own, or, for "did", the
-%   verb after "did not": "did not swim" is "does not swim" in the past.
-marked_verb(did, _, Text, S, Verb) :- !,
+%   The verb a respelled past form at token T marks: its own, or, for
+%   "did", the verb after "did not", two tokens on: "did not swim" is
+%   "does not swim" in the past.
+marked_verb(did, _, Text, S-T, S/V-Verb) :- !,
+    V is T + 2,
     sentences(Text, Sentences),
     nth1(S, Sentences, Sentence),
     split_string(Sentence, " ", ".,?!;:", Tokens),
@@ -57,7 +61,7 @@ marked_verb(did, _, Text, S, Verb) :- !,
     !,
     atom_string(Infinitive, Word),
     infinitive(Infinitive, Verb).
-marked_verb(_, Verb, _, _, Verb).
+marked_verb(_, Verb, _, S-T, S/T-Verb).
 
 infinitive(I, L) :- ( iv_infpl(I, L) ; tv_infpl(I, L) ; dv_infpl(I, L, _) ), !.
 

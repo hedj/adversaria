@@ -140,12 +140,12 @@ parsed(Text, Paraphrase, Drs, Messages) :-
     ).
 
 %   The DRS with a condition past(E) after each verb respelled from the
-%   past, Sentence-Lemma, unless the verb has a time phrase of its own; at
-%   any depth, so that a past where the reader reads no time (a rule, a
-%   question) leaves the text unread. A verb that says what a source says
-%   has no mark: the time of the saying is not stated (§ Time). Fails if a
-%   respelled verb is found nowhere, which would read the past as the
-%   present.
+%   past, Sentence/Token-Lemma, unless the verb has a time phrase of its
+%   own; at any depth, so that a past where the reader reads no time (a
+%   rule, a question) leaves the text unread. A verb that says what a
+%   source says has no mark: the time of the saying is not stated
+%   (§ Time). Fails if a respelled verb is found nowhere, which would read
+%   the past as the present.
 marked_past(Drs, Marks, Marked) :-
     exclude(saying, Marks, Kept),
     mark_drs(Drs, Kept, Marked, [], Used),
@@ -163,8 +163,8 @@ mark_drs(drs(Refs, Conds0), Marks, drs(Refs, Conds), Used0, Used) :-
 %   stands.
 mark_condition(Marks, Flat, C0, Parts, Used0, Used) :-
     marked_parts(C0, Marks, C, Used0, Used1),
-    (   respelled_verb(C0, Marks, E, S, Verb)
-    ->  Used = [S-Verb|Used1],
+    (   respelled_verb(C0, Marks, E, S, Mark)
+    ->  Used = [Mark|Used1],
         (   member(T-_, Flat), own_time(T, E0), E0 == E
         ->  Parts = [C]
         ;   Parts = [C, past(E)-S/0]
@@ -172,9 +172,9 @@ mark_condition(Marks, Flat, C0, Parts, Used0, Used) :-
     ;   Parts = [C], Used = Used1
     ).
 
-respelled_verb(P-S/_, Marks, E, S, Verb) :-
+respelled_verb(P-S/T, Marks, E, S, S/T-Verb) :-
     functor(P, predicate, _), arg(1, P, E), arg(2, P, Verb),
-    memberchk(S-Verb, Marks).
+    memberchk(S/T-Verb, Marks).
 
 marked_parts(L:D, Marks, L:M, U0, U) :- !, mark_drs(D, Marks, M, U0, U).
 marked_parts(A => B, Marks, MA => MB, U0, U) :- !,

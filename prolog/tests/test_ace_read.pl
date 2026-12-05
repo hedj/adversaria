@@ -189,6 +189,22 @@ test(a_past_verb_with_a_time_of_its_own_takes_that_time) :-
     reads("Council said that the lead of Well-3 was 9.",
           [claim("Council", lead(well_3, 9)), claim("Council", holds_at(lead(well_3, 9), past))]).
 
+test(only_the_verb_respelled_is_read_in_the_past) :-
+    % Catches the past put on every verb of the respelled verb's lemma in
+    % its sentence: a present "is" or "swims" beside a past one read as
+    % past, or a past rule with a time of its own left unread, as its
+    % present conclusion was read as past.
+    reads("The lead of Well-3 was 18 and the lead of Well-4 is 12.",
+          [fact(lead(well_3, 18)), fact(lead(well_4, 12)),
+           fact(holds_at(lead(well_3, 18), past))]),
+    reads("Nemo swam in 2024 and Dory swims.",
+          [fact(swim(nemo)), fact(swim(dory)), fact(holds_at(swim(nemo), 2024))]),
+    reads("Nemo did not swim in 2024 and Dory swims.",
+          [constraint((swim(nemo), during(2024))), fact(swim(dory))]),
+    reads("If the lead of a well was greater than 15 in 2024 then the well is unsafe.",
+          [rule(unsafe(W), (well(W), lead(W, L), L > 15, during(2024)))]),
+    assertion(W-L == '$VAR'(0)-'$VAR'(1)).
+
 test(a_past_the_reader_cannot_state_is_not_read) :-
     % Catches a past read as the present where no time can be stated: a
     % negation, a rule, a passive, and the future.
