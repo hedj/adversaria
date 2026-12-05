@@ -212,11 +212,11 @@ that arrive from documents and sources.
 Now the limit. Say the action level in Kestrel Vale, above which the
 water must be treated, is 15 parts per billion. Press Enter and type
 
-`It is false that the lead of Well-3 is greater than 15.`
+`The lead of Well-3 is not greater than 15.`
 
 and stop for a second. The notebook says
 
-`constraint It is false that the lead of Well-3 is greater than 15 kept: it fires on a planted violation`
+`constraint The lead of Well-3 is not greater than 15 kept: it fires on a planted violation`
 
 and the top bar says
 
@@ -534,12 +534,12 @@ answered (`find What is the cost?` does the same). The foot says
 The cost must not exceed the fund, and a box holds one value. Press
 Enter and type
 
-`It is false that the cost is greater than the fund.`
+`The cost is not greater than the fund.`
 
 and stop for a second. As in step 3, it is tried on a made-up case
 before it is kept:
 
-    constraint It is false that the cost is greater than the fund kept: it fires on a planted violation
+    constraint The cost is not greater than the fund kept: it fires on a planted violation
 
 Press Enter, type `Nothing has more than 1 value.` and stop. The
 notebook says
@@ -576,7 +576,7 @@ the old repair is struck through and marked `(2.2 set aside here)`, the
 answer is `→ -100`, and the cost rule counts
 `1 violation, 0 disagreements`. The notebook says:
 
-    supposed; set aside in this world: 2.2; left for you: 1 violation of It is false that the cost is greater than the fund
+    supposed; set aside in this world: 2.2; left for you: 1 violation of The cost is not greater than the fund
 
 The old repair is set aside, because a box holds one value. The fund
 and the survey stay: with them, the new repair breaks the cost rule,

@@ -878,7 +878,7 @@ Council says that the lead of Well-3 is 9.
 The fund is 2000.
 The repair is 1200.
 If the fund is X and the repair is Y then the rest is X - Y.
-It is false that the rest is smaller than 0.
+The rest is not smaller than 0.
 ```
 
 These are a fact, a claim from a source, two boxes, a rule and a
@@ -913,9 +913,11 @@ A sentence in the simple past is read as the present at a past time:
 `The lead of Well-3 was 18.` is `lead(well_3, 18)` with
 `holds_at(lead(well_3, 18), past)`, and `Nemo swam.` is `swim(nemo)` at
 `past`; with a time of its own, `… was 18 in March.`, it takes that
-time. A past time may coincide with any other. A negation (`did not`),
-a passive (`was tested by`) or a rule in the past is not read, nor are
-the future and the perfect.
+time. A past time may coincide with any other. A negation in the past
+is read only with a time of its own: `Lab-1 did not test Well-3 in
+2024.` is read, and `Lab-1 did not test Well-3.` is not. A passive (`was
+tested by`) or a rule in the past is not read, nor are the future and
+the perfect.
 
 Questions may ask of time: `What was the lead of Well-3 in 2024?`
 (`→ 18`), `When is the lead of Well-3 12?` (`→ 2025`, the time), and
@@ -936,7 +938,7 @@ survey in 2025 there is no cost: `→ none`. A fact with no time holds at
 every time, and a day lies within its year and its month, so a repair
 of 2024 and a survey on 2024-03-15 give the cost on 2024-03-15. A
 constraint, a question and a chart read their facts in the same way:
-`It is false that the cost is greater than the fund.` compares a cost
+`The cost is not greater than the fund.` compares a cost
 and a fund of one time. To compare two times, name the times
 themselves, in Prolog: `holds_at(lead(well_3, A), 2024),
 holds_at(lead(well_3, B), 2025)`. A negation reads its goal at any time

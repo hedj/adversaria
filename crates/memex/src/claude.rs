@@ -120,8 +120,8 @@ hyphens: Well-3, Lab-test, Council. Reuse the names the notebook already uses.
 - What a source says, kept apart from what the user holds: Council says that \
 the lead of Well-3 is 9.
 - A rule: If the repair is X and the survey is Y then the cost is X + Y.
-- A constraint: Nothing has more than 1 lead. It is false that the lead of \
-Well-3 is greater than 15.
+- A constraint: Nothing has more than 1 lead. The lead of Well-3 is not \
+greater than 15.
 - A time at the end of a sentence: in March, in 2024, or on 2024-03-15.
 - When a state starts or stops, at the end of a sentence: from 2024, until \
 2025, from 2024 until 2025, after 2024-03-15, before 2025. Not \"to\" or \
@@ -129,13 +129,15 @@ Well-3 is greater than 15.
 - The day of writing, as a day is written: The lead of Well-3 is 12 now. \
 The lead of Well-3 was 18 until today.
 - The simple past: The lead of Well-3 was 18 in March.
+- A negation in the past, with a time of its own: Lab-1 did not test Well-3 \
+in 2024.
 
 Do not write: units after numbers (write 18, not 18 parts per billion), the \
-future, the perfect (has tested), did not, a time phrase at the start of a \
-sentence, or two sentences joined by a comma. Keep every number and name the \
-note gives; state nothing the note does not state; leave out what cannot be \
-said in these forms. Each candidate is a whole rewrite of the note, best \
-first, at most three.";
+future, the perfect (has tested), a negation in the past with no time of its \
+own, a time phrase at the start of a sentence, or two sentences joined by a \
+comma. Keep every number and name the note gives; state nothing the note \
+does not state; leave out what cannot be said in these forms. Each candidate \
+is a whole rewrite of the note, best first, at most three.";
 
 /// The schema of Claude's answer: its candidates.
 fn schema() -> Value {

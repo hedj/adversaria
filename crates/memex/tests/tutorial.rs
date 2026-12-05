@@ -275,10 +275,10 @@ fn a_claim_and_a_rule(t: &mut T) {
     t.shows("? sources disagree under constraint 1.4: 18 here; 9 in 1.3");
     t.lacks("constraint violation");
     t.tap(Key::Enter);
-    t.typ("It is false that the lead of Well-3 is greater than 15.");
+    t.typ("The lead of Well-3 is not greater than 15.");
     t.pause();
     t.look("the limit");
-    t.says("constraint It is false that the lead of Well-3 is greater than 15 kept: it fires on a planted violation");
+    t.says("constraint The lead of Well-3 is not greater than 15 kept: it fires on a planted violation");
     t.shows("1 constraint violation · 1 disagreement between sources");
     t.shows("‼ breaks constraint 1.5: lead(well_3, 18) here");
 }
@@ -502,9 +502,11 @@ fn boxes_and_rules(t: &mut T) {
 /// Step 12: rules between the boxes, both in sentences.
 fn rules_between_the_boxes(t: &mut T) {
     t.tap(Key::Enter);
-    t.typ("It is false that the cost is greater than the fund.");
+    t.typ("The cost is not greater than the fund.");
     t.pause();
-    t.says("constraint It is false that the cost is greater than the fund kept: it fires on a planted violation");
+    t.says(
+        "constraint The cost is not greater than the fund kept: it fires on a planted violation",
+    );
     t.tap(Key::Enter);
     t.typ("Nothing has more than 1 value.");
     t.pause();
@@ -536,7 +538,7 @@ fn a_what_if(t: &mut T) {
     );
     t.key(Key::Enter);
     t.look("supposed repair");
-    t.says("set aside in this world: 2.2; left for you: 1 violation of It is false that the cost is greater than the fund");
+    t.says("set aside in this world: 2.2; left for you: 1 violation of The cost is not greater than the fund");
     t.shows("→ -100");
     t.shows("(2.2 set aside here)");
     t.shows("1 violation, 0 disagreements");
