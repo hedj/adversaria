@@ -555,7 +555,10 @@ timed_goals(Conds, Goals) :-
     found_goals(Rest, Times, Goals).
 
 %   The goals of conditions, with the holds_at of each time phrase, found
-%   before the "is" binds, so that a goal is found by its referent.
+%   before the "is" binds, so that a goal is found by its referent. Each
+%   comparison follows the goals that give its values: APE may name a
+%   compared thing after the comparison ("greater than the lead of
+%   Well-4"), and a comparison of a value not yet given is an error.
 found_goals(Conds, Times, Goals) :-
     partition(binding(Conds), Conds, Bindings, Others),
     used_all(Others),
@@ -563,7 +566,8 @@ found_goals(Conds, Times, Goals) :-
     maplist(qualified(Conds, Pairs), Times, Timed),
     foldl(bind, Bindings, [], Arithmetic),
     pairs_values(Pairs, Found),
-    append([Found, Arithmetic|Timed], Goals).
+    partition(comparison_goal, Found, Compared, Given),
+    append([Given, Arithmetic, Compared|Timed], Goals).
 
 paired_goal(Conds, C, C-G) :- goal(Conds, C, G).
 

@@ -101,6 +101,17 @@ test(a_negation_of_what_a_noun_names_is_read_as_it_is_false_that) :-
     ace_read("The owner of Well-3 swims and the owner of Well-3 is not Nemo.", Shared),
     assertion(Shared = unread(_, _, _)).
 
+test(a_comparison_follows_the_goals_that_give_its_values) :-
+    % Catches a comparison put before the goal that gives one of its
+    % values, as APE names "the lead of Well-4" after "greater than": the
+    % reasoner then compares a value not yet given, an error.
+    reads("It is false that the lead of Well-3 is greater than the lead of Well-4.",
+          [constraint((lead(well_3, A), lead(well_4, B), A > B))]),
+    assertion(A-B == '$VAR'(0)-'$VAR'(1)),
+    reads("Is the lead of Well-3 greater than the lead of Well-4?",
+          [question(none, (lead(well_3, C), lead(well_4, D), C > D))]),
+    assertion(C-D == '$VAR'(0)-'$VAR'(1)).
+
 test(a_box_holds_one_value) :-
     % Catches "value" read as a relation value(E, V), which no box is:
     % a box's value is the second place of box(Name, Value), so "Nothing
