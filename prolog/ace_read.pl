@@ -48,7 +48,7 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 :- use_module(ace, [ace_drs/4]).
 :- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, times_apart/2]).
 :- use_module(past, [respelled_past/4]).
-:- use_module(now, [dated_text/3, reading_day/2]).
+:- use_module(now, [dated_text/4, text_days/3]).
 :- use_module(clock, [clocked_text/3]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
@@ -81,21 +81,25 @@ ace_read(Text, Words, Result) :-
     ace_read(Text, Words, none, Result).
 
 %!  ace_read(+Text:string, +Words, +Day, -Result) is det.
-%   As ace_read/3, read on Day: date(Y, M, D), today (the computer's
-%   local date), or none. "Now" and "today" are that day, and a fact in
-%   the past holds before it, span(open, Day) (docs/design.md § More of
-%   time, Now).
+%   As ace_read/3, read with the day each word was written (docs/design.md
+%   § Granules of time): Day is date(Y, M, D) or today (the computer's
+%   local date) for every word, days(Runs) for each run of characters
+%   (now.pl, text_days/3), or none. "Now", "today", a weekday, a month
+%   and a clock time with no day take the day their own words were
+%   written, and a fact in the past holds before the latest day of the
+%   text, span(open, Day) (§ More of time, Now).
 ace_read(Text, Words, Asked, Result) :-
-    reading_day(Asked, Day),
-    read_on(Day, Text, Words, Read),
-    dated_past(Day, Read, Result).
+    text_days(Asked, Text, Days),
+    read_on(Days, Text, Words, Read),
+    dated_past(Days, Read, Result).
 
-%   What a text reads as on Day, its times respelled for APE (now.pl,
-%   clock.pl). A text that is not ACE either way is told in its own
-%   words: APE's messages echo the text as written, not as respelled.
-read_on(Day, Text, Words, Read) :-
-    dated_text(Text, Day, Dated),
-    clocked_text(Dated, Day, Respelled),
+%   What a text reads as with the days of its characters, its times
+%   respelled for APE (now.pl, clock.pl). A text that is not ACE either
+%   way is told in its own words: APE's messages echo the text as
+%   written, not as respelled.
+read_on(Days, Text, Words, Read) :-
+    dated_text(Text, Days, Dated, DatedDays),
+    clocked_text(Dated, DatedDays, Respelled),
     read_text(Respelled, Words, Read0),
     (   Read0 = not_ace(_), Respelled \== Text, read_text(Text, Words, not_ace(Ms))
     ->  Read = not_ace(Ms)
@@ -116,12 +120,13 @@ read_text(Text, Words, Result) :-
         Result = unread(Paraphrase, Why, Messages)
     ).
 
-%   A reading on Day, with each fact in the past held before it; with no
-%   day, or nothing read, as it is. The statements are mapped before they
-%   meet Result, as mapsubterms/3 copies a term it is given unchanged
-%   where its goal fails.
-dated_past(Day, read(P, Statements0, Ms), Result) :-
-    Day \== none,
+%   A reading with the days of its characters, each fact in the past held
+%   before the latest of them; with no days, or nothing read, as it is.
+%   The statements are mapped before they meet Result, as mapsubterms/3
+%   copies a term it is given unchanged where its goal fails.
+dated_past(Days, read(P, Statements0, Ms), Result) :-
+    Days \== none,
+    max_member(Day, Days),
     !,
     mapsubterms(before_day(Day), Statements0, Statements),
     Result = read(P, Statements, Ms).

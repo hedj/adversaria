@@ -38,6 +38,7 @@ pub mod reason;
 pub mod reasoning;
 pub mod replay;
 pub mod results;
+pub mod seals;
 pub mod selection;
 pub mod serve;
 pub mod session;

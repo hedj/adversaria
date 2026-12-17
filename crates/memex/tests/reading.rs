@@ -767,7 +767,7 @@ fn a_time_phrase_in_a_rule_is_the_time_it_holds_at() {
 }
 
 #[test]
-fn now_is_the_day_the_text_is_read_on() {
+fn now_is_the_day_the_text_was_written_on() {
     // Catches "now" not read through the memex, read on a day other than
     // the one fixed, a fact in the past not held before that day, or a
     // text read again on another day when the notebook is opened
@@ -880,4 +880,69 @@ fn answer(r: &Room, question: &str) -> String {
     let at = outline.iter().position(|l| l.contains(question));
     let at = at.unwrap_or_else(|| panic!("{question}: {lines:#?}"));
     outline[at + 1].trim().to_string()
+}
+
+/// Seal each entry of the journal at a date, as the sealer would
+/// (docs/design.md § Seals and keys).
+fn seal_all(r: &Room, date: &str) {
+    use format::record::{EntryId, SEALS, Seal, Stamp};
+    use std::io::Write;
+    let mut file = std::fs::File::create(r.dir.join(SEALS)).unwrap();
+    for e in r.app.journal().entries() {
+        let id = EntryId {
+            seq: e.seq,
+            hash: e.hash.clone(),
+        };
+        let stamp = Stamp::new(date, &"a".repeat(64), &"b".repeat(128));
+        let line = Seal::new(id, stamp, None).unwrap().to_line().unwrap();
+        writeln!(file, "{line}").unwrap();
+    }
+}
+
+#[test]
+fn each_phrase_is_read_on_the_day_its_words_were_sealed() {
+    // Catches a seal's date not taken as the day its entry's words were
+    // written, the words of an entry not yet sealed not read today, or
+    // one day taken for all the words of an item that two entries wrote,
+    // in a sentence or in the prose beside Prolog (docs/design.md
+    // § Granules of time). The seals are at noon UTC on Thursday 12
+    // November 2026, the 11th, 12th or 13th in any zone, so "on Tuesday"
+    // is the 10th wherever the tests run; today is fixed as the 19th, a
+    // day already past when this was written, and its "on Tuesday" is the
+    // 17th.
+    let mut r = Room::new("sealed-days");
+    r.app.reason.day = Some((2026, 11, 19));
+    r.items(&[
+        "The lead of Well-3 was 18 on Tuesday.",
+        "The lead of Well-4 was 9.",
+        "The lead of Well-5 was 7 on Tuesday",
+        "The lead of Well-6 was 5.",
+        "The lead of Well-7 was 3 on Tuesday. `depth(well_7, 40).`",
+    ]);
+    seal_all(&r, "2026-11-12T12:00:00Z");
+    let items = r.outline().in_order();
+    r.put_cursor(items[2]);
+    r.tap(&[Key::End]);
+    r.typ(".");
+    r.app.flush();
+    r.put_cursor(items[1]);
+    r.tap(&[Key::End, Key::Backspace]);
+    r.typ(" on Tuesday.");
+    r.app.flush();
+    r.app.idle();
+    let held = facts(&r.app);
+    for fact in [
+        "holds_at(lead(well_3, 18), date(2026, 11, 10))",
+        "holds_at(lead(well_4, 9), date(2026, 11, 17))",
+        "holds_at(lead(well_5, 7), date(2026, 11, 10))",
+        "holds_at(lead(well_7, 3), date(2026, 11, 10))",
+        "depth(well_7, 40)",
+    ] {
+        assert!(held.iter().any(|f| f == fact), "{fact} not in {held:?}");
+    }
+    let before = |d: i64| format!("holds_at(lead(well_6, 5), span(open, date(2026, 11, {d})))");
+    assert!(
+        held.iter().any(|f| [11, 12, 13].map(before).contains(f)),
+        "{held:?}"
+    );
 }

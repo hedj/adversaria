@@ -9,8 +9,8 @@
 //! (App::idle), as APE is slower than a keystroke. Only text typed is read: an imported document is a
 //! source's claims, not the user's beliefs.
 
-use super::inline::unbracketed;
-use crate::ace::{Kind, Reading, Said, Unread, Words, words_of};
+use super::inline::{unbracketed, unbracketed_with};
+use crate::ace::{Kind, Reading, Said, Unread, Words, WrittenOn, words_of};
 use crate::app::App;
 use crate::engine::told;
 use crate::notebook::Notebook;
@@ -71,6 +71,7 @@ impl App {
             return;
         }
         let text = self.notebook.outline.text(item);
+        let written = self.notebook.outline.written(item);
         let read = self.notebook.outline.readings.get(&item);
         if read.is_some_and(|r| r.text == text) {
             return;
@@ -86,11 +87,11 @@ impl App {
             self.session.set_prose(w.item, None);
             return self.unread(&w);
         }
-        let (formal, prose) = super::formal::read(&text);
+        let (formal, prose) = super::formal::read_with(&written);
         if !formal.is_empty() {
             return self.state_with_prose(&w, formal, &prose);
         }
-        let Ok(reading) = self.ace_read(&unbracketed(&text)) else {
+        let Ok(reading) = self.read_written(&unbracketed_with(&written)) else {
             return;
         };
         match reading {
@@ -102,9 +103,9 @@ impl App {
     /// Statements written in Prolog, and the sentences of the prose around
     /// them, if it reads as controlled English; prose that does not is
     /// notes, as any is.
-    fn state_with_prose(&mut self, w: &Written, mut said: Vec<Said>, prose: &str) {
-        if !prose.trim().is_empty()
-            && let Ok(Reading::Read(_, more)) = self.ace_read(&unbracketed(prose))
+    fn state_with_prose(&mut self, w: &Written, mut said: Vec<Said>, prose: &[(char, u64)]) {
+        if prose.iter().any(|c| !c.0.is_whitespace())
+            && let Ok(Reading::Read(_, more)) = self.read_written(&unbracketed_with(prose))
         {
             said.extend(more);
         }
@@ -141,12 +142,49 @@ impl App {
         }
     }
 
-    /// What the notebook reads in a text, with the current world's words.
+    /// What the notebook reads in a text written today, with the current
+    /// world's words: a question asked, or a rewrite.
     pub(crate) fn ace_read(&mut self, text: &str) -> Result<Reading, String> {
+        let runs = [(0, self.today())];
+        self.read_runs(&runs, text)
+    }
+
+    /// What the notebook reads in an item's characters, each with the
+    /// entry that wrote it, each run on the day its entry was written.
+    fn read_written(&mut self, chars: &[(char, u64)]) -> Result<Reading, String> {
+        let text: String = chars.iter().map(|c| c.0).collect();
+        let runs = self.runs_of(chars);
+        self.read_runs(&runs, &text)
+    }
+
+    fn read_runs(&mut self, runs: &[(usize, WrittenOn)], text: &str) -> Result<Reading, String> {
         let words = self.words()?;
-        let day = self.reason.day;
         let ace = self.reason.ace()?;
-        ace.read_with(&words, day, text).map_err(told)
+        ace.read_with(&words, runs, text).map_err(told)
+    }
+
+    /// The runs of characters that one entry wrote, each with the day it
+    /// was written: the date of the entry's seal, or today for an entry
+    /// not yet sealed (docs/design.md § Granules of time).
+    fn runs_of(&mut self, chars: &[(char, u64)]) -> Vec<(usize, WrittenOn)> {
+        let dir = self.notebook.journal.dir().to_path_buf();
+        let mut runs = vec![];
+        for (at, &(_, seq)) in chars.iter().enumerate() {
+            if at > 0 && chars[at - 1].1 == seq {
+                continue;
+            }
+            let sealed = self.reason.seals.date(&dir, seq).map(String::from);
+            runs.push((at, sealed.map_or(self.today(), WrittenOn::Sealed)));
+        }
+        runs
+    }
+
+    /// Today, as the reader reads it: the computer's local date, or the
+    /// day a test fixes.
+    fn today(&self) -> WrittenOn {
+        self.reason
+            .day
+            .map_or(WrittenOn::Today, |(y, m, d)| WrittenOn::Day(y, m, d))
     }
 
     /// The current world's words for the parser, kept while the journal

@@ -413,6 +413,17 @@ impl Outline {
         self.text_ref(id).to_string()
     }
 
+    /// Each character of an item's text, with the entry that wrote it.
+    pub fn written(&self, id: u64) -> Vec<(char, u64)> {
+        let span = |s: &Span| {
+            self.text_of(s)
+                .chars()
+                .map(|c| (c, s.seq))
+                .collect::<Vec<_>>()
+        };
+        self.spans_of(id).iter().flat_map(span).collect()
+    }
+
     /// The text of an item, borrowed: none for no item.
     pub fn text_ref(&self, id: u64) -> &str {
         self.items.get(&id).map_or("", |i| &i.said.text)

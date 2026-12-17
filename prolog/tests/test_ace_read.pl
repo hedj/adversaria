@@ -5,6 +5,7 @@
 
 :- use_module('../ace').
 :- use_module('../ace_read').
+:- use_module('../now', [text_days/3]).
 :- use_module(library(plunit)).
 
 :- begin_tests(ace_read).
@@ -403,7 +404,54 @@ test(a_text_that_is_not_ace_is_told_in_its_own_words) :-
     reads_on(date(2026, 12, 17), "The lead of Well-3 was 18 on Tuesday.",
              [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), date(2026, 12, 15)))]).
 
-test(now_and_today_are_the_day_the_text_is_read) :-
+%   Text read with Early for its characters before the first occurrence
+%   of Part, and Late from there on.
+reads_written(Text, Part, Early, Late, Statements) :-
+    sub_string(Text, Before, _, _, Part), !,
+    ace_lexicon([], _),
+    ace_read(Text, words([], []), days([0-Early, Before-Late]), read(_, Statements, _)).
+
+test(each_time_word_takes_the_day_its_own_words_were_written) :-
+    % Catches a time word read on the day of the rest of its text, of the
+    % text after it, or of its first character, not of its own words; a
+    % clock time read on the earliest day of its words, not the latest; a
+    % fact in the past held before a day other than the latest of its
+    % text; a seal's date not read as its local day; or runs of days
+    % that do not fit their text read (docs/design.md § Granules of
+    % time). 10 December 2026 is a Thursday, as is the 17th.
+    Lead = lead(well_3, 18),
+    Dec10 = date(2026, 12, 10), Dec17 = date(2026, 12, 17),
+    reads_written("The lead of Well-3 was 18 on Tuesday.", "Tuesday", Dec10, Dec17,
+                  [fact(Lead), fact(holds_at(Lead, date(2026, 12, 15)))]),
+    reads_written("The lead of Well-3 was 18 on Tuesday.", "Tuesday", Dec17, Dec10,
+                  [fact(Lead), fact(holds_at(Lead, date(2026, 12, 8)))]),
+    reads_written("The lead of Well-3 was 18 on Tuesday.", ".", Dec10, Dec17,
+                  [fact(Lead), fact(holds_at(Lead, date(2026, 12, 8)))]),
+    reads_written("The lead of Well-3 was 18 at 12PM.", "at 12PM", Dec17, Dec10,
+                  [fact(Lead), fact(holds_at(Lead, date(2026, 12, 10, 12, 0)))]),
+    reads_written("The lead of Well-3 was 18 at 12PM.", "PM", Dec10, Dec17,
+                  [fact(Lead), fact(holds_at(Lead, date(2026, 12, 17, 12, 0)))]),
+    reads_written("The lead of Well-3 is 18 now.", "now", Dec17, Dec10,
+                  [fact(Lead), fact(holds_at(Lead, Dec10))]),
+    reads_written("The lead of Well-3 was 18.", "18", Dec10, Dec17,
+                  [fact(Lead), fact(holds_at(Lead, span(open, Dec17)))]),
+    reads_written("The lead of Well-3 was 18.", "18", Dec17, Dec10,
+                  [fact(Lead), fact(holds_at(Lead, span(open, Dec17)))]),
+    Seal = "2026-12-10T12:00:00Z",
+    parse_time(Seal, iso_8601, Stamp),
+    stamp_date_time(Stamp, date(Y, M, D, _, _, _, _, _, _), local),
+    reads_written("The lead of Well-3 is 18 now.", "now", today, sealed(Seal),
+                  [fact(Lead), fact(holds_at(Lead, date(Y, M, D)))]),
+    catch(ace_read("Nemo swims.", words([], []), days([0-Dec10, 40-Dec17]), _), E, true),
+    assertion(subsumes_term(error(type_error(nonneg, _), _), E)),
+    forall(member(Runs, [[1-Dec10], []]),
+           (   catch(ace_read("Nemo swims.", words([], []), days(Runs), _), E2, true),
+               assertion(subsumes_term(error(domain_error(runs_from_0, Runs), _), E2))
+           )),
+    text_days(days([]), "", Days),
+    assertion(Days == []).
+
+test(now_and_today_are_the_day_they_were_written) :-
     % Catches "now" or "today" not read as the day, read as a span where
     % no "from", "until", "before" or "after" names one, or read inside
     % a string, in a name or with no day; a fact in the past not held

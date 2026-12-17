@@ -148,7 +148,34 @@ pub(crate) fn bracketed(text: &str) -> Vec<String> {
 
 /// A text without its links' brackets: what the reader reads.
 pub(crate) fn unbracketed(text: &str) -> String {
-    text.replace("[[", "").replace("]]", "")
+    let chars: Vec<(char, ())> = text.chars().map(|c| (c, ())).collect();
+    unbracketed_with(&chars)
+        .into_iter()
+        .map(|(c, _)| c)
+        .collect()
+}
+
+/// As unbracketed, each character with what it carries: the entry that
+/// wrote it.
+pub(crate) fn unbracketed_with<T: Copy>(chars: &[(char, T)]) -> Vec<(char, T)> {
+    without(&without(chars, ['[', '[']), [']', ']'])
+}
+
+/// The characters without each pair, found from the start as
+/// `str::replace` finds them.
+fn without<T: Copy>(chars: &[(char, T)], pair: [char; 2]) -> Vec<(char, T)> {
+    let mut kept = Vec::with_capacity(chars.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let paired = chars.get(i + 1).is_some_and(|n| n.0 == pair[1]);
+        if chars[i].0 == pair[0] && paired {
+            i += 2;
+        } else {
+            kept.push(chars[i]);
+            i += 1;
+        }
+    }
+    kept
 }
 
 impl Notebook {
@@ -191,7 +218,17 @@ mod tests {
 
     #[test]
     fn the_reader_reads_a_text_without_its_brackets() {
+        // Catches a bracket kept, or a pair found other than as
+        // str::replace finds it, which the reader used before; or a
+        // character given another's entry once the brackets are gone.
         let text = "The date of [[Buran-flight]] is 1988.";
         assert_eq!(unbracketed(text), "The date of Buran-flight is 1988.");
+        for text in ["[[[x]]]", "[[]]", "]][[", "[x]", "[[a]][[b]]", "[", ""] {
+            let replaced = text.replace("[[", "").replace("]]", "");
+            assert_eq!(unbracketed(text), replaced, "{text:?}");
+        }
+        let chars: Vec<(char, usize)> = "a [[b]] c".chars().zip(0..).collect();
+        let kept = unbracketed_with(&chars);
+        assert_eq!(kept, [('a', 0), (' ', 1), ('b', 4), (' ', 7), ('c', 8)]);
     }
 }

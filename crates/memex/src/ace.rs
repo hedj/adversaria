@@ -59,6 +59,31 @@ pub struct Parse {
     pub messages: Vec<Message>,
 }
 
+/// When some characters of a text were written, by which the reader
+/// reads their "now", weekdays, months and clock times with no day
+/// (docs/design.md § Granules of time).
+#[derive(Clone, Debug, PartialEq)]
+pub enum WrittenOn {
+    /// On the computer's local date: the words of an entry not yet sealed.
+    Today,
+    /// On a day, as year, month and day.
+    Day(i64, i64, i64),
+    /// At the date of a seal, ISO 8601 in UTC: read on its local day.
+    Sealed(String),
+}
+
+impl WrittenOn {
+    fn term(&self) -> Term {
+        match self {
+            WrittenOn::Today => Term::Atom("today".into()),
+            WrittenOn::Day(y, m, d) => {
+                call("date", vec![Term::Int(*y), Term::Int(*m), Term::Int(*d)])
+            }
+            WrittenOn::Sealed(date) => call("sealed", vec![Term::Str(date.clone())]),
+        }
+    }
+}
+
 /// What the notebook reads in a text (prolog/ace_read.pl): the statements
 /// a text of ACE makes, or why it makes none.
 #[derive(Debug, Clone, PartialEq)]
@@ -301,23 +326,26 @@ impl Ace {
             .collect()
     }
 
-    /// What the notebook reads in a text, with this user lexicon, on a
-    /// day, or on the computer's local date (ace_read_text/4).
+    /// What the notebook reads in a text, with this user lexicon, each
+    /// run of its characters read on the day it was written: a run is the
+    /// characters from its start, counted in characters from 0, to the
+    /// next run's (ace_read_text/4).
     pub fn read_with(
         &mut self,
         words: &Words,
-        day: Option<(i64, i64, i64)>,
+        runs: &[(usize, WrittenOn)],
         text: &str,
     ) -> Result<Reading, Error> {
         self.set_lexicon(&words.lexicon)?;
         let names = |n: &[String]| make_list(n.iter().cloned().map(Term::Atom).collect());
         let words = call("words", vec![names(&words.rules), names(&words.boxes)]);
-        let day = day.map_or(Term::Atom("today".into()), |(y, m, d)| {
-            call("date", vec![Term::Int(y), Term::Int(m), Term::Int(d)])
-        });
+        let run = |(start, when): &(usize, WrittenOn)| {
+            call("-", vec![Term::Int(*start as i64), when.term()])
+        };
+        let days = call("days", vec![make_list(runs.iter().map(run).collect())]);
         let goal = call(
             "ace_read_text",
-            vec![Term::Str(text.into()), words, day, Term::Var(0)],
+            vec![Term::Str(text.into()), words, days, Term::Var(0)],
         );
         reading_of(&self.only_answer(&goal)?)
     }

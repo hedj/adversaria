@@ -42,11 +42,15 @@ test-spikes:
 	swipl -q -g main -t halt tests/spikes/incremental_tabling.pl
 
 # The Prolog end of the query protocol, and the parser of controlled
-# English (it needs APE: the Nix shell sets APE_HOME).
+# English (it needs APE: the Nix shell sets APE_HOME). The reader's tests
+# run again 14 hours east of UTC, where a seal's local day is not its day
+# in UTC: on a computer in UTC the two agree, and a seal read on the wrong
+# one would pass.
 test-prolog:
 	swipl -g run_tests -t halt prolog/tests/test_protocol.pl
 	swipl -g run_tests -t halt prolog/tests/test_ace.pl
 	swipl -g run_tests -t halt prolog/tests/test_ace_read.pl
+	TZ=KIR-14 swipl -g run_tests -t halt prolog/tests/test_ace_read.pl
 	swipl prolog/tests/test_server.pl < /dev/null
 
 # Optional: s(CASP) is not needed before stage B. Pass the path to a

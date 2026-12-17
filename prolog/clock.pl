@@ -11,7 +11,8 @@ as a chain of subtractions and the reader reads as the minute date(2026,
 keeps that word: "from 9AM on 2026-12-15" is "from 2026-12-15-9-0". In
 "from 9AM until 5PM on 2026-12-15", and in "on 2026-12-15 from 9AM until
 5PM", both clock times are of that day. A clock time with no day is of
-the day the text is read on, if it is read on one. APE is unchanged.
+the day its words were written, if the text is read with its days.
+APE is unchanged.
 
 A clock time is an hour with AM or PM (12PM, 12 PM, 12:30PM), or an hour
 and its minutes on the 24-hour clock (14:30, 14:30:15). 12AM is the
@@ -23,38 +24,59 @@ first hour of the day, and 12PM is noon.
 :- use_module(library(lists)).
 :- use_module(calendar, [iso_text/2]).
 
-%!  clocked_text(+Text:string, +Day, -Clocked:string) is det.
+%!  clocked_text(+Text:string, +Days, -Clocked:string) is det.
 %   Text with each clock time respelled as one time with its day: the
-%   day written beside it, or else Day, date(Y, M, D); with Day none, a
-%   clock time with no day is left as it is.
-clocked_text(Text, Day, Clocked) :-
+%   day written beside it, or else the day its own characters were
+%   written, the latest of their Days, one day for each character of
+%   Text; with Days none, a clock time with no day is left as it is.
+clocked_text(Text, Days, Clocked) :-
     string_codes(Text, Cs),
-    clocked(Cs, Day, 0' , Out),
+    clocked(Cs, Days, 0' , Out),
     string_codes(Clocked, Out).
 
-%   The codes Cs as clocked on Day, given the code before them.
+%   The codes Cs as clocked, the days of their characters Days, given the
+%   code before them.
 clocked([], _, _, []).
-clocked([0'"|Cs], Day, _, Out) :- !,
+clocked([0'"|Cs], Days, _, Out) :- !,
     (   append(In, [0'"|Rest], Cs)
     ->  append([0'"|In], [0'"], String)
     ;   String = [0'"|Cs], Rest = []
     ),
-    clocked(Rest, Day, 0'", Out0),
+    length(String, N),
+    split_days(Days, N, _, RestDays),
+    clocked(Rest, RestDays, 0'", Out0),
     append(String, Out0, Out).
-clocked([C|Cs], Day, Before, Out) :-
+clocked([C|Cs], Days, Before, Out) :-
     (   \+ word_code(Before),
-        phrase(timed(Day, Phrase), [C|Cs], Rest)
+        phrase(timed(Timed), [C|Cs], Rest),
+        length([C|Cs], N0), length(Rest, N1), N is N0 - N1,
+        split_days(Days, N, Own, RestDays),
+        timed_codes(Timed, Own, Phrase)
     ->  last(Phrase, Last),
-        clocked(Rest, Day, Last, Out0),
+        clocked(Rest, RestDays, Last, Out0),
         append(Phrase, Out0, Out)
-    ;   Out = [C|Out0],
-        clocked(Cs, Day, C, Out0)
+    ;   split_days(Days, 1, _, RestDays),
+        Out = [C|Out0],
+        clocked(Cs, RestDays, C, Out0)
     ).
 
-%   A clock time, or two that bound a span, as times of their day.
-timed(_, Out) --> one_clock(Out), !.
-timed(_, Out) --> two_clocks(Out), !.
-timed(Day, Out) --> bare_clock(Day, Out).
+%   The days of the first N characters, and of the rest.
+split_days(none, _, none, none) :- !.
+split_days(Days, N, Own, Rest) :- length(Own, N), append(Own, Rest, Days).
+
+%   A clock time, or two that bound a span, as times of their day: the
+%   one written, or for a clock time with no day, the latest day of its
+%   own characters.
+timed(joined(Out)) --> one_clock(Out), !.
+timed(joined(Out)) --> two_clocks(Out), !.
+timed(bare(Word, Fields)) --> clock_phrase(Word, Fields), ended.
+
+timed_codes(joined(Codes), _, Codes).
+timed_codes(bare(Word, Fields), Days, Codes) :-
+    Days \== none,
+    max_member(Day, Days),
+    iso_text(Day, Text),
+    joined(Word, Text, Fields, Codes).
 
 %   A clock time and its day, in either order, as one time after its
 %   word.
@@ -89,12 +111,6 @@ day_then_clocks(Day, Stop, Start, End) -->
 
 stop_word(until) --> "until".
 stop_word(before) --> "before".
-
-%   A clock time with no day, as a time of Day; none, with no Day, as
-%   iso_text/2 writes no day for none.
-bare_clock(Day, Out) -->
-    clock_phrase(Word, Fields), ended,
-    { iso_text(Day, Text), joined(Word, Text, Fields, Out) }.
 
 joined(Word, Day, Fields, Out) :-
     atomic_list_concat(Fields, '-', Clock),
