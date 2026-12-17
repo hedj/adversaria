@@ -896,40 +896,70 @@ a dim line says where APE stopped (`prose: not ACE, it
 stops at …`). A text is read whole or not at all: ACE the notebook cannot
 state says `not read:` and why.
 
-**A fact can have a time.** End the sentence with a month, a year or a
-day: `The lead of Well-3 is 18 in March.`, `… in 2024.`, `… on
-2024-03-15.` It is read as the fact and its time beside it,
-`holds_at(lead(well_3, 18), march)`, so everything that reads the fact
+**A fact can have a time.** End the sentence with one: a year, `The
+lead of Well-3 is 18 in 2024.`; a month of a year, `… in 2024-03.`; a
+day, `… on 2024-03-15.`; or a clock time on a day, `… at 2PM on
+2024-03-15.`, which may also be written `at 2:30 PM`, `at 14:30` or `at
+14:30:15`. A time is all of what it names and no more: `on 2024-03-15`
+is the whole day, `at 2PM on 2024-03-15` the minute from 14:00 to
+14:01, and `at 14:30:15` one second. 12AM is the first minute of a day,
+and 12PM is noon. The fact is read with its time beside it,
+`holds_at(lead(well_3, 18), 2024)`, so everything that reads the fact
 still does. A source's claim takes its time with it: `Council says that
-the lead of Well-3 is 9 in 2023.` A rule that a thing has one value,
-such as `Nothing has more than 1 lead.`, then holds at each time: a
-reading of 2023 and one of 2024 are a change, not a conflict. Two
-readings conflict when their times may coincide: the same year, a year
-and a month (March of which year?), or a reading with no time at all.
-A reading takes its times from its own source: a reading you wrote with
-no time holds at every time, whatever year the council gives it.
+the lead of Well-3 is 9 in 2023.`
 
-A sentence in the simple past is read as the present at a past time:
-`The lead of Well-3 was 18.` is `lead(well_3, 18)` with
-`holds_at(lead(well_3, 18), past)`, and `Nemo swam.` is `swim(nemo)` at
-`past`; with a time of its own, `… was 18 in March.`, it takes that
-time. A past time may coincide with any other. A negation in the past
-is read only with a time of its own: `Lab-1 did not test Well-3 in
-2024.` is read, and `Lab-1 did not test Well-3.` is not, since it is
-about one test, and the memex says that it names no date. So is a rule
-in the past. A passive (`was tested by`) is not read, nor are the future
-and the perfect.
+A state can start or stop: `from 2024`, `until 2025`, `from 2024 until
+2025` (all of 2024), `before 2025`, `after 2024-03-15`, or `from 9AM
+until 5PM on 2024-03-15`. `To` and `since` are not read. Nothing
+persists: a reading holds at the time it states and at no other.
 
-Questions may ask of time: `What was the lead of Well-3 in 2024?`
-(`→ 18`), `When is the lead of Well-3 12?` (`→ 2025`, the time), and
-`What is the latest lead of Well-3?` (`→ 12`, the reading no later one
-follows). A question in the past with no time, `What was the lead of
-Well-3?`, asks of every reading with a time. Years and days are put in
-order; a month with no year is not, so readings of March and of June
-are each the latest. Other phrases
-after `in` (`in Kestrel-Vale`) are not read; nor are "in March 2024" or
-a time at the start of a sentence, which are not ACE (docs/design.md,
-§ Time).
+Some words take their day from the day they were written. `now` and
+`today` are that day; `on Tuesday` is the latest Tuesday on or before
+it; `in March` is the latest March that starts on or before it; and a
+clock time with no day, `at 12PM`, is on that day. The day is the date
+of the seal of the entry that wrote the words, in the computer's local
+time, or today for words not yet sealed. So a note keeps its days when
+it is read again, and in a note edited later, each of these words takes
+the day it was written. Weekdays and months take a capital. `At noon`,
+`in March 2024`, a time at the start of a sentence (`Now the lead …`),
+and a clock time set apart from its day by a comma are not ACE
+(docs/design.md, § Granules of time).
+
+A rule that a thing has one value, such as `Nothing has more than 1
+lead.`, then holds at each time: a reading of 2023 and one of 2024 are
+a change, not a conflict. Two readings conflict when their times
+overlap: the same year, a day and its year, a span and a time within
+it, or a reading with no time at all, which holds at every time. A
+reading takes its times from its own source: a reading you wrote with no
+time holds at every time, whatever year the council gives it.
+
+A sentence in the simple past holds before the day its words were
+written: `The lead of Well-3 was 18.`, written on 2026-12-17, is
+`lead(well_3, 18)` with `holds_at(lead(well_3, 18), span(open,
+date(2026, 12, 17)))`. With a time of its own, `… was 18 in March.`, it
+takes that time. A passive (`was tested by`) is not read, nor are the
+future and the perfect.
+
+A negation is a constraint. `The lead of Well-3 is not 18.` is `false
+:- lead(well_3, 18)`, which any reading of 18 breaks, and `… is not 18
+in 2024.` is broken only by a reading within 2024, such as one on
+2024-03-15. A negation in the past is read only with a time of its own:
+`The lead of Well-3 was not 18 in 2024.` and `Lab-1 did not test Well-3
+in 2024.` are read. `The lead of Well-3 was not 18.` is not, since it
+is about one reading, and the memex says `not read: it is in the past
+and names no date; say when, as in "in 2024" or "on 2024-03-15"`. So is
+a rule in the past.
+
+Questions may ask of time: `What was the lead of Well-3 in 2024?` (`→
+18`, from a reading of 2024, of a day in it, of a span over it, or with
+no time), `What is the lead of Well-3 now?`, `When is the lead of
+Well-3 12?` (`→ 2025`, the time), and `What is the latest lead of
+Well-3?` (`→ 12`, the reading no later one follows). A question in the
+past with no time, `What was the lead of Well-3?`, asks of every reading
+with a time. Times are put in order, spans too. A month with no year,
+which a reading kept from before 17 December 2026 may hold, is not, so
+readings of March and of June are each the latest. Other phrases after
+`in` (`in Kestrel-Vale`) are not read (docs/design.md, § Time).
 
 A rule holds at each time. `If the repair is X and the survey is Y then
 the cost is X + Y.` gives a cost only at a time the repair and the
@@ -937,13 +967,19 @@ survey share. A repair of 2024 and a survey of 2024 give a cost of 1600
 in 2024, so `What is the cost in 2024?` answers `→ 1600`. With the
 survey in 2025 there is no cost: `→ none`. A fact with no time holds at
 every time, and a day lies within its year and its month, so a repair
-of 2024 and a survey on 2024-03-15 give the cost on 2024-03-15. A
-constraint, a question and a chart read their facts in the same way:
-`The cost is not greater than the fund.` compares a cost
-and a fund of one time. To compare two times, name the times
-themselves, in Prolog: `holds_at(lead(well_3, A), 2024),
-holds_at(lead(well_3, B), 2025)`. A negation reads its goal at any time
-(docs/design.md, § Rules over time).
+of 2024 and a survey on 2024-03-15 give the cost on 2024-03-15. A time
+in a condition is the time the rule holds at: `If the lead of a well is
+greater than 15 in 2024 then the well is unsafe.` makes a well unsafe
+in 2024, or on the day in 2024 that a reading names. A rule whose
+conditions name times that are apart is not read, as it could conclude
+nothing. A constraint, a question and a chart read their facts in the
+same way: `The cost is not greater than the fund.` compares a cost and a
+fund of one time. To compare two times, name the times themselves, in
+Prolog: `holds_at(lead(well_3, A), 2024), holds_at(lead(well_3, B),
+2025)`. In Prolog, a negation reads its goal at the times of the goals
+before it, and at every time when it comes first: `tested(W),
+during(2024), \+ unsafe(W)` asks of 2024 alone (docs/design.md,
+§ Rules over time, § More of time).
 
 **Claude can rewrite a note that does not read.** With the cursor on an
 item you wrote whose text did not read, run `check english`. The memex
