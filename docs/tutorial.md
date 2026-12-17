@@ -149,14 +149,17 @@ sentence leaves out the unit; you know that 18 is parts per billion.
 `in 2024` gives the reading its time: a reading of lead is true of a
 time, not for ever, and the notebook keeps the year beside it.
 
-The note stays in the usual colour. It is not ACE (ACE has only the
-present tense), so it stays prose, and a dim line at the cursor says
-where the reading stopped:
+The note stays in the usual colour. It is not ACE, so it stays prose,
+and a dim line at the cursor says where the parser stopped:
 
     prose: not ACE, it stops at The lab <> found 18 parts per billion in Well 3 in March 2024.
 
-Nothing is wrong: most of a notebook is prose. Only short, plain
-sentences such as the first become facts.
+The parser reads the note as you wrote it, and ACE itself has only the
+present tense. The notebook reads a plain sentence in the past (16.
+Time, below), but not this one: ACE has no units such as parts per
+billion, and writes a month of a year as 2024-03. Nothing is wrong:
+most of a notebook is prose. Only short, plain sentences such as the
+first become facts.
 
 Press Up to put the cursor on the fact. The right pane is the
 inspector: it shows what is known about the item the cursor is on, and
@@ -638,8 +641,12 @@ Now a later reading. Leap to `the lab found 18`, press Enter, and type
 
 `The lead of Well-3 is 12 in 2025.`
 
-It turns cyan, and nothing disagrees: 2024 and 2025 are apart. Press
-Enter and type a sentence with a blank, `{D}`, and, between backticks,
+It turns cyan, and nothing disagrees: 2024 and 2025 are apart. A time
+may be a year, a month (`in 2025-03`), a day (`on 2025-03-15`) or a
+minute (`at 2PM on 2025-03-15`), and each is all of its time: `on
+2025-03-15` is the whole day. `now`, `today`, `on Tuesday`, `in March`
+and `at 2PM` are read on the day you wrote them (docs/guide.md, § 3.1).
+Press Enter and type a sentence with a blank, `{D}`, and, between backticks,
 the Prolog that fills it (all one item):
 
 `` The lead of Well-3 fell by {D} from 2024 to 2025. `holds_at(lead(well_3, A), 2024), holds_at(lead(well_3, B), 2025), D is A - B` ``
