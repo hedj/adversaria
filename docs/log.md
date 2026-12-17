@@ -2475,6 +2475,126 @@ Asked for next, all five of the time features not built: the time of a
 claim's saying, when a state stops holding, "now", a rule whose
 condition has a time phrase, and a negation at a time.
 
+### More of time (4 December 2026)
+
+The author asked for the five time features that § Time left unbuilt.
+They are designed in docs/design.md § More of time, and four are built.
+
+- 3a5c39e: the design, with the author's choices: explicit spans, not
+  the Event Calculus's inertia; a time in a condition sets the
+  conclusion's time; "now" is the day of writing, kept in the journal.
+- ad593aa: spans. "From", "until", "after" and "before" read as
+  span(From, Until), either end open.
+- f97e6a5: a time phrase in a rule, a constraint or a question reads as
+  during(T), and a negation in a body is read at the times of the goals
+  before it. One departure from the author's decision: a rule whose
+  conditions are at times apart is not read, where the decision was
+  that it concludes nothing. The design asks the author to confirm or
+  reverse it. No answer is recorded yet.
+- 244ac8f: the measure reads every Prolog file in prolog/, so a new
+  module is counted.
+- fe2eef6: "now" and "today" read as the day the text is read. The
+  author had decided on the day it is written; docs/design.md
+  § Granules of time records the difference, and 0fd0e08 removes it. A fault was found on
+  the way and fixed: mapsubterms/3 copies a term unchanged where its
+  goal fails, so with a bound result the past could not visibly go
+  wrong in a test.
+
+A correction: 244ac8f's message says that neither new unit is over 4.
+That holds for the count of referents. In the held measure,
+prolog_files holds 5 to 6 at a statement, and the count of functions
+that hold more than 4 rose from 1434 to 1435 (measured; first corrected
+in fe2eef6's message).
+
+Not built: when a claim was said (step 5), which waits for the author's
+go-ahead.
+
+### Plain negation (5 December 2026)
+
+The author found "It is true that / It is false that" highly unnatural.
+
+- 60378a7: "The lead of Well-3 is not 18." reads as "It is false that
+  the lead of Well-3 is 18." does, a constraint.
+- 03902d6: a fault found while building 60378a7, and fixed. APE names a
+  compared thing after the comparison, so "It is false that the lead of
+  Well-3 is greater than the lead of Well-4." gave a body on which the
+  server raised an instantiation error. Each comparison now follows the
+  goals that give its values.
+- 1148f84: "did not V" reads as "does not V" in the past.
+- f743af8: the tutorial, the guide and Claude's grammar write negation
+  plainly.
+- 119d953: a fault found while checking the author's decision on "was
+  not", and fixed. Every verb of a respelled lemma in a sentence was
+  read as past, so "The lead of Well-3 was 18 and the lead of Well-4 is
+  12." put the second lead in the past too. Only the verb respelled is
+  now marked, by its sentence and token.
+- 0bf8ac4: as the author decided, a negation in the past with no date
+  is refused, and the memex says `not read: it is in the past and names
+  no date; say when, as in "in 2024" or "on 2024-03-15"`.
+
+A journal keeps each reading as it was read, so a constraint or a fact
+read with either fault keeps it until its text is read again (inferred
+from how the journal keeps readings; no such journal was examined).
+
+A correction: 60378a7's message says "Two readings to note" and lists
+one. The other, "The lead of Well-3 was not 18." with no time not read,
+is under "Not read" (first corrected in 03902d6's message).
+
+### Granules of time (17 December 2026)
+
+The author's rule: "All measurements have a span. The span is the
+length of time that keeps the description of the time constant at the
+level given." The author decided that a weekday is the latest on or
+before the day; a month is the latest that starts on or before it; and
+a clock time with no day is "the day on which the words were written".
+
+- 96f8194: the design, docs/design.md § Granules of time. It applies
+  the author's last decision to every word that needs a day.
+- 8e063bf: every time is a run of seconds. Clock times on a day read as
+  their minute or second, and a month of a year as date(Y, M).
+- e994dc4: weekdays, months and clock times with no day, then on the
+  day of reading. A fault found and fixed: the not-ACE message echoed
+  the respelled text ("in 2026 - 3 2024"), as "now" had since
+  4 December. The text is now read again as written for its messages:
+  18 ms against 9 ms (measured, the mean of five runs).
+- 0fd0e08: each time word takes the day its own words were written:
+  the local date of the seal of the entry that wrote them, or today
+  before it is sealed. The memex now reads the seals. The author
+  narrowed tests/memex_holds_no_key.sh to what the plan asks: only
+  crates/memex/src/seals.rs names the seals file, and it writes no
+  file. make test-prolog runs the reader's tests again at UTC+14, where
+  a seal's local day and its UTC day differ.
+- 2f939bf, e8436a3, ada737b: the guide, the tutorial, and Claude's
+  grammar. A new test reads each form the grammar gives Claude.
+
+Faults found, not fixed:
+- The hint for a text that is not ACE gives APE's message on the text
+  as written. So it may point at a past tense the notebook reads: the
+  tutorial's note shows "it stops at The lab <> found", but with the
+  past respelled the parser stops at "per" (measured).
+- Claude's rewrite is read today, and once adopted it is written today.
+  A rewrite of an older note that keeps "on Tuesday" moves it to this
+  week's Tuesday.
+- The test helper Room::put_cursor drops an edit not yet flushed. A
+  move by key keeps it (measured); a move by mouse was not checked.
+- make interactivity reads a § reference up to punctuation, line by
+  line. So "§ More of time built it as the day …" counts as a second
+  section, and "§ Reading", split across two lines in the guide, under
+  a wrong name.
+- 2024-02-30 is read, and covers 1 March (measured in step 2), as it
+  was before this work.
+
+Corrections:
+- The design's step 3 note says that a clock time set apart from its
+  day ("on 2026-12-15, at 12PM") is read on the day of writing. It is
+  not ACE, and is not read at all (measured in 2f939bf).
+- ada737b's message says make test exits 0. That run came before the
+  new test's loop was simplified. make test was run again at ada737b
+  and exits 0 (checked).
+
+Open for the author: f97e6a5's departure; the rewrite of an older note;
+the hint that points at the past; and when a claim was said.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
