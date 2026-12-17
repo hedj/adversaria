@@ -7,6 +7,11 @@ each past form APE stops at is given the present forms of its verb, the
 singular first, and kept if APE then reads further. The reader then gives
 each fact a respelled verb states the time past. APE is unchanged.
 
+The same loop takes out a time phrase between a verb of saying and
+"that" (said.pl), where APE also stops, as one text may need both: in
+"Council said in 2023 that the lead of Well-3 was 18." APE stops at
+"said", then at "2023", then at "was".
+
 A past form is a verb's in one of three ways: an irregular past below
 (the common English irregular verbs, recalled; the tests check that each
 is a verb of the lexicon); a past participle of the lexicon (tv_pp/2),
@@ -15,39 +20,55 @@ ones ("found", "made", "said"); or a regular past (-ed, -d, -ied, or a
 doubled consonant and -ed) of a verb of the lexicon.
 */
 
-:- module(past, [respelled_past/4, present_forms/3]).
+:- module(past, [respelled/4, present_forms/3]).
 
 :- use_module(ace, [ace_drs/4]).
+:- use_module(said, [said_time/7]).
 :- use_module(ape(lexicon/lexicon_interface),
               [iv_finsg/2, iv_infpl/2, tv_finsg/2, tv_infpl/2, tv_pp/2,
                dv_finsg/3, dv_infpl/3]).
 :- use_module(library(lists)).
 :- use_module(library(apply)).
 
-%!  respelled_past(+Text:string, +Messages, -Respelled:string, -Marks:list) is semidet.
-%   Text, not ACE, with Messages APE gave for it, with its past forms
-%   respelled as the present until APE reads it; Marks the verbs
-%   respelled, each Sentence/Token-Lemma, the token as APE numbers it in
-%   its sentence, which the DRS gives each condition. Fails if APE still
-%   does not read it, or no past form was respelled. Each text tried is
-%   parsed once.
-respelled_past(Text, Messages, Respelled, Marks) :-
+%!  respelled(+Text:string, +Messages, -Respelled:string, -Marks:list) is semidet.
+%   Text, not ACE, with Messages APE gave for it, respelled where APE
+%   stops until APE reads it; Marks the verbs respelled, each
+%   Sentence/Token-Lemma for a past form and Sentence/Token-said(E,
+%   Times) for a verb of saying whose time phrase was taken out, the
+%   token as APE numbers it in its sentence, which the DRS gives each
+%   condition. Fails if APE still does not read it, or nothing was
+%   respelled. Each text tried is parsed once.
+respelled(Text, Messages, Respelled, Marks) :-
     stopped(Messages, State),
     respell(Text, State, 10, [], Respelled, Marks),
     Marks \== [].
 
 respell(Text, read, _, Marks, Text, Marks) :- !.
-respell(Text, stopped(S-T, Word), N, Marks0, Respelled, Marks) :-
+respell(Text, stopped(S-T, Word, Echo), N, Marks0, Respelled, Marks) :-
     N > 0,
-    present_forms(Word, Lemma, Forms),
-    member(Form, Forms),
-    respelled_word(Text, S, Word, Form, Next),
+    respelled_at(Text, S-T, Word, Echo, Next, Mark, Passed),
     state(Next, State),
-    further(State, S-T),
-    marked_verb(Word, Lemma, Text, S-T, Mark),
+    further(State, Passed),
     !,
     N1 is N - 1,
     respell(Next, State, N1, [Mark|Marks0], Respelled, Marks).
+
+%   The text respelled where APE stops, the mark, and the place APE must
+%   then read past: a past form as each present form of its verb, read
+%   past the form; or the time phrase of a verb of saying before the
+%   stop taken out, which marks that verb, read past its "that", as the
+%   tokens after the phrase are then numbered lower.
+respelled_at(Text, S-T, Word, _, Next, Mark, S-T) :-
+    present_forms(Word, Lemma, Forms),
+    member(Form, Forms),
+    respelled_word(Text, S, Word, Form, Next),
+    marked_verb(Word, Lemma, Text, S-T, Mark).
+respelled_at(Text, S-T, _, Echo, Next, S/V-said(E, Times), S-That) :-
+    sentences(Text, Sentences),
+    nth1(S, Sentences, Sentence),
+    said_time(Sentence, Echo, T, Cut, V, E, Times),
+    That is V + 1,
+    sentence_replaced(Sentences, S, Cut, Next).
 
 %   The verb a respelled past form at token T marks: its own, or, for
 %   "did", the verb after "did not", two tokens on: "did not swim" is
@@ -65,23 +86,26 @@ marked_verb(_, Verb, _, S-T, S/T-Verb).
 
 infinitive(I, L) :- ( iv_infpl(I, L) ; tv_infpl(I, L) ; dv_infpl(I, L, _) ), !.
 
-%   What APE makes of a text: read, or stopped(Sentence-Token, Word) at
-%   the word where it stops.
+%   What APE makes of a text: read, or stopped(Sentence-Token, Word,
+%   Echo) at the word where it stops, Echo the sentence's tokens as APE
+%   echoes them.
 state(Text, State) :-
     ace_drs(Text, P, _, Ms),
     (   nonvar(P) -> State = read ; stopped(Ms, State) ).
 
-stopped(Ms, stopped(S-T, Word)) :-
+stopped(Ms, stopped(S-T, Word, Echo)) :-
     memberchk(message(error, sentence, S, T, Value, _), Ms),
     sub_string(Value, B, _, _, "<> "),
     B1 is B + 3,
     sub_string(Value, B1, _, 0, After),
     split_string(After, " ", ".?!,", [Word0|_]),
-    atom_string(Word, Word0).
+    atom_string(Word, Word0),
+    split_string(Value, " ", "", Tokens),
+    exclude(==("<>"), Tokens, Echo).
 
 %   APE reads the text, or stops later in it than at S0-T0.
 further(read, _).
-further(stopped(S-T, _), S0-T0) :- ( S > S0 ; S =:= S0, T > T0 ), !.
+further(stopped(S-T, _, _), S0-T0) :- ( S > S0 ; S =:= S0, T > T0 ), !.
 
 %   The text with the first whole word Word of its Sth sentence respelled.
 respelled_word(Text, S, Word, Form, Respelled) :-
@@ -96,10 +120,14 @@ respelled_word(Text, S, Word, Form, Respelled) :-
     string_concat(F, Rest, New),
     append(Before, [New|After], NewTokens),
     atomic_list_concat(NewTokens, ' ', NewSentence),
+    sentence_replaced(Sentences, S, NewSentence, Respelled).
+
+%   The text of Sentences with the Sth replaced by New.
+sentence_replaced(Sentences, S, New, Text) :-
     nth1(S, Sentences, _, Others),
-    nth1(S, NewList, NewSentence, Others),
-    atomic_list_concat(NewList, '', A),
-    atom_string(A, Respelled).
+    nth1(S, List, New, Others),
+    atomic_list_concat(List, '', A),
+    atom_string(A, Text).
 
 %   A token that is Word, with what follows it (a full stop, a comma).
 token_word(Token, Word, Rest) :-

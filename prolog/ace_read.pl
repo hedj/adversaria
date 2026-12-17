@@ -22,6 +22,7 @@ from one mapping:
 | Every fish is an animal. | rule(animal(X), fish(X)) |
 | Buran-flight follows Energia-launch. | fact(follow(buran_flight, energia_launch)) |
 | Talk-notes says that S. | claim("Talk-notes", F) for each fact F of S |
+| Talk-notes says in 2023 that S. | the same, each F with no time of its own claimed at 2023, and fact(said_at("Talk-notes", F, 2023)) |
 | If C then the rest is X - Y. | rule(rest(R), (C, R is X - Y)) |
 | If C then X + Y =< Z. | constraint((C, \+ X + Y =< Z)) |
 | If C then it is false that S. | constraint((C, S)) |
@@ -47,7 +48,8 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 
 :- use_module(ace, [ace_drs/4]).
 :- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, times_apart/2]).
-:- use_module(past, [respelled_past/4]).
+:- use_module(past, [respelled/4]).
+:- use_module(said, [saying_verb/1]).
 :- use_module(now, [dated_text/4, text_days/3]).
 :- use_module(clock, [clocked_text/3]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
@@ -141,7 +143,9 @@ before_day(Day, G, holds_at(F, span(open, Day))) :-
 %   animal?" does, as each thing asked of must be one. A statement is
 %   not tried again: "Nemo and Dory are an animal" would say they are one
 %   animal together. A text in the simple past is tried as the present,
-%   each verb respelled marked past (past.pl, docs/design.md § Time).
+%   each verb respelled marked past (past.pl, docs/design.md § Time), and
+%   a time of saying APE stops at is taken out and given to its verb
+%   (said.pl).
 parsed(Text, Paraphrase, Drs, Messages) :-
     ace_drs(Text, P0, D0, M0),
     (   var(P0),
@@ -150,10 +154,10 @@ parsed(Text, Paraphrase, Drs, Messages) :-
         nonvar(P1)
     ->  Paraphrase = P1, Drs = D1, Messages = M1
     ;   var(P0),
-        respelled_past(Text, M0, Present, Marks),
+        respelled(Text, M0, Present, Marks),
         ace_drs(Present, P1, D1, M1),
         nonvar(P1),
-        marked_past(D1, Marks, Marked)
+        marked(D1, Marks, Marked)
     ->  Paraphrase = P1, Drs = Marked, Messages = M1
     ;   Paraphrase = P0, Drs = D0, Messages = M0
     ).
@@ -162,15 +166,17 @@ parsed(Text, Paraphrase, Drs, Messages) :-
 %   past, Sentence/Token-Lemma, unless the verb has a time phrase of its
 %   own; at any depth, so that a past where the reader reads no time (a
 %   rule, a question) leaves the text unread. A verb that says what a
-%   source says has no mark: the time of the saying is not stated
-%   (§ Time). Fails if a respelled verb is found nowhere, which would read
-%   the past as the present.
-marked_past(Drs, Marks, Marked) :-
+%   source says has no past: the past of the saying is not the time it
+%   states (§ Time). After a verb of saying whose time phrase was taken
+%   out, Sentence/Token-said(E, Times), the phrase's conditions on it.
+%   Fails if a marked verb is found nowhere, which would read the past
+%   as the present, or a claim with no time of saying.
+marked(Drs, Marks, Marked) :-
     exclude(saying, Marks, Kept),
     mark_drs(Drs, Kept, Marked, [], Used),
     forall(member(M, Kept), memberchk(M, Used)).
 
-saying(_-Verb) :- memberchk(Verb, [say, claim, state, believe, report]).
+saying(_-Verb) :- saying_verb(Verb).
 
 mark_drs(drs(Refs, Conds0), Marks, drs(Refs, Conds), Used0, Used) :-
     flatten(Conds0, Flat),
@@ -188,12 +194,21 @@ mark_condition(Marks, Flat, C0, Parts, Used0, Used) :-
         ->  Parts = [C]
         ;   Parts = [C, past(E)-S/0]
         )
+    ;   said_verb(C0, Marks, Times, Mark)
+    ->  Used = [Mark|Used1],
+        Parts = [C|Times]
     ;   Parts = [C], Used = Used1
     ).
 
 respelled_verb(P-S/T, Marks, E, S, S/T-Verb) :-
     functor(P, predicate, _), arg(1, P, E), arg(2, P, Verb),
     memberchk(S/T-Verb, Marks).
+
+said_verb(P-S/T, Marks, Times, S/T-said(E0, Times0)) :-
+    functor(P, predicate, _), arg(1, P, E),
+    memberchk(S/T-said(E0, Times0), Marks),
+    copy_term(E0-Times0, E-Copied),
+    maplist([C, C-S/T]>>true, Copied, Times).
 
 marked_parts(L:D, Marks, L:M, U0, U) :- !, mark_drs(D, Marks, M, U0, U).
 marked_parts(A => B, Marks, MA => MB, U0, U) :- !,
@@ -316,6 +331,8 @@ ruled_goals(G, Names, RG) :-
     ->  RG = (\+ RA), ruled_goals(A, Names, RA)
     ;   G = holds_at(F, T)
     ->  RG = holds_at(RF, T), ruled_goals(F, Names, RF)
+    ;   G = said_at(S, F, T)
+    ->  RG = said_at(S, RF, T), ruled_goals(F, Names, RF)
     ;   G = during(_)
     ->  RG = G
     ;   G = box(N, R), atom(N), Names = names(Rules, _), memberchk(N, Rules)
@@ -550,7 +567,7 @@ more_than_one(Inner, N, A) :-
 %   their goals, each ground, and each claim a sub-DRS's facts.
 simple_statements(Conds, Statements) :-
     partition(claim_condition(Conds), Conds, Claims, Rest),
-    exclude(claimed_drs(Claims), Rest, Own),
+    exclude(claimed(Claims), Rest, Own),
     timed_goals(Own, Goals),
     maplist(fact_statement, Goals, Facts),
     maplist(claim_statements(Conds), Claims, Said),
@@ -561,19 +578,51 @@ fact_statement(G, fact(G)) :- ground(G).
 %   A condition that says a source states something: say, claim, state,
 %   believe or report, with a sub-DRS as its object.
 claim_condition(Conds, predicate(_, Verb, named(_), Label)) :-
-    memberchk(Verb, [say, claim, state, believe, report]),
+    saying_verb(Verb),
     member(L:_, Conds), L == Label, !.
 
-claimed_drs(Claims, L:_) :-
+%   A condition of a claim: what it says, or when it was said.
+claimed(Claims, L:_) :-
     member(predicate(_, _, _, Label), Claims), Label == L, !.
+claimed(Claims, C) :-
+    time_condition(C, E, _),
+    member(predicate(E0, _, _, _), Claims), E0 == E, !.
 
-claim_statements(Conds, predicate(_, _, named(Source), Label), Claims) :-
+claim_statements(Conds, predicate(E, _, named(Source), Label), Claims) :-
     member(L:drs(_, Said), Conds), L == Label, !,
     atom_string(Source, Text),
     simple_statements(Said, Facts),
-    maplist(claim_of(Text), Facts, Claims).
+    convlist(time_of(E), Conds, Times),
+    said_at(Times, Text, Facts, Claims).
+
+time_of(E, C, T) :- time_condition(C, E0, T), E0 == E.
+
+%   A claim's statements: with no time of saying, each fact claimed; said
+%   at a time, each fact with no time of its own claimed at that time too,
+%   a fact in the past claimed before it, and the user's fact that the
+%   source said each at that time (docs/design.md § More of time).
+said_at([], Source, Facts, Claims) :- maplist(claim_of(Source), Facts, Claims).
+said_at([Time], Source, Facts, Statements) :-
+    maplist([fact(G), G]>>true, Facts, Goals),
+    maplist(said_goal(Source, Time, Goals), Goals, Parts),
+    append(Parts, Statements).
 
 claim_of(Source, fact(F), claim(Source, F)).
+
+said_goal(Source, Time, _, holds_at(F, T0), [claim(Source, holds_at(F, T))]) :- !,
+    (   T0 == past -> before_saying(Time, T) ; T = T0 ).
+said_goal(Source, Time, Goals, G, Said) :-
+    (   member(holds_at(F, _), Goals), F == G
+    ->  Own = []
+    ;   Own = [claim(Source, holds_at(G, Time))]
+    ),
+    append([[claim(Source, G)], Own, [fact(said_at(Source, G, Time))]], Said).
+
+%   The time before a saying: up to its start, or, if it has none, its
+%   end. A month of no year has no time before it.
+before_saying(span(open, Until), span(open, Until)) :- !.
+before_saying(span(From, _), span(open, From)) :- !.
+before_saying(T, span(open, T)) :- time_run(span(open, T), _, _).
 
 %   The goals of a list of conditions, every condition used. The goals
 %   are found while the referents are still variables, so an owner is

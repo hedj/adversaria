@@ -630,6 +630,45 @@ fn a_reading_has_the_times_of_its_own_source() {
 }
 
 #[test]
+fn a_claim_holds_at_the_time_it_was_said() {
+    // Catches "Council says in 2023 that ..." not read, as APE does not
+    // parse it; the claim not given the time of its saying, so that it
+    // holds at every time and meets the reading of 2024; a past in a
+    // claim read as before today, not before its saying; and the saying
+    // not kept as the user's fact (docs/design.md § More of time).
+    let mut apart = Room::new("said-apart");
+    apart.items(&[
+        "The lead of Well-3 is 18 in 2024.",
+        "Council says in 2023 that the lead of Well-3 is 9.",
+        "Lab-2 said in 2023 that the lead of Well-3 was 12.",
+        "Nothing has more than 1 lead.",
+    ]);
+    apart.app.idle();
+    apart.app.evaluate().unwrap();
+    let held = facts(&apart.app);
+    let said = r#"said_at("Council", lead(well_3, 9), 2023)"#;
+    assert!(held.iter().any(|f| f == said), "{held:?}");
+    assert!(
+        !on_screen(&apart, "disagreement"),
+        "{:#?}",
+        apart.lines_at(200, 30)
+    );
+    let mut same = Room::new("said-same");
+    same.items(&[
+        "The lead of Well-3 is 18 in 2024.",
+        "Council says in 2024 that the lead of Well-3 is 9.",
+        "Nothing has more than 1 lead.",
+    ]);
+    same.app.idle();
+    same.app.evaluate().unwrap();
+    assert!(
+        on_screen(&same, "1 disagreement between sources"),
+        "{:#?}",
+        same.lines_at(200, 30)
+    );
+}
+
+#[test]
 fn a_reading_holds_within_its_span() {
     // Catches "until" or "from" not read through the memex, or a span
     // compared as a point: 18 until 2025 and 12 from 2025 never hold at
