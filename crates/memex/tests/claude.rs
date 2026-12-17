@@ -82,9 +82,12 @@ fn a_rewrite_that_reads_is_offered_and_adopt_fix_takes_it_as_a_suggestion() {
     // Catches a candidate offered unread, the first that reads passed
     // over, the request without its key, version, model, schema or note,
     // the offer unrecorded, or the adoption not marked as a suggestion.
+    // Read on 17 December 2026, "in March" is March 2026 (docs/design.md
+    // § Granules of time).
     let rewrite = "The lead of Well-3 was 18 in March.";
     let (url, got) = stub("200 OK", answer(&["The lab finds lead.", rewrite]));
     let mut r = noted("claude-offer", &url, Some("test-key"));
+    r.app.reason.day = Some((2026, 12, 17));
     r.command("check english");
     r.app.wait_for_claude();
     let offered = format!("{MODEL} offers for 1: “{rewrite}” · adopt fix takes it");
@@ -120,7 +123,7 @@ fn a_rewrite_that_reads_is_offered_and_adopt_fix_takes_it_as_a_suggestion() {
     let facts = memex::store::facts(r.app.journal().entries(), r.app.notebook.tip).unwrap();
     let shown: Vec<String> = facts.iter().map(|(_, f)| memex::reason::show(f)).collect();
     assert!(
-        shown.contains(&"holds_at(lead(well_3, 18), march)".to_string()),
+        shown.contains(&"holds_at(lead(well_3, 18), date(2026, 3))".to_string()),
         "{shown:?}"
     );
 }

@@ -10,7 +10,7 @@ two times are apart.
 */
 
 :- module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2, times_apart/2,
-                     time_month/2]).
+                     time_month/2, iso_text/2]).
 
 %!  calendar_month(?Month:atom, ?Number:integer) is nondet.
 %   A month's name in lower case, and its number, January 1.
@@ -105,3 +105,8 @@ normal_time(span(From, Until), From) :-
     time_run(span(From, Until), S, E),
     !.
 normal_time(T, T).
+
+%!  iso_text(+T, -Text:string) is det.
+%   A day or a month of a year as ISO 8601 writes it: 2026-12-15, 2026-12.
+iso_text(date(Y, M, D), Text) :- !, format(string(Text), "~d-~|~`0t~d~2+-~|~`0t~d~2+", [Y, M, D]).
+iso_text(date(Y, M), Text) :- format(string(Text), "~d-~|~`0t~d~2+", [Y, M]).

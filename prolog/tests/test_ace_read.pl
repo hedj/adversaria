@@ -315,6 +315,94 @@ reads_on_the_day(Text, Statements) :-
     ace_lexicon([], _),
     ace_read(Text, words([], []), date(2026, 12, 4), read(_, Statements, _)).
 
+%   The statements a text reads as on Day, with no user lexicon.
+reads_on(Day, Text, Statements) :-
+    ace_lexicon([], _),
+    ace_read(Text, words([], []), Day, read(_, Statements, _)).
+
+test(a_weekday_is_the_latest_on_or_before_the_day) :-
+    % Catches a weekday not read on the day, read as the next one, as the
+    % one a week before when the day is that weekday, or across a month
+    % or a year wrongly; read where it is a name, in a string, or with
+    % no day; or not given to a clock time or a span (docs/design.md
+    % § Granules of time). 17 December 2026 is a Thursday.
+    Thu = date(2026, 12, 17),
+    Lead = lead(well_3, 18),
+    forall(member(Day-Text-Time,
+                  [Thu-"The lead of Well-3 was 18 on Tuesday."-date(2026, 12, 15),
+                   Thu-"The lead of Well-3 was 18 on Thursday."-date(2026, 12, 17),
+                   Thu-"The lead of Well-3 was 18 on Friday."-date(2026, 12, 11),
+                   date(2026, 12, 1)-"The lead of Well-3 was 18 on Sunday."-date(2026, 11, 29),
+                   date(2026, 1, 1)-"The lead of Well-3 was 18 on Monday."-date(2025, 12, 29),
+                   Thu-"The lead of Well-3 was 18 at 12PM on Tuesday."-date(2026, 12, 15, 12, 0),
+                   Thu-"The lead of Well-3 was 18 from Monday until Wednesday."
+                       -span(date(2026, 12, 14), date(2026, 12, 16))]),
+           reads_on(Day, Text, [fact(Lead), fact(holds_at(Lead, Time))])),
+    reads_on(Thu, "The lead of Well-3 was not 18 on Tuesday.",
+             [constraint((Lead, during(date(2026, 12, 15))))]),
+    reads_on(Thu, "Tuesday swims.", [fact(swim(tuesday))]),
+    reads_on(Thu, "The label of Well-3 is \"on Tuesday\".", [fact(label(well_3, "on Tuesday"))]),
+    ace_read("The lead of Well-3 was 18 on Tuesday.", NoDay),
+    assertion(NoDay = unread(_, _, _)).
+
+test(a_month_is_the_latest_that_starts_on_or_before_the_day) :-
+    % Catches a month read as the next one, as last year's when it is
+    % this month, or as this year's when it is still to come; read where
+    % it is a name or in lower case; not read in a span; or read as a
+    % month of a year with no day, where it is still any year's month.
+    Lead = lead(well_3, 18),
+    forall(member(Day-Text-Time,
+                  [date(2026, 12, 17)-"The lead of Well-3 was 18 in December."-date(2026, 12),
+                   date(2026, 12, 1)-"The lead of Well-3 was 18 in December."-date(2026, 12),
+                   date(2026, 3, 3)-"The lead of Well-3 was 18 in December."-date(2025, 12),
+                   date(2026, 12, 17)-"The lead of Well-3 was 18 in March."-date(2026, 3),
+                   date(2026, 12, 17)-"The lead of Well-3 was 18 until December."
+                       -span(open, date(2026, 12))]),
+           reads_on(Day, Text, [fact(Lead), fact(holds_at(Lead, Time))])),
+    reads_on(date(2026, 12, 17), "The lead of March is 18.", [fact(lead(march, 18))]),
+    forall(member(Text, ["The lead of Well-3 was 18 in march.", "The lead of Well-3 was 18 on tuesday."]),
+           ( ace_lexicon([], _), ace_read(Text, words([], []), date(2026, 12, 17), R),
+             assertion(R \= read(_, _, _)) )),
+    reads("The lead of Well-3 is 18 in March.", [fact(Lead), fact(holds_at(Lead, march))]).
+
+test(a_clock_time_with_no_day_is_of_the_day_it_is_read_on) :-
+    % Catches a clock time with no day not read on the day, or a span of
+    % two clock times and one day given that day for one end only, or the
+    % day it is read on in place of the day written; and a clock time
+    % with no day read when there is no day to read it on.
+    D = date(2026, 12, 17),
+    Lead = lead(well_3, 18),
+    Work = span(date(2026, 12, 15, 9, 0), date(2026, 12, 15, 17, 0)),
+    forall(member(Text-Time,
+                  ["The lead of Well-3 was 18 at 12PM."-date(2026, 12, 17, 12, 0),
+                   "The lead of Well-3 was 18 at 12PM today."-date(2026, 12, 17, 12, 0),
+                   "The lead of Well-3 was 18 until 14:30:15."-span(open, date(2026, 12, 17, 14, 30, 15)),
+                   "The lead of Well-3 was 18 from 9AM until 5PM."
+                       -span(date(2026, 12, 17, 9, 0), date(2026, 12, 17, 17, 0)),
+                   "The lead of Well-3 was 18 from 9AM until 5PM on 2026-12-15."-Work,
+                   "The lead of Well-3 was 18 on 2026-12-15 from 9AM until 5PM."-Work,
+                   "The lead of Well-3 was 18 from 9AM before 5PM on 2026-12-15."-Work]),
+           reads_on(D, Text, [fact(Lead), fact(holds_at(Lead, Time))])),
+    reads_on(D, "The lead of Well-3 was not 18 at 12PM.",
+             [constraint((Lead, during(date(2026, 12, 17, 12, 0))))]),
+    ace_read("The lead of Well-3 was 18 at 12PM.", NoDay),
+    assertion(NoDay = not_ace(_)).
+
+test(a_text_that_is_not_ace_is_told_in_its_own_words) :-
+    % Catches APE's message echoing the text as respelled for it: "in
+    % 2026 - 3 2024" for "in March 2024", or the day for "now", which the
+    % user never wrote; or a text that reads made not ACE by it.
+    forall(member(Text-Words,
+                  ["The lab found 18 parts per billion in Well 3 in March 2024."-"in March 2024",
+                   "The lab found 18 parts per billion now."-"now",
+                   "The lab found 18 parts per billion at 12PM on Tuesday."-"at 12 PM on Tuesday"]),
+           ( ace_lexicon([], _),
+             ace_read(Text, words([], []), date(2026, 12, 17), not_ace(Ms)),
+             memberchk(message(error, sentence, _, _, Echo, _), Ms),
+             assertion(sub_string(Echo, _, _, _, Words)) )),
+    reads_on(date(2026, 12, 17), "The lead of Well-3 was 18 on Tuesday.",
+             [fact(lead(well_3, 18)), fact(holds_at(lead(well_3, 18), date(2026, 12, 15)))]).
+
 test(now_and_today_are_the_day_the_text_is_read) :-
     % Catches "now" or "today" not read as the day, read as a span where
     % no "from", "until", "before" or "after" names one, or read inside

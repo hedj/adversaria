@@ -49,7 +49,7 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 :- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, times_apart/2]).
 :- use_module(past, [respelled_past/4]).
 :- use_module(now, [dated_text/3, reading_day/2]).
-:- use_module(clock, [clocked_text/2]).
+:- use_module(clock, [clocked_text/3]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
 :- use_module(library(lists)).
@@ -87,10 +87,20 @@ ace_read(Text, Words, Result) :-
 %   time, Now).
 ace_read(Text, Words, Asked, Result) :-
     reading_day(Asked, Day),
-    dated_text(Text, Day, Dated),
-    clocked_text(Dated, Clocked),
-    read_text(Clocked, Words, Read),
+    read_on(Day, Text, Words, Read),
     dated_past(Day, Read, Result).
+
+%   What a text reads as on Day, its times respelled for APE (now.pl,
+%   clock.pl). A text that is not ACE either way is told in its own
+%   words: APE's messages echo the text as written, not as respelled.
+read_on(Day, Text, Words, Read) :-
+    dated_text(Text, Day, Dated),
+    clocked_text(Dated, Day, Respelled),
+    read_text(Respelled, Words, Read0),
+    (   Read0 = not_ace(_), Respelled \== Text, read_text(Text, Words, not_ace(Ms))
+    ->  Read = not_ace(Ms)
+    ;   Read = Read0
+    ).
 
 %   What a text reads as, on no day.
 read_text(Text, Words, Result) :-

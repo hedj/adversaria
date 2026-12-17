@@ -703,6 +703,39 @@ fn a_reading_of_a_day_holds_at_each_minute_of_it() {
 }
 
 #[test]
+fn a_weekday_and_a_clock_time_are_read_on_the_day() {
+    // Catches a weekday, a month or a clock time with no day not read
+    // through the memex on the day it reads on: on Thursday 5 March 2026,
+    // "on Tuesday" is 3 March, "in June" is June 2025, and "at 12PM" is
+    // noon of the 5th (docs/design.md § Granules of time). The day fixed
+    // is not the day the tests run on, which the reader would otherwise
+    // take.
+    let mut r = Room::new("weekday");
+    r.app.reason.day = Some((2026, 3, 5));
+    r.items(&[
+        "The lead of Well-3 was 18 on Tuesday.",
+        "The lead of Well-3 was 12 in June.",
+        "The lead of Well-4 was 9 at 12PM.",
+        "The lead of Well-3 was not 18 at 12PM on Tuesday.",
+    ]);
+    r.app.idle();
+    r.app.evaluate().unwrap();
+    let held = facts(&r.app);
+    for fact in [
+        "holds_at(lead(well_3, 18), date(2026, 3, 3))",
+        "holds_at(lead(well_3, 12), date(2025, 6))",
+        "holds_at(lead(well_4, 9), date(2026, 3, 5, 12, 0))",
+    ] {
+        assert!(held.iter().any(|f| f == fact), "{fact} not in {held:?}");
+    }
+    assert!(
+        on_screen(&r, "1 constraint violation"),
+        "{:#?}",
+        r.lines_at(200, 30)
+    );
+}
+
+#[test]
 fn a_time_phrase_in_a_rule_is_the_time_it_holds_at() {
     // Catches a time phrase in a rule's condition or a question not read
     // through the memex, or read as a time the facts must state: the cost
