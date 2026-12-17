@@ -49,6 +49,7 @@ a name the notebook gives (ace.rs, lexicon_of) comes back as it is.
 :- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, times_apart/2]).
 :- use_module(past, [respelled_past/4]).
 :- use_module(now, [dated_text/3, reading_day/2]).
+:- use_module(clock, [clocked_text/2]).
 :- use_module(ape(lexicon/lexicon_interface), [noun_pl/3]).
 :- use_module(library(apply)).
 :- use_module(library(lists)).
@@ -87,7 +88,8 @@ ace_read(Text, Words, Result) :-
 ace_read(Text, Words, Asked, Result) :-
     reading_day(Asked, Day),
     dated_text(Text, Day, Dated),
-    read_text(Dated, Words, Read),
+    clocked_text(Dated, Clocked),
+    read_text(Clocked, Words, Read),
     dated_past(Day, Read, Result).
 
 %   What a text reads as, on no day.
@@ -640,14 +642,17 @@ holds_referent(R, _-G) :- sub_term(X, G), X == R, !.
 latest_goal(G, latest(G)).
 
 %   A time phrase, its verb's referent and the time it names: a month (in
-%   March), a year of four digits (in 2024), or a day as ISO 8601 writes
-%   it (on 2024-03-15), which APE reads as a subtraction.
+%   March), a year of four digits (in 2024) or a month of a year (in
+%   2024-03), or a day, a minute or a second as ISO 8601 writes it (on
+%   2024-03-15), which APE reads as a subtraction; a clock time on a day
+%   reaches the reader as the day with its hour and minute after it (on
+%   2024-03-15-12-0, clock.pl).
 time_condition(C) :- time_condition(C, _, _).
 
 time_condition(modifier_pp(E, in, named(Name)), E, Month) :-
     downcase_atom(Name, Month), calendar_month(Month, _).
-time_condition(modifier_pp(E, in, int(Y)), E, Y) :- between(1000, 9999, Y).
-time_condition(modifier_pp(E, on, Day), E, date(Y, M, D)) :- time_point(Day, date(Y, M, D)).
+time_condition(modifier_pp(E, in, V), E, T) :- time_point(V, T), \+ on_time(T).
+time_condition(modifier_pp(E, on, V), E, T) :- time_point(V, T), on_time(T).
 time_condition(span_pp(E, Span), E, Span).
 time_condition(past(E), E, past).
 time_condition(asked_time(E, T), E, T).
@@ -696,11 +701,25 @@ one_end([modifier_pp(_, P, V)], End) :- time_point(V, T), span_end(P, T, End).
 span_end(after, T, End) :- !, time_ends(T, _, End).
 span_end(_, T, T).
 
-%   A year of four digits, or a day as ISO 8601 writes it, which APE
-%   reads as a subtraction.
-time_point(int(Y), Y) :- between(1000, 9999, Y).
-time_point(expr(-, expr(-, int(Y), int(M)), int(D)), date(Y, M, D)) :-
-    between(1000, 9999, Y), between(1, 12, M), between(1, 31, D).
+%   A year of four digits; or a month of a year, a day, a minute or a
+%   second, its fields joined by hyphens, which APE reads as a chain of
+%   subtractions: 2024-03, 2024-03-15, 2024-03-15-12-0 and
+%   2024-03-15-12-0-30.
+time_point(V, T) :-
+    hyphened(V, Fields),
+    length(Fields, N), memberchk(N, [1, 2, 3, 5, 6]),
+    length(Ranges, N),
+    append(Ranges, _, [1000-9999, 1-12, 1-31, 0-23, 0-59, 0-59]),
+    maplist(in_range, Fields, Ranges),
+    (   Fields = [T] -> true ; compound_name_arguments(T, date, Fields) ).
+
+hyphened(int(N), [N]).
+hyphened(expr(-, A, int(N)), Fields) :- hyphened(A, Before), append(Before, [N], Fields).
+
+in_range(F, Low-High) :- between(Low, High, F).
+
+%   A time that "on" names: a day, a minute or a second.
+on_time(T) :- compound(T), compound_name_arity(T, date, A), A >= 3.
 
 %   An "is" between a value and another value or an expression, not a
 %   property: "is reusable" and "is greater than" are goals.

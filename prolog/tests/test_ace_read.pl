@@ -158,6 +158,70 @@ test(phrases_that_start_and_stop_a_time_give_a_span) :-
           [claim("Council", lead(well_3, 9)),
            claim("Council", holds_at(lead(well_3, 9), span(open, 2025)))]).
 
+test(a_clock_time_on_its_day_is_its_minute_or_second) :-
+    % Catches a clock time not read as its minute on the day written with
+    % it, before it or after it; AM or PM read on the wrong half of the
+    % day (12AM and 12PM above all); the seconds dropped, or a second
+    % read where none is written; a clock time in a span not giving its
+    % end; "after" not moved to the next minute, across a year; or a
+    % negation at a minute not holding at that minute (docs/design.md
+    % § Granules of time).
+    Lead = lead(well_3, 18),
+    forall(member(Text-Time,
+                  ["The lead of Well-3 is 18 at 12PM on 2026-12-15."-date(2026, 12, 15, 12, 0),
+                   "The lead of Well-3 is 18 on 2026-12-15 at 12PM."-date(2026, 12, 15, 12, 0),
+                   "The lead of Well-3 is 18 at 12 PM on 2026-12-15."-date(2026, 12, 15, 12, 0),
+                   "The lead of Well-3 is 18 at 12:30 PM on 2026-12-15."-date(2026, 12, 15, 12, 30),
+                   "The lead of Well-3 is 18 at 12AM on 2026-12-15."-date(2026, 12, 15, 0, 0),
+                   "The lead of Well-3 is 18 at 1pm on 2026-12-15."-date(2026, 12, 15, 13, 0),
+                   "The lead of Well-3 is 18 at 9:05am on 2026-12-15."-date(2026, 12, 15, 9, 5),
+                   "The lead of Well-3 is 18 at 14:30 on 2026-12-15."-date(2026, 12, 15, 14, 30),
+                   "The lead of Well-3 is 18 at 00:00 on 2026-12-15."-date(2026, 12, 15, 0, 0),
+                   "The lead of Well-3 is 18 at 14:30:15 on 2026-12-15."-date(2026, 12, 15, 14, 30, 15),
+                   "The lead of Well-3 was 18 at 12PM on 2026-12-15."-date(2026, 12, 15, 12, 0),
+                   "The lead of Well-3 is 18 from 9AM on 2026-12-15 until 5PM on 2026-12-15."
+                       -span(date(2026, 12, 15, 9, 0), date(2026, 12, 15, 17, 0)),
+                   "The lead of Well-3 is 18 after 11:59PM on 2026-12-31."
+                       -span(date(2027, 1, 1, 0, 0), open),
+                   "The lead of Well-3 is 18 until 2026-12-15 at 14:30:15."
+                       -span(open, date(2026, 12, 15, 14, 30, 15))]),
+           reads(Text, [fact(Lead), fact(holds_at(Lead, Time))])),
+    reads("The lead of Well-3 was not 18 at 12PM on 2026-12-15.",
+          [constraint((Lead, during(date(2026, 12, 15, 12, 0))))]),
+    reads("The label of Well-3 is \"at 12PM on 2026-12-15\".",
+          [fact(label(well_3, "at 12PM on 2026-12-15"))]).
+
+test(a_clock_time_out_of_range_is_not_read) :-
+    % Catches an hour, a minute or a second out of its range read as a
+    % time, written as a clock time or as ISO 8601 writes it; an hour with
+    % no minutes and no AM or PM read as a clock time; or a clock time
+    % joined to a day that is already a minute.
+    forall(member(Text, ["The lead of Well-3 is 18 at 13PM on 2026-12-15.",
+                         "The lead of Well-3 is 18 at 0AM on 2026-12-15.",
+                         "The lead of Well-3 is 18 at 24:00 on 2026-12-15.",
+                         "The lead of Well-3 is 18 at 12:60 on 2026-12-15.",
+                         "The lead of Well-3 is 18 at 12:30:60 on 2026-12-15.",
+                         "The lead of Well-3 is 18 at 12:5 on 2026-12-15.",
+                         "The lead of Well-3 is 18 at 12 on 2026-12-15.",
+                         "The lead of Well-3 is 18 at 12PM on 2026-12-15-12-0.",
+                         "The lead of Well-3 is 18 on 2026-12-15-24-0.",
+                         "The lead of Well-3 is 18 on 2026-12-15-12-60."]),
+           ( ace_lexicon([], _), ace_read(Text, R), assertion(R \= read(_, _, _)) )).
+
+test(a_month_of_a_year_is_read_after_in) :-
+    % Catches a month of a year (ISO 8601) not read after "in", read
+    % after "on", which names a day or finer, a day read after "in", a
+    % month out of range read, or "after" a month not moved to the next
+    % month, across a year.
+    Lead = lead(well_3, 18),
+    reads("The lead of Well-3 is 18 in 2026-12.", [fact(Lead), fact(holds_at(Lead, date(2026, 12)))]),
+    reads("The lead of Well-3 is 18 after 2026-12.",
+          [fact(Lead), fact(holds_at(Lead, span(date(2027, 1), open)))]),
+    forall(member(Text, ["The lead of Well-3 is 18 on 2026-12.",
+                         "The lead of Well-3 is 18 in 2026-12-15.",
+                         "The lead of Well-3 is 18 in 2026-13."]),
+           ( ace_lexicon([], _), ace_read(Text, R), assertion(R \= read(_, _, _)) )).
+
 test(a_span_that_cannot_be_ordered_or_holds_no_day_is_not_read) :-
     % Catches a span read with a month of no year, which has no order;
     % one that stops before it starts; or "to", which may or may not

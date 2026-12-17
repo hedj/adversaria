@@ -744,19 +744,33 @@ pub fn restate(facts: &[(u64, Term)], t: &Term) -> String {
     }
 }
 
-/// A fact's time in words (docs/design.md § Time): "in 2024", "in
-/// March", "on 2024-03-15", "in the past".
+/// A fact's time in words (docs/design.md § Time, § Granules of time):
+/// "in 2024", "in March", "in 2024-03", "on 2024-03-15", "at 12:00 on
+/// 2024-03-15", "at 12:00:30 on 2024-03-15", "in the past".
 fn when(time: &Term) -> String {
     match time {
         Term::Int(year) => format!("in {year}"),
         Term::Atom(a) if a == "past" => "in the past".into(),
         Term::Atom(month) => format!("in {}{}", month[..1].to_uppercase(), &month[1..]),
-        Term::Compound(d, ymd) if d == "date" && ymd.len() == 3 => {
-            let part = |i: usize| show(&ymd[i]);
-            format!("on {}-{:0>2}-{:0>2}", part(0), part(1), part(2))
-        }
+        Term::Compound(d, fields) if d == "date" => match two_digit(fields).as_slice() {
+            [y, m] => format!("in {y}-{m}"),
+            [y, m, d] => format!("on {y}-{m}-{d}"),
+            [y, m, d, clock @ ..] if matches!(clock.len(), 2 | 3) => {
+                format!("at {} on {y}-{m}-{d}", clock.join(":"))
+            }
+            _ => format!("at {}", show(time)),
+        },
         _ => format!("at {}", show(time)),
     }
+}
+
+/// A date's fields, each but the year written with at least two digits.
+fn two_digit(fields: &[Term]) -> Vec<String> {
+    let field = |(i, t): (usize, &Term)| match i {
+        0 => show(t),
+        _ => format!("{:0>2}", show(t)),
+    };
+    fields.iter().enumerate().map(field).collect()
 }
 
 /// A fact of two arguments, as an attribute: "the date of Buran's flight
@@ -1209,7 +1223,8 @@ mod tests {
     #[test]
     fn a_facts_time_is_restated_after_the_fact() {
         // Catches holds_at restated by the generic frame, "the holds at of
-        // lead(well 3, 9) is 2023", which no reader follows.
+        // lead(well 3, 9) is 2023", which no reader follows; or a month of
+        // a year, a minute or a second restated as a Prolog term.
         let lead = Term::Compound(
             "lead".into(),
             vec![Term::Atom("well_3".into()), Term::Int(9)],
@@ -1226,6 +1241,21 @@ mod tests {
             "the lead of well 3 is 9 in March"
         );
         assert_eq!(said(day), "the lead of well 3 is 9 on 2024-03-05");
+        let date = |fields: &[i64]| {
+            Term::Compound(
+                "date".into(),
+                fields.iter().map(|&f| Term::Int(f)).collect(),
+            )
+        };
+        assert_eq!(said(date(&[2024, 3])), "the lead of well 3 is 9 in 2024-03");
+        assert_eq!(
+            said(date(&[2024, 3, 5, 9, 0])),
+            "the lead of well 3 is 9 at 09:00 on 2024-03-05"
+        );
+        assert_eq!(
+            said(date(&[2024, 3, 5, 14, 30, 5])),
+            "the lead of well 3 is 9 at 14:30:05 on 2024-03-05"
+        );
         assert_eq!(
             said(Term::Atom("past".into())),
             "the lead of well 3 is 9 in the past"

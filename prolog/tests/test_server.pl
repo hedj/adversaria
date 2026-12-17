@@ -517,6 +517,51 @@ test(spans_meet_in_their_overlap) :-
              cost_times(1600, Times),
              assertion(Times == Ts) )).
 
+%   Catches a time finer than a day, or a month of a year, not covering
+%   its run of seconds (docs/design.md § Granules of time): a minute not
+%   within its day, two minutes or two seconds taken to coincide, a month
+%   of a year not within its year or its month of no year, or a day not
+%   within its month of a year.
+test(times_of_every_granule_meet_in_their_overlap) :-
+    Minute = date(2026, 12, 15, 12, 0),
+    forall(member(R-S-Ts,
+                  [date(2026, 12, 15)-Minute-[Minute],
+                   Minute-date(2026, 12, 15, 12, 0, 30)-[date(2026, 12, 15, 12, 0, 30)],
+                   2026-date(2026, 12)-[date(2026, 12)],
+                   date(2026, 12)-december-[date(2026, 12)],
+                   date(2026, 12)-date(2026, 12, 15)-[date(2026, 12, 15)],
+                   span(Minute, open)-date(2026, 12, 15)-[span(Minute, date(2026, 12, 16))],
+                   span(open, date(2026, 12, 15, 13, 0))-Minute-[Minute]]),
+           ( costing([box(repair, 1200), holds_at(box(repair, 1200), R),
+                      box(survey, 400), holds_at(box(survey, 400), S)]),
+             cost_times(1600, Times),
+             assertion(Times == Ts) )),
+    forall(member(R-S, [Minute-date(2026, 12, 15, 12, 1),
+                        date(2026, 12, 15, 12, 0, 0)-date(2026, 12, 15, 12, 0, 1),
+                        date(2026, 12)-november,
+                        date(2026, 12)-date(2027, 1),
+                        date(2026, 11, 30, 23, 59)-date(2026, 12)]),
+           ( costing([box(repair, 1200), holds_at(box(repair, 1200), R),
+                      box(survey, 400), holds_at(box(survey, 400), S)]),
+             cost_times(1600, Times),
+             assertion(Times == []) )).
+
+%   Catches a state stated for a day not held over all of it: a reading
+%   of the day breaks a negation at a minute of that day, and a reading
+%   at a minute breaks a negation of its day, but not of the next.
+test(a_reading_of_a_day_holds_at_each_minute_of_it) :-
+    Facts = [lead(w, 18), holds_at(lead(w, 18), date(2026, 12, 15))],
+    constraint_over(932, [W], (lead(W, 18), during(date(2026, 12, 15, 12, 0))), Facts),
+    user:node(932, V1),
+    assertion(V1 = [[w]-_]),
+    AtMinute = [lead(w, 18), holds_at(lead(w, 18), date(2026, 12, 15, 12, 0))],
+    constraint_over(933, [W2], (lead(W2, 18), during(date(2026, 12, 15))), AtMinute),
+    user:node(933, V2),
+    assertion(V2 = [[w]-_]),
+    constraint_over(934, [W3], (lead(W3, 18), during(date(2026, 12, 16))), AtMinute),
+    user:node(934, V3),
+    assertion(V3 == []).
+
 :- end_tests(rules_over_time).
 
 %   server.pl's own main serves standard input; this file's runs the tests.

@@ -23,7 +23,8 @@ A fact is a belief or a claim: the server records every fact with its
 journal seq in fact_ref/3; a claim is the fact claims(Source, P).
 */
 
-:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2, times_apart/2]).
+:- use_module(calendar, [calendar_month/2, time_run/3, time_ends/3, normal_time/2, times_apart/2,
+                          time_month/2]).
 
 :- dynamic([node_def/2, fact_ref/3, time_ref/4], [incremental(true)]).
 %   The outline's facts are no beliefs (outline_predicate/1). The server
@@ -194,9 +195,10 @@ times_coincide(TF, TG) :- member(T1, TF), member(T2, TG), \+ times_apart(T1, T2)
 %   F holds at a time, and no fact of its slot (its name and each
 %   argument but its last: the lead of one well) holds at a time known to
 %   be later (docs/design.md § Time): "the latest lead of Well-3". Read
-%   from beliefs, as a question is answered. Years and days are ordered;
-%   a month with no year, and past, are not, so a reading of March and
-%   one of June are each the latest. Spans are ordered as years are.
+%   from beliefs, as a question is answered. Years, months of a year,
+%   days, minutes and seconds are ordered; a month with no year, and
+%   past, are not, so a reading of March and one of June are each the
+%   latest. Spans are ordered as years are.
 latest(F) :-
     slot(F, S),
     beliefs(holds_at(F, T)),
@@ -211,8 +213,8 @@ slot(F, S) :-
     append(Init, [_], Open),
     S =.. [N|Open].
 
-%   A time known to end before another begins: a year, a day or a span
-%   whose run of days ends before the other's starts.
+%   A time known to end before another begins: one whose run of seconds
+%   ends before the other's starts.
 time_before(T1, T2) :- time_run(T1, _, E1), time_run(T2, S2, _), E1 =< S2.
 
 		 /*******************************
@@ -234,9 +236,9 @@ times_shared(W1, W2, W) :-
     sort(W0, W),
     W \== [].
 
-%   Two ways meet in the narrowest times that lie within both: the years,
-%   days and spans in the overlap of their runs of days, a day within its
-%   month, any time within past. A year and a month (March of which
+%   Two ways meet in the narrowest times that lie within both: the times
+%   in the overlap of their runs of seconds, a day within its month of no
+%   year, any time within past. A year and a month (March of which
 %   year?) are kept as the two. They do not meet if any two of their
 %   times are apart.
 meet(M1, M2, M) :-
@@ -250,7 +252,7 @@ meet(M1, M2, M) :-
 
 has_run(T) :- time_run(T, _, _).
 
-%   The overlap of times with runs of days, none apart: no time, or one.
+%   The overlap of times with runs of seconds, none apart: no time, or one.
 overlap([], []).
 overlap([T0|Ts], [T]) :- foldl(overlap_of, Ts, T0, T).
 
@@ -270,7 +272,7 @@ overlap_of(A, B, T) :-
 %   A time that another time of the list lies within.
 narrowed(All, T) :- member(N, All), N \== T, within(N, T), !.
 
-within(date(_, K, _), Month) :- calendar_month(Month, K).
+within(T, Month) :- time_month(T, K), calendar_month(Month, K).
 within(T, past) :- T \== past.
 
 %   A time of times W: each time of each way.

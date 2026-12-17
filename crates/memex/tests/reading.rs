@@ -667,6 +667,42 @@ fn a_reading_holds_within_its_span() {
 }
 
 #[test]
+fn a_reading_of_a_day_holds_at_each_minute_of_it() {
+    // Catches a clock time not read through the memex, or a day compared
+    // as a point: the author's rule is that a time named covers all of
+    // what it names, so a reading of 18 on a day breaks "was not 18" at a
+    // minute of it, and not at a minute of the next day (docs/design.md
+    // § Granules of time).
+    let mut over = Room::new("minute-over");
+    over.items(&[
+        "The lead of Well-3 was 18 on 2026-12-15.",
+        "The lead of Well-3 was not 18 at 12PM on 2026-12-15.",
+    ]);
+    over.app.idle();
+    over.app.evaluate().unwrap();
+    let held = facts(&over.app);
+    let day = "holds_at(lead(well_3, 18), date(2026, 12, 15))";
+    assert!(held.iter().any(|f| f == day), "{held:?}");
+    assert!(
+        on_screen(&over, "1 constraint violation"),
+        "{:#?}",
+        over.lines_at(200, 30)
+    );
+    let mut apart = Room::new("minute-apart");
+    apart.items(&[
+        "The lead of Well-3 was 18 on 2026-12-15.",
+        "The lead of Well-3 was not 18 at 12AM on 2026-12-16.",
+    ]);
+    apart.app.idle();
+    apart.app.evaluate().unwrap();
+    assert!(
+        !on_screen(&apart, "constraint violation"),
+        "{:#?}",
+        apart.lines_at(200, 30)
+    );
+}
+
+#[test]
 fn a_time_phrase_in_a_rule_is_the_time_it_holds_at() {
     // Catches a time phrase in a rule's condition or a question not read
     // through the memex, or read as a time the facts must state: the cost

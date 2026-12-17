@@ -757,6 +757,8 @@ Each year, month, day, minute, second and span covers a run of seconds, from its
 
 **Order of work**, each step a commit with its tests: (1) this section; (2) runs of seconds, clock times with a day, and months of a year; (3) weekdays, months and clock times on a day; (4) the day each word was written, from the seals; (5) the guide, the tutorial, Claude's grammar and the log.
 
+As built (step 2): `prolog/calendar.pl` gives each time its run of seconds, and `prolog/dataflow.pl` puts a time of any granule within its month of no year. `prolog/clock.pl` joins a clock time to the day written before or after it, before APE reads the text: "at 12PM on 2026-12-15" becomes "on 2026-12-15-12-0". The reader (`prolog/ace_read.pl`) reads that chain as `date(2026, 12, 15, 12, 0)`, a month of a year after "in", and a day, a minute or a second after "on"; a field out of its range is not a time. The paraphrase shows the chain as APE reads it, `( ( ( ( 2026 - 12 ) - 15 ) - 12 ) - 0 )`, as it shows a day. The memex says a minute as "at 12:00 on 2026-12-15" (`crates/memex/src/reason.rs`, `when`). A day that does not exist, such as 2024-02-30, is still read, as before, and covers the run of the day its fields carry to (1 March); that is unchanged and not yet refused.
+
 #### Claude's rewrites (decided 2 December 2026)
 
 The author's decision: the notebook may call out to Claude to suggest a rewrite of free English into the English it reads, as extended by § Time. It meets the main risk the translator was planned for (§ Decisions, Reasoning: that the user will not write facts and constraints), now, while the translator's own model (`docs/translator.md`) is unbuilt.
