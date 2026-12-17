@@ -618,6 +618,16 @@ test(a_phrase_that_is_no_time_is_not_read) :-
     ace_read("The lead of Well-3 is 18 in 12.", R2),
     assertion(R2 = unread(_, unstated, _)).
 
+test(a_thing_named_in_a_time_phrase_is_no_time) :-
+    % Catches the referent of a thing in a time phrase, unbound when it
+    % is read, taken for a time: "in a year" raised an error, and "on a
+    % day" read as 1000-01-01, the first time the chain of hyphens
+    % matched, with day(1000 - 1 - 1) stated as a fact.
+    ace_lexicon([], _),
+    forall(member(T, ["Nemo swims in a year.", "Nemo swims on a day.",
+                      "Nemo swims from a year.", "The lead of Well-3 is 18 until a day."]),
+           ( ace_read(T, R), assertion(R = unread(_, unstated, _)) )).
+
 test(sentences_each_give_their_statements) :-
     % Catches a text of two sentences read as its first alone, or two
     % equal values given to one owner: each noun keeps its own owner.

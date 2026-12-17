@@ -713,7 +713,8 @@ latest_goal(G, latest(G)).
 %   2024-03-15-12-0, clock.pl).
 time_condition(C) :- time_condition(C, _, _).
 
-time_condition(modifier_pp(E, in, named(Name)), E, Month) :-
+time_condition(modifier_pp(E, in, V), E, Month) :-
+    nonvar(V), V = named(Name),
     downcase_atom(Name, Month), calendar_month(Month, _).
 time_condition(modifier_pp(E, in, V), E, T) :- time_point(V, T), \+ on_time(T).
 time_condition(modifier_pp(E, on, V), E, T) :- time_point(V, T), on_time(T).
@@ -777,8 +778,13 @@ time_point(V, T) :-
     maplist(in_range, Fields, Ranges),
     (   Fields = [T] -> true ; compound_name_arguments(T, date, Fields) ).
 
-hyphened(int(N), [N]).
-hyphened(expr(-, A, int(N)), Fields) :- hyphened(A, Before), append(Before, [N], Fields).
+%   A thing named in a phrase ("on a day") is a referent, unbound when
+%   it is read, which would match every chain: it is no time.
+hyphened(V, [N]) :- nonvar(V), V = int(N).
+hyphened(V, Fields) :-
+    nonvar(V), V = expr(-, A, int(N)),
+    hyphened(A, Before),
+    append(Before, [N], Fields).
 
 in_range(F, Low-High) :- between(Low, High, F).
 
