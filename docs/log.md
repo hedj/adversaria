@@ -2595,6 +2595,61 @@ Corrections:
 Open for the author: f97e6a5's departure; the rewrite of an older note;
 the hint that points at the past; and when a claim was said.
 
+### When a claim was said (17 December 2026)
+
+The author asked for step 5 of docs/design.md § More of time.
+"Council says in 2023 that the lead of Well-3 is 9." was not ACE. It now
+gives the council's claims `lead(well_3, 9)` and
+`holds_at(lead(well_3, 9), 2023)`, and the user's fact
+`said_at("Council", lead(well_3, 9), 2023)`. A past in the claim holds
+before the saying, and a fact with a time of its own keeps it.
+
+- 675e846: the reader. prolog/said.pl takes the time phrase out where
+  APE stops, in the loop that respells a past form, and gives the verb
+  the conditions APE gives the phrase in "Someone says something in
+  2023.", so one grammar reads every time.
+- 03aaf77, d7816f8: Claude's grammar and the guide.
+- 5b083c4: an older fault, found on the way (below).
+
+Found while building:
+- APE stops in a different place for each verb: after "says in" at the
+  time, but after "reports on 2023-03-15" at "that" (measured). The
+  verb is found in APE's echo of the sentence.
+- Taking the phrase out numbers the tokens after it lower. So the loop
+  now asks APE to read past the verb's "that", not past the stop. A
+  break of this was missed at first, as the test's "reports" case then
+  read to its end; the case now has a past after "that".
+- The probe's guard keeps a phrase that says more than a time: taken
+  out, "in 2023 and Lab-2 swims" would drop that Lab-2 swims (checked by
+  breaking the guard).
+- Reading costs more: 7.2 ms against 2.4 ms with no time of saying, and
+  12.8 ms against 10.4 ms with a past in each (measured, the mean of
+  five runs).
+
+Fixed (5b083c4), older than this work: a time phrase that names a
+thing gave the reader the thing's unbound referent as a time. At
+4fefcc8, "Nemo swims on a day." read as 1000-01-01 and stated
+`day(1000 - 1 - 1)` as a fact; "from a year" and "until a day" read as
+spans from and until 1000; and "in a year" raised an error, which the
+memex drops, leaving the item as it was (the memex's part read from its
+code, not run). Such a phrase is now no time.
+
+Corrections:
+- 675e846's message, and its design note, say that "The lead of
+  Well-3 is 18 in a year." never ends. That is wrong. The reader
+  raised an error, and the probe script then waited at Prolog's prompt
+  for input until it was killed. 5b083c4 corrects the design note.
+- 675e846's measures were taken on the tree with the changes of the
+  two commits after it. Taken again on each commit's own tree, every
+  figure is the same (checked).
+
+Open for the author: two choices beyond the decision, which covers a
+year. A past in a claim said over a span holds before the span starts
+("from 2023 until 2024" gives `span(open, 2023)`). Said with no start
+("until 2024"), it holds before the span's end, `span(open, 2024)`.
+Also still open: f97e6a5's departure; the rewrite of an older note; and
+the hint that points at the past.
+
 ## 4. Where it stands
 
 Milestones 0 to 6 are built and pass their acceptance checks. Milestone 7's report is built and checked; the month of use waits for the author. The questions stage A asks get their answers from that month's journal, and nothing here answers them yet:
