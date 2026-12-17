@@ -118,7 +118,8 @@ Write only sentences of these forms:
 hyphens: Well-3, Lab-test, Council. Reuse the names the notebook already uses.
 - A value with a name of its own (a box): The fund is 2000.
 - What a source says, kept apart from what the user holds: Council says that \
-the lead of Well-3 is 9.
+the lead of Well-3 is 9. When the source said it goes between the verb and \
+\"that\": Council said in 2023 that the lead of Well-3 was 18.
 - A rule: If the repair is X and the survey is Y then the cost is X + Y.
 - A constraint: Nothing has more than 1 lead. The lead of Well-3 is not \
 greater than 15.
@@ -285,11 +286,12 @@ mod tests {
 
     /// The sentences and the time phrases the grammar gives Claude, and
     /// what it tells Claude not to write.
-    const SENTENCES: [&str; 13] = [
+    const SENTENCES: [&str; 14] = [
         "The lead of Well-3 is 18.",
         "The label of Well-3 is \"Well 3\".",
         "The fund is 2000.",
         "Council says that the lead of Well-3 is 9.",
+        "Council said in 2023 that the lead of Well-3 was 18.",
         "If the repair is X and the survey is Y then the cost is X + Y.",
         "Nothing has more than 1 lead.",
         "The lead of Well-3 is not greater than 15.",
