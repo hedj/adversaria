@@ -122,20 +122,25 @@ the lead of Well-3 is 9.
 - A rule: If the repair is X and the survey is Y then the cost is X + Y.
 - A constraint: Nothing has more than 1 lead. The lead of Well-3 is not \
 greater than 15.
-- A time at the end of a sentence: in March, in 2024, or on 2024-03-15.
+- A time at the end of a sentence: in 2024, in 2024-03, on 2024-03-15, at \
+2PM on 2024-03-15, at 14:30 on 2024-03-15.
 - When a state starts or stops, at the end of a sentence: from 2024, until \
-2025, from 2024 until 2025, after 2024-03-15, before 2025. Not \"to\" or \
-\"since\".
-- The day of writing, as a day is written: The lead of Well-3 is 12 now. \
-The lead of Well-3 was 18 until today.
+2025, from 2024 until 2025, after 2024-03-15, before 2025, from 9AM until \
+5PM on 2024-03-15. Not \"to\" or \"since\".
+- Words read on the day of writing: now, today, a weekday (the latest one), \
+a month (the latest one) and a clock time with no day: The lead of Well-3 \
+is 12 now. The lead of Well-3 was 18 until today. The lead of Well-3 was 9 \
+on Tuesday at 2PM.
 - The simple past: The lead of Well-3 was 18 in March.
-- A negation in the past, with a time of its own: Lab-1 did not test Well-3 \
-in 2024.
+- A negation: The lead of Well-3 is not 18. In the past, only with a time of \
+its own: Lab-1 did not test Well-3 in 2024.
 
 Do not write: units after numbers (write 18, not 18 parts per billion), the \
 future, the perfect (has tested), a negation in the past with no time of its \
-own, a time phrase at the start of a sentence, or two sentences joined by a \
-comma. Keep every number and name the note gives; state nothing the note \
+own, a time phrase at the start of a sentence, noon (write 12PM), a month \
+and a year in words (write 2024-03, not March 2024), a weekday or a month in \
+lower case, a clock time set apart from its day by a comma, or two \
+sentences joined by a comma. Keep every number and name the note gives; state nothing the note \
 does not state; leave out what cannot be said in these forms. Each candidate \
 is a whole rewrite of the note, best first, at most three.";
 
@@ -276,6 +281,69 @@ pub fn candidates(status: &str, reply: &str) -> Result<Vec<String>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ace::{Ace, Reading, WrittenOn, words_of};
+
+    /// The sentences and the time phrases the grammar gives Claude, and
+    /// what it tells Claude not to write.
+    const SENTENCES: [&str; 13] = [
+        "The lead of Well-3 is 18.",
+        "The label of Well-3 is \"Well 3\".",
+        "The fund is 2000.",
+        "Council says that the lead of Well-3 is 9.",
+        "If the repair is X and the survey is Y then the cost is X + Y.",
+        "Nothing has more than 1 lead.",
+        "The lead of Well-3 is not greater than 15.",
+        "The lead of Well-3 is 12 now.",
+        "The lead of Well-3 was 18 until today.",
+        "The lead of Well-3 was 9 on Tuesday at 2PM.",
+        "The lead of Well-3 was 18 in March.",
+        "The lead of Well-3 is not 18.",
+        "Lab-1 did not test Well-3 in 2024.",
+    ];
+    const PHRASES: [&str; 11] = [
+        "in 2024",
+        "in 2024-03",
+        "on 2024-03-15",
+        "at 2PM on 2024-03-15",
+        "at 14:30 on 2024-03-15",
+        "from 2024",
+        "until 2025",
+        "from 2024 until 2025",
+        "after 2024-03-15",
+        "before 2025",
+        "from 9AM until 5PM on 2024-03-15",
+    ];
+    const NOT_WRITTEN: [&str; 6] = [
+        "The lead of Well-3 was not 18.",
+        "The lead of Well-3 is 18 at noon.",
+        "The lead of Well-3 is 18 in March 2024.",
+        "The lead of Well-3 is 18 on tuesday.",
+        "The lead of Well-3 is 18 on 2024-03-15, at 2PM.",
+        "Now the lead of Well-3 is 12.",
+    ];
+
+    #[test]
+    fn each_form_the_grammar_gives_reads_and_each_it_forbids_does_not() {
+        // Catches the grammar telling Claude a form the reader does not
+        // read, so every rewrite in it is thrown away, or one it reads
+        // left out of the grammar's list here. Read on Thursday
+        // 17 December 2026, as "now" and "on Tuesday" need a day.
+        let mut ace = Ace::start().unwrap();
+        let words = words_of(&[]);
+        let runs = [(0, WrittenOn::Day(2026, 12, 17))];
+        let mut read = |text: &str| ace.read_with(&words, &runs, text).unwrap();
+        let given = SENTENCES.map(|t| (t, t.to_string()));
+        let phrased = PHRASES.map(|p| (p, format!("The lead of Well-3 is 18 {p}.")));
+        for (form, text) in given.iter().chain(&phrased) {
+            assert!(SYSTEM.contains(form), "the grammar lacks {form:?}");
+            let reading = read(text);
+            assert!(matches!(reading, Reading::Read(..)), "{text}: {reading:?}");
+        }
+        for text in NOT_WRITTEN {
+            let reading = read(text);
+            assert!(!matches!(reading, Reading::Read(..)), "{text}: {reading:?}");
+        }
+    }
 
     #[test]
     fn the_request_asks_for_candidates_in_a_schema_and_sends_no_sampling() {
