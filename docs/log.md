@@ -2601,8 +2601,9 @@ The author asked for step 5 of docs/design.md § More of time.
 "Council says in 2023 that the lead of Well-3 is 9." was not ACE. It now
 gives the council's claims `lead(well_3, 9)` and
 `holds_at(lead(well_3, 9), 2023)`, and the user's fact
-`said_at("Council", lead(well_3, 9), 2023)`. A past in the claim holds
-before the saying, and a fact with a time of its own keeps it.
+`said_at("Council", lead(well_3, 9), 2023)`. A past in the claim held
+before the saying (changed on 18 December, below), and a fact with a
+time of its own keeps it.
 
 - 675e846: the reader. prolog/said.pl takes the time phrase out where
   APE stops, in the loop that respells a past form, and gives the verb
@@ -2650,6 +2651,18 @@ year. A past in a claim said over a span holds before the span starts
 The author kept both (18 December 2026).
 Also still open: f97e6a5's departure; the rewrite of an older note; and
 the hint that points at the past.
+
+The same day the author found the first of the two wrong: "If I say
+something holds from 2023 to 2024 that does not mean it holds before
+2023!" In f1bce76 a past in a claim holds at the time of saying, for
+every time, as a present does. That includes the year case decided on
+4 December: "Council said in 2023 that the lead of Well-3 was 18." now
+gives 2023, not `span(open, 2023)`, as "in 2023" covers the same year
+as "from 2023 until 2024". So 03a2b75's record that the author kept
+both choices no longer holds. The memex test's Lab-2 past moved from
+2023 to 2022, as said in 2023 its 12 now meets the council's 9. A room
+was added to that test, as the break that held the past before the
+saying passed it.
 
 ## 4. Where it stands
 
