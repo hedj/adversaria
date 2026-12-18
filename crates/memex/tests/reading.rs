@@ -634,13 +634,13 @@ fn a_claim_holds_at_the_time_it_was_said() {
     // Catches "Council says in 2023 that ..." not read, as APE does not
     // parse it; the claim not given the time of its saying, so that it
     // holds at every time and meets the reading of 2024; a past in a
-    // claim read as before today, not before its saying; and the saying
-    // not kept as the user's fact (docs/design.md § More of time).
+    // claim read as before today, not at its saying; and the saying not
+    // kept as the user's fact (docs/design.md § More of time).
     let mut apart = Room::new("said-apart");
     apart.items(&[
         "The lead of Well-3 is 18 in 2024.",
         "Council says in 2023 that the lead of Well-3 is 9.",
-        "Lab-2 said in 2023 that the lead of Well-3 was 12.",
+        "Lab-2 said in 2022 that the lead of Well-3 was 12.",
         "Nothing has more than 1 lead.",
     ]);
     apart.app.idle();
@@ -665,6 +665,22 @@ fn a_claim_holds_at_the_time_it_was_said() {
         on_screen(&same, "1 disagreement between sources"),
         "{:#?}",
         same.lines_at(200, 30)
+    );
+    // Saying in 2024 that a thing held does not say it held before 2024
+    // (the author, 18 December 2026), so the past meets the reading of
+    // 2024.
+    let mut past = Room::new("said-past");
+    past.items(&[
+        "The lead of Well-3 is 18 in 2024.",
+        "Lab-2 said in 2024 that the lead of Well-3 was 12.",
+        "Nothing has more than 1 lead.",
+    ]);
+    past.app.idle();
+    past.app.evaluate().unwrap();
+    assert!(
+        on_screen(&past, "1 disagreement between sources"),
+        "{:#?}",
+        past.lines_at(200, 30)
     );
 }
 

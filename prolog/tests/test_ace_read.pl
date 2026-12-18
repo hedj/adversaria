@@ -142,7 +142,7 @@ test(a_source_claims_the_time_with_the_fact) :-
 test(a_claim_holds_at_the_time_it_was_said) :-
     % Catches a time between a verb of saying and "that" left not ACE; the
     % claim not given that time, or given it over a time of its own; a
-    % past in the claim not held before the saying; the saying not kept
+    % past in the claim not held at the saying; the saying not kept
     % as the user's fact; a past form of saying, or a past before it in
     % the text, left unread; the time of "reports", after which APE stops
     % at "that", not "2023", left unread, or read only where APE then
@@ -159,40 +159,39 @@ test(a_claim_holds_at_the_time_it_was_said) :-
     reads("The lead of Well-4 was 3. Council said in 2023 that the lead of Well-3 was 18.",
           [fact(lead(well_4, 3)), fact(holds_at(lead(well_4, 3), past)),
            claim("Council", Eighteen), fact(said_at("Council", Eighteen, 2023)),
-           claim("Council", holds_at(Eighteen, span(open, 2023)))]),
+           claim("Council", holds_at(Eighteen, 2023))]),
     reads("Lab-2 reports on 2023-03-15 that Nemo swam.",
           [claim("Lab-2", swim(nemo)), fact(said_at("Lab-2", swim(nemo), date(2023, 3, 15))),
-           claim("Lab-2", holds_at(swim(nemo), span(open, date(2023, 3, 15))))]),
+           claim("Lab-2", holds_at(swim(nemo), date(2023, 3, 15)))]),
     reads("Council says in 2023 that Nemo swims and Lab-2 says in 2024 that Dory swims.",
           [claim("Council", swim(nemo)), claim("Council", holds_at(swim(nemo), 2023)),
            fact(said_at("Council", swim(nemo), 2023)),
            claim("Lab-2", swim(dory)), claim("Lab-2", holds_at(swim(dory), 2024)),
            fact(said_at("Lab-2", swim(dory), 2024))]).
 
-test(a_past_in_a_claim_holds_before_the_saying_starts) :-
-    % Catches a past held before a saying's end, or at a span; or one
-    % held before a saying with no start not held before its end, which
-    % is all the text tells.
+test(a_past_in_a_claim_holds_at_its_time_of_saying) :-
+    % Catches a past in a claim held before its time of saying, or
+    % before that time's start or end: a source that says a thing held
+    % from 2023 until 2024 does not say it held before 2023 (the author,
+    % 18 December 2026). Read on no day, a month of no year is that time.
     Lead = lead(well_3, 18),
-    forall(member(Text-Said-Before,
+    forall(member(Text-Said,
                   ["Council says from 2023 until 2024 that the lead of Well-3 was 18."
-                       -span(2023, 2024)-span(open, 2023),
-                   "Council says after 2023 that the lead of Well-3 was 18."
-                       -span(2024, open)-span(open, 2024),
-                   "Council says until 2024 that the lead of Well-3 was 18."
-                       -span(open, 2024)-span(open, 2024)]),
+                       -span(2023, 2024),
+                   "Council says after 2023 that the lead of Well-3 was 18."-span(2024, open),
+                   "Council says until 2024 that the lead of Well-3 was 18."-span(open, 2024),
+                   "Council says in March that the lead of Well-3 was 18."-march]),
            reads(Text, [claim("Council", Lead), fact(said_at("Council", Lead, Said)),
-                        claim("Council", holds_at(Lead, Before))])).
+                        claim("Council", holds_at(Lead, Said))])).
 
 test(a_time_of_saying_that_is_no_one_time_is_not_read) :-
     % Catches a place, or two times, taken out as the time of the saying
-    % and read as one; the past before a month of no year read; or a
-    % phrase that says more than a time taken out, and what more it says
-    % dropped: the text says more than its statements would.
+    % and read as one; or a phrase that says more than a time taken out,
+    % and what more it says dropped: the text says more than its
+    % statements would.
     ace_lexicon([], _),
     forall(member(T, ["Council says in Room-1 that the lead of Well-3 is 9.",
-                      "Council says in 2023 in 2024 that the lead of Well-3 is 9.",
-                      "Council says in March that the lead of Well-3 was 18."]),
+                      "Council says in 2023 in 2024 that the lead of Well-3 is 9."]),
            ( ace_read(T, R), assertion(R = unread(_, _, _)) )),
     ace_read("Council says in 2023 and Lab-2 swims that Nemo swims.", More),
     assertion(More \= read(_, _, _)).

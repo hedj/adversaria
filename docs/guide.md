@@ -942,9 +942,9 @@ future and the perfect.
 
 A claim can say when its source said it, between the verb and `that`:
 `Council said in 2023 that the lead of Well-3 was 18.` Each fact of the
-claim with no time of its own holds at that time; a fact in the past
-holds before it, here `span(open, 2023)`; and a fact with a time of its
-own keeps that time. When the source spoke is your fact, not the
+claim with no time of its own holds at that time, in the past as in the
+present, so this reading of 18 holds in 2023; and a fact with a time of
+its own keeps that time. When the source spoke is your fact, not the
 source's: `said_at("Council", lead(well_3, 18), 2023)`.
 
 A negation is a constraint. `The lead of Well-3 is not 18.` is `false

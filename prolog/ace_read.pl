@@ -598,9 +598,11 @@ claim_statements(Conds, predicate(E, _, named(Source), Label), Claims) :-
 time_of(E, C, T) :- time_condition(C, E0, T), E0 == E.
 
 %   A claim's statements: with no time of saying, each fact claimed; said
-%   at a time, each fact with no time of its own claimed at that time too,
-%   a fact in the past claimed before it, and the user's fact that the
-%   source said each at that time (docs/design.md § More of time).
+%   at a time, each fact with no time of its own, or with only the past,
+%   claimed at that time too, and the user's fact that the source said
+%   each at that time (docs/design.md § More of time). "Council said in
+%   2023 that the lead of Well-3 was 18." places the reading in 2023, not
+%   before it (the author, 18 December 2026).
 said_at([], Source, Facts, Claims) :- maplist(claim_of(Source), Facts, Claims).
 said_at([Time], Source, Facts, Statements) :-
     maplist([fact(G), G]>>true, Facts, Goals),
@@ -610,19 +612,13 @@ said_at([Time], Source, Facts, Statements) :-
 claim_of(Source, fact(F), claim(Source, F)).
 
 said_goal(Source, Time, _, holds_at(F, T0), [claim(Source, holds_at(F, T))]) :- !,
-    (   T0 == past -> before_saying(Time, T) ; T = T0 ).
+    (   T0 == past -> T = Time ; T = T0 ).
 said_goal(Source, Time, Goals, G, Said) :-
     (   member(holds_at(F, _), Goals), F == G
     ->  Own = []
     ;   Own = [claim(Source, holds_at(G, Time))]
     ),
     append([[claim(Source, G)], Own, [fact(said_at(Source, G, Time))]], Said).
-
-%   The time before a saying: up to its start, or, if it has none, its
-%   end. A month of no year has no time before it.
-before_saying(span(open, Until), span(open, Until)) :- !.
-before_saying(span(From, _), span(open, From)) :- !.
-before_saying(T, span(open, T)) :- time_run(span(open, T), _, _).
 
 %   The goals of a list of conditions, every condition used. The goals
 %   are found while the referents are still variables, so an owner is
