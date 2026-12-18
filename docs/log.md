@@ -2647,6 +2647,7 @@ Open for the author: two choices beyond the decision, which covers a
 year. A past in a claim said over a span holds before the span starts
 ("from 2023 until 2024" gives `span(open, 2023)`). Said with no start
 ("until 2024"), it holds before the span's end, `span(open, 2024)`.
+The author kept both (18 December 2026).
 Also still open: f97e6a5's departure; the rewrite of an older note; and
 the hint that points at the past.
 
