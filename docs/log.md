@@ -2611,6 +2611,11 @@ time of its own keeps it.
   2023.", so one grammar reads every time.
 - 03aaf77, d7816f8: Claude's grammar and the guide.
 - 5b083c4: an older fault, found on the way (below).
+- 60f6b00: the tutorial. Part 16 gives the council's claim the year it
+  was said, and its test checks the claim and the user's fact that the
+  inspector shows. A 9 held before 2023 also misses the lab's 2024, so
+  the test missed that break until it checked holds_at(lead(well_3, 9),
+  2023) on the screen (measured).
 
 Found while building:
 - APE stops in a different place for each verb: after "says in" at the
