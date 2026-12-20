@@ -547,8 +547,8 @@ fn a_what_if(t: &mut T) {
 }
 
 /// Steps 15 and 16: a chart of the boxes; then time: the council's figure
-/// given its year, a later reading, a sentence computed from the two
-/// readings, and the readings drawn over the years.
+/// given the year it was said, a later reading, a sentence computed from
+/// the two readings, and the readings drawn over the years.
 fn part_d(t: &mut T) {
     let chart = a_chart_with_a_limit(t);
     loud_while_over_income(t, chart);
@@ -557,11 +557,18 @@ fn part_d(t: &mut T) {
     the_readings_over_time(t);
 }
 
-/// Step 16: the council's figure given its year, in the past tense: the
-/// two readings are of different years, a change, not a disagreement.
+/// Step 16: the council's figure given the year it was said, in the past
+/// tense: the two readings are of different years, a change, not a
+/// disagreement.
 fn the_claim_given_its_time(t: &mut T) {
-    t.retype_end("lead of Well-3 is 9", "is 9.".len(), "was 9 in 2023.");
+    t.hold(Quasi::LeapDown, "lead of Well-3 is 9");
+    t.key(Key::Special(Special::ShiftHome));
+    t.typ("Council said in 2023 that the lead of Well-3 was 9.");
+    t.pause();
     t.look("council timed");
+    t.read("Council said in 2023 that the lead of Well-3 was 9.");
+    t.shows("holds_at(lead(well_3, 9), 2023)");
+    t.shows("said_at(\"Council\", lead(well_3, 9), 2023)");
     t.lacks("disagreement between");
     t.shows("1 constraint violation");
 }

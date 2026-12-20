@@ -47,9 +47,9 @@ shows, and asks for what it lacks.
   sentences, that answers questions and checks itself every time a
   number changes.
 - D. Time, views, and leaving: the budget as a chart that shows what
-  breaks a rule; the council's figure given its year, so that two
-  readings become a change, not a conflict; the readings drawn over the
-  years; and why the record is signed.
+  breaks a rule; the council's figure given the year it was said, so
+  that two readings become a change, not a conflict; the readings drawn
+  over the years; and why the record is signed.
 
 The rest of the notebook, such as link types, labels as addresses and
 the view's marks, is listed where you need it: press `?` in Command, or
@@ -623,19 +623,24 @@ at different times. A notebook that knows the times tells a change from
 a conflict.*
 
 The council's 9 comes from a statement of 2023, a year before the lab's
-test. Say so. Leap to `lead of Well-3 is 9`, press End, erase `is 9.`
-with Backspace, and type `was 9 in 2023.` The item now reads:
+test. Say so. Leap to `lead of Well-3 is 9`, which leaves the text
+cursor at the end of the item. Hold Shift and press Home to select its
+text, and type over it:
 
-    Council says that the lead of Well-3 was 9 in 2023.
+`Council said in 2023 that the lead of Well-3 was 9.`
 
-A sentence in the past tense is read as the present at a past time, and
-`in 2023` gives that time. Stop for a second. The disagreement is gone:
-the top bar says `1 constraint violation` (the lab's 18, over the
-limit) and no longer `1 disagreement between sources`. A reading of
-2023 and one of 2024 are a change, not a conflict: the rule that a well
-has one reading holds at each time, not over all time. A reading with
-no time, as the council's was, may be of any time, so it still
-conflicts.
+A time between the verb and `that` is when the source said it. What the
+source said holds at that time, in the past tense as in the present.
+Under `READ AS`, the inspector shows the council's claim
+`holds_at(lead(well_3, 9), 2023)`, a 9 in 2023, and your own fact
+`said_at("Council", lead(well_3, 9), 2023)`: when the council spoke is
+your fact, not the council's claim. Stop for a second. The
+disagreement is gone: the top bar says `1 constraint violation` (the
+lab's 18, over the limit) and no longer
+`1 disagreement between sources`. A reading of 2023 and one of 2024 are
+a change, not a conflict: the rule that a well has one reading holds at
+each time, not over all time. A reading with no time, as the council's
+was, may be of any time, so it still conflicts.
 
 Now a later reading. Leap to `the lab found 18`, press Enter, and type
 
